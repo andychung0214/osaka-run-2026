@@ -14,6 +14,17 @@ const { chromium } = require("playwright"),
       if (["error", "warning"].includes(e.type()))
         console.log(e.text().slice(0, 300));
     });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.addInitScript(() => {
+      const Audio = window.AudioContext;
+      window.AudioContext = class extends Audio {
+        constructor() {
+          super();
+          window.soundTest = this;
+        }
+      };
+    });
     await page.goto(
       process.argv[2] ||
         require("url").pathToFileURL(process.cwd() + "/docs/index.html").href,
@@ -25,6 +36,10 @@ const { chromium } = require("playwright"),
     assert(await page.locator("canvas").count());
     await page.selectOption("#landmark", "0");
     await page.screenshot({ path: "hall.png" });
+    await page.selectOption("#landmark", "1860");
+    await page.screenshot({ path: "silver.png" });
+    await page.selectOption("#landmark", "544");
+    await page.screenshot({ path: "river.png" });
     await page.selectOption("#landmark", "1580");
     await page.screenshot({ path: "turn.png" });
     for (const option of await page
@@ -33,9 +48,13 @@ const { chromium } = require("playwright"),
       await page.selectOption("#section", { label: option });
     }
     await page.selectOption("#section", "0");
+    await page.click("#sound");
+    assert.equal(await page.getAttribute("#sound", "aria-pressed"), "true");
     await page.click("#play");
+    await page.waitForFunction(() => window.soundTest.state === "running");
     await page.waitForTimeout(900);
     await page.click("#play");
+    await page.waitForFunction(() => window.soundTest.state === "suspended");
     assert(+(await page.inputValue("#seek")) > 0);
     await page.selectOption("#section", "2000");
     assert.equal(await page.inputValue("#seek"), "2000");
@@ -49,6 +68,7 @@ const { chromium } = require("playwright"),
     await page.keyboard.press("End");
     await page.waitForSelector("#done");
     assert.equal(await page.innerText("#time"), "06:12:29");
+    assert.deepEqual(errors, []);
     console.log("passed");
   } finally {
     await browser.close();

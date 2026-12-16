@@ -1,3 +1,5 @@
+import streetData from "./streets.json";
+import { runners } from "./runners";
 import { buildCity } from "./plateau";
 import * as T from "three";
 export function scene(el, route, value) {
@@ -10,6 +12,22 @@ export function scene(el, route, value) {
     sun = new T.DirectionalLight(0xfff1cd, 2);
   sun.position.set(-50, 70, -25);
   city.add(hemi, sun);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1536, 1536);
+  Object.assign(sun.shadow.camera, {
+    left: -54,
+    right: 54,
+    top: 54,
+    bottom: -54,
+    near: 0.5,
+    far: 240,
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = -0.00018;
+  sun.shadow.normalBias = 0.036;
+  const people = runners(city);
   const cube = new T.InstancedMesh(
       new T.BoxGeometry(),
       new T.MeshLambertMaterial(),
@@ -22,6 +40,7 @@ export function scene(el, route, value) {
     );
   for (const batch of [cube, leaf]) {
     batch.frustumCulled = false;
+    batch.castShadow = batch.receiveShadow = true;
     city.add(batch);
   }
   const obj = new T.Object3D(),
@@ -69,12 +88,22 @@ export function scene(el, route, value) {
       "linear-gradient(#55558c,#ff9972 44%,#ffedba 55%)",
     ][weather];
     city.fog = new T.Fog([0xfff5e6, 0xd3dbe4, 0xffb790][weather], 60, 285);
-    sun.intensity = [2, 0.55, 1.1][weather];
+    sun.intensity = [2.35, 0.46, 1.64][weather];
+    hemi.intensity = [1.67, 1.8, 1.15][weather];
+    hemi.color.set([0xe1eeff, 0xddeaff, 0xffd9ce][weather]);
+    sun.color.set([0xffefcf, 0xf8ffff, 0xffa368][weather]);
+    const day = ((9.9 + t / 3600 - 12) * Math.PI) / 12;
+    const az = (weather === 2 ? 1.25 : day) + locate.bearing(m);
+    sun.position.set(
+      -Math.sin(az) * 89,
+      weather === 2 ? 30 : 84 - Math.abs(day) * 30,
+      Math.cos(az) * 89,
+    );
     cube.count = leaf.count = 0;
 
     const end = route.at(-1)[0],
       local = locate(m);
-    box(0, -0.32, 65, 650, 0.5, 650, 0xa3b499);
+    locate.water(t);
     function placed(z, side, y, w, h, d, c) {
       const [x, f, r] = local(z, side);
       obj.rotation.y = r;
@@ -102,27 +131,28 @@ export function scene(el, route, value) {
         }
       }
     }
-    for (let j = Math.floor(m / 14) - 2; j < m / 14 + 12; j++) {
-      const s = j * 14,
-        z = s - m;
-      if (s < 0 || s > 480) continue;
-      for (let side of [-1, 1]) {
-        if (side === -1 && s < 90) continue;
-        const [x, f] = local(z, side * (side === 1 ? 12 : 10));
-        box(x, 2, f, 0.28, 4, 0.28, 0x695649);
-        for (let k = -1; k <= 1; k++)
-          box(
-            x + k,
-            4.8 + rand(j + k),
-            f + k,
-            1.8,
-            2.4,
-            1.7,
-            [0x688b55, 0x487b68, 0x99ad63][k + 1],
-            0,
-            leaf,
-          );
-      }
+    const [east, north, bearing] = locate.origin;
+    const cs = Math.cos(bearing),
+      sn = Math.sin(bearing);
+    for (const [u, v] of streetData[0]) {
+      const dx = u - east,
+        dy = v - north;
+      if (dx * dx + dy * dy > 185 ** 2 || leaf.count > 490) continue;
+      const x = dx * cs - dy * sn,
+        f = dx * sn + dy * cs;
+      box(x, 2, f, 0.22, 4, 0.22, 0x635040);
+      for (let k = -1; k <= 1; k++)
+        box(
+          x + k,
+          4.5 + rand(u + k),
+          f + k * 0.8,
+          1.62,
+          2.1,
+          1.62,
+          [0x6c874b, 0x446849, 0x91a859][k + 1],
+          0,
+          leaf,
+        );
     }
     for (let stop of [489, 1189, 1610])
       if (Math.abs(stop - m) < 125) {
@@ -151,71 +181,7 @@ export function scene(el, route, value) {
       sign.rotation.y = r;
       for (let s of [-1, 1]) placed(z, s * 6.7, 2.7, 0.66, 5.4, 0.7, 0xe33826);
     }
-    for (let j = 0; j < 48; j++) {
-      let distance = 4 + ((j * 13.7 + t * (rand(j + 9) - 0.48) + 10000) % 78),
-        [x, z, angle] = local(
-          distance,
-          (j % 2 ? 1 : -1) * (0.65 + rand(j) * 1.95),
-        ),
-        p = t * 8 + j,
-        y = Math.abs(Math.sin(p)) * 0.055,
-        c = [0xe84132, 0x008e95, 0xffb328, 0x2258b2, 0x202238, 0xff7860][j % 6],
-        skin = 0xd99a72;
-      if (m + distance > end) continue;
-      obj.rotation.y = angle;
-      box(x, 0.016, z, 0.82, 0.018, 0.35, 0x383c4a);
-      box(x, 1.16 + y, z, 0.43, 0.59, 0.27, c);
-      box(x, 1.2 + y, z - 0.15, 0.29, 0.17, 0.03, 0xfff4dc);
-      box(x, 1.62 + y, z, 0.24, 0.29, 0.25, skin);
-      box(x, 1.72 + y, z - 0.04, 0.27, 0.17, 0.28, 0x242537);
-      box(x, 0.86 + y, z, 0.4, 0.22, 0.28, 0x222738);
-      for (let s of [-1, 1]) {
-        let a = Math.sin(p) * s * 0.48,
-          b = a - 0.5 + Math.cos(p) * s * 0.38,
-          u = x + s * 0.12;
-        box(u, 0.65 + y, z + 0.2 * Math.sin(a), 0.155, 0.44, 0.17, 0x25293b, a);
-        let foot = z + 0.39 * Math.sin(a) + 0.38 * Math.sin(b);
-        box(
-          u,
-          0.29 + y,
-          foot - 0.19 * Math.sin(b),
-          0.115,
-          0.43,
-          0.115,
-          skin,
-          b,
-        );
-        box(
-          u,
-          0.09 + y + 0.23 * (1 - Math.cos(b)),
-          foot,
-          0.145,
-          0.12,
-          0.28,
-          j % 2 ? 0xff6944 : 0xf9f8e6,
-        );
-        box(
-          x + s * 0.29,
-          1.23 + y,
-          z - 0.17 * Math.sin(a),
-          0.115,
-          0.38,
-          0.13,
-          skin,
-          -a,
-        );
-        box(
-          x + s * 0.29,
-          1.09 + y,
-          z - 0.34 * Math.sin(a) + 0.13,
-          0.11,
-          0.12,
-          0.34,
-          skin,
-        );
-      }
-    }
-    obj.rotation.y = 0;
+    people(m, t, local, end);
     for (const b of [cube, leaf]) {
       b.instanceMatrix.needsUpdate = true;
       if (b.instanceColor) b.instanceColor.needsUpdate = true;
@@ -237,4 +203,3 @@ export function scene(el, route, value) {
     renderer.render(city, camera);
   };
 }
-

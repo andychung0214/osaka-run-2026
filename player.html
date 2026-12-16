@@ -6,7 +6,7 @@
 <main>
   <div id="world"></div>
   <div class="top">
-    <label>●　V2　/　PLATEAU</label
+    <label>●　V3　/　PLATEAU</label
     ><select id="section" aria-label="跳至賽段"></select>
     <select id="landmark" aria-label="地標與轉彎">
       <option value="">沿途地標 ↗</option>
@@ -22,7 +22,8 @@
   </div>
   <aside><b>ROUTE　/　N ↑</b><svg id="map"></svg></aside>
   <div class="tools">
-    <button id="sky">☀ 晴天</button><button id="eye">切換俯視</button
+    <button id="sound" aria-pressed="false">音效關</button
+    ><button id="sky">☀ 晴天</button><button id="eye">切換俯視</button
     ><button id="full" aria-label="全螢幕">⛶</button>
   </div>
   <footer>
@@ -57,8 +58,8 @@
   <p>
     依 Garmin 軌跡每 50
     公尺取樣，配速為區間估值。建築輪廓、高度及平面道路取自大阪市 2022
-    年圖資。外牆、植栽、路標、跑者與天氣為模擬。橋梁與高架未分層，部分建築因 GPS
-    偏差經裁切。拖曳街景可環顧，空白鍵播放或暫停。
+    年圖資。外牆、植栽、路標、跑者與天氣為模擬。橋面依水域與圖資估算，橋型、聲音及光影為模擬，高架未完整分層，部分建築因
+    GPS 偏差經裁切。拖曳街景可環顧，空白鍵播放或暫停。
   </p>
   <p>
     資料來源為日本國土交通省
@@ -67,7 +68,18 @@
       target="_blank"
       rel="noopener"
       >Project PLATEAU 大阪市 3D 都市模型</a
-    >，經簡化及 Blender 加工。
+    >，經簡化及 Blender 加工。水域加工自<a
+      href="https://maps.gsi.go.jp/development/vt.html"
+      target="_blank"
+      rel="noopener"
+      >日本國土地理院向量圖磚</a
+    >。橋位參照 ©
+    <a
+      href="https://www.openstreetmap.org/copyright"
+      target="_blank"
+      rel="noopener"
+      >OpenStreetMap contributors</a
+    >。
   </p>
   <a id="street" target="_blank" rel="noopener">在 Google 街景檢視目前位置 ↗</a>
   <h3>每 2 公里紀錄</h3>

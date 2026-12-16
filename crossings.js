@@ -1,0 +1,159 @@
+import * as T from "three";
+import water from "./water.json";
+export const spans = [
+  [566, 664, "寝屋川橋"],
+  [1790, 2010, "桜宮橋"],
+  [6345, 6428, "天神橋・北"],
+  [6455, 6527, "天神橋・南"],
+  [6698, 6768],
+  [7640, 7712, "淀屋橋"],
+  [8380, 8446],
+  [11518, 11548],
+  [13575, 13670, "大正橋"],
+  [13712, 13790],
+  [20204, 20280],
+  [20334, 20430, "大正橋"],
+  [36580, 36610],
+  [40612, 40660],
+  [43006, 43070, "新鴫野橋"],
+];
+export function landscape(group, point, bearing) {
+  const land = new T.Shape();
+  land.moveTo(-7500, -7000);
+  land.lineTo(7500, -7000);
+  land.lineTo(7500, 5000);
+  land.lineTo(-7500, 5000);
+  land.closePath();
+  const rim = [];
+  for (const ring of water) {
+    const path = new T.Path(ring.map(([x, y]) => new T.Vector2(x, y)));
+    land.holes.push(path);
+    for (let i = 1; i < ring.length; i++) {
+      const [x, y] = ring[i - 1],
+        [u, v] = ring[i];
+      rim.push(x, 0, -y, u, 0, -v, u, -5, -v, x, 0, -y, u, -5, -v, x, -5, -y);
+    }
+  }
+  const edge = new T.BufferGeometry();
+  edge.setAttribute("position", new T.Float32BufferAttribute(rim, 3));
+  edge.computeVertexNormals();
+  group.add(
+    new T.Mesh(
+      edge,
+      new T.MeshLambertMaterial({ color: 0x787976, side: T.DoubleSide }),
+    ),
+  );
+  function plane(geo, mat, y) {
+    const mesh = new T.Mesh(geo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = y;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  plane(
+    new T.ShapeGeometry(land),
+    new T.MeshLambertMaterial({ color: 0x9da58c, side: T.DoubleSide }),
+    -0.07,
+  );
+  const clock = { value: 0 };
+  const river = new T.MeshPhongMaterial({ color: 0x468495, shininess: 45 });
+  river.onBeforeCompile = (s) => {
+    s.uniforms.phase = clock;
+    s.fragmentShader =
+      "uniform float phase;\n" +
+      s.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+vec2 w=vMapUv*16000.;
+float wave=sin(w.y*6.+phase+sin(w.x*2.))+sin(w.x*1.7+w.y*11.-phase*1.4);
+diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
+          "vMapUv",
+          "vUv",
+        ),
+      );
+  };
+  river.defines = { USE_UV: "" };
+  plane(new T.PlaneGeometry(16000, 16000), river, -4);
+  const beams = new T.InstancedMesh(
+    new T.BoxGeometry(),
+    new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.18 }),
+    6000,
+  );
+  const obj = new T.Object3D(),
+    axis = new T.Vector3(0, 1, 0);
+  beams.count = 0;
+  function pos(m, s, h) {
+    const [x, y] = point(m),
+      a = bearing(m);
+    return new T.Vector3(x + s * Math.cos(a), h, -y + s * Math.sin(a));
+  }
+  function beam(a, b, w, d, col) {
+    const dir = b.clone().sub(a);
+    obj.position.lerpVectors(a, b, 0.5);
+    obj.scale.set(w, dir.length() + 0.018, d);
+    obj.quaternion.setFromUnitVectors(axis, dir.normalize());
+    obj.updateMatrix();
+    beams.setMatrixAt(beams.count, obj.matrix);
+    beams.setColorAt(beams.count++, new T.Color(col));
+  }
+  const deck = [];
+  for (const [start, end] of spans) {
+    const silver = start === 1790,
+      width = silver ? 8.7 : start === 566 ? 8 : 5.8;
+    for (let m = start; m < end; m += 4) {
+      const n = Math.min(end, m + 4);
+      const [a, b, c, d] = [
+        pos(m, -width, -0.015),
+        pos(m, width, -0.015),
+        pos(n, width, -0.015),
+        pos(n, -width, -0.015),
+      ];
+      for (const pt of [a, b, c, a, c, d]) deck.push(...pt.toArray());
+      for (const s of [-width, width]) {
+        const at = (u, h) => pos(u, s, h);
+        beam(at(m, 0), at(m, 1.24), 0.16, 0.16, 0x586575);
+        for (let y of [0.32, 0.66, 1.13])
+          beam(at(m, y), at(n, y), 0.095, 0.095, 0xc8d2d4);
+        if ((m - start) % 32 === 0) {
+          beam(at(m, 0), at(m, 6), 0.15, 0.15, 0x344450);
+          beam(at(m, 6), pos(m, s * 0.8, 6.4), 0.22, 0.22, 0xf7edce);
+        }
+      }
+    }
+  }
+  const deckGeometry = new T.BufferGeometry();
+  deckGeometry.setAttribute("position", new T.Float32BufferAttribute(deck, 3));
+  deckGeometry.computeVertexNormals();
+  const surface = new T.Mesh(
+    deckGeometry,
+    new T.MeshLambertMaterial({ color: 0x515866, side: T.DoubleSide }),
+  );
+  surface.receiveShadow = true;
+  group.add(surface);
+  const steel = 0xbcc9d2;
+  for (let s of [-7.15, 7.15]) {
+    const arch = (i) =>
+      pos(1881 + i, s, 1.2 + 16.8 * (1 - ((i - 52) / 52) ** 2));
+    for (let i = 0; i <= 104; i += 4) {
+      if (i < 104) beam(arch(i), arch(i + 4), 0.8, 1.18, steel);
+      beam(pos(1881 + i, s, 0), arch(i), 0.18, 0.18, 0x98a9bb);
+      if (i % 8 === 0 && i >= 16 && i <= 88 && s > 0) {
+        const other = arch(i).add(
+          pos(1881 + i, -s, 0).sub(pos(1881 + i, s, 0)),
+        );
+        beam(arch(i), other, 0.46, 0.46, steel);
+        if (i < 88) {
+          const next = arch(i + 8).add(
+            pos(1889 + i, -s, 0).sub(pos(1889 + i, s, 0)),
+          );
+          beam(arch(i), next, 0.16, 0.16, steel);
+          beam(other, arch(i + 8), 0.16, 0.16, steel);
+        }
+      }
+    }
+  }
+  if (beams.count > 6000) throw Error("bridge instance capacity");
+  beams.castShadow = beams.receiveShadow = true;
+  group.add(beams);
+  return (t) => (clock.value = t);
+}

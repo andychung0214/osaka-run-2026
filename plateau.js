@@ -1,3 +1,5 @@
+import { landscape } from "./crossings";
+import { detail } from "./materials";
 import * as T from "three";
 import features from "./city.json";
 export function buildCity(city, route, value) {
@@ -36,9 +38,9 @@ export function buildCity(city, route, value) {
     entrance.add(part);
   }
   for (const y of [5, 10, 34, 39.8, 40.6])
-    stone(0.23, y, 0, 0.78, 0.48, 21.4, 0xe3d1b0);
+    stone(0.23, y, 0, 0.78, 0.48, 21.4, 0xe2ded4);
   for (let i = -3; i <= 3; i++) {
-    stone(0.4, 19.8, i * 3.05, 1, 29, 0.68, 0xdbc49f);
+    stone(0.4, 19.8, i * 3.05, 1, 29, 0.68, 0xe6e1d6);
     for (const y of [6, 33.8])
       stone(0.55, y, i * 3.05, 1.25, 0.8, 1.14, 0xead9bd);
   }
@@ -76,6 +78,7 @@ export function buildCity(city, route, value) {
     vertexColors: true,
     side: T.DoubleSide,
   });
+  detail(mat);
   function bake(rows) {
     const pos = [],
       colors = [],
@@ -96,7 +99,7 @@ export function buildCity(city, route, value) {
         gov = name === "大阪府庁舎",
         base = pos.length / 3;
       const wall = gov
-        ? 0xc9af88
+        ? 0xe6e2d7
         : [0xb6c0cc, 0xe4d8be, 0xb5b2af, 0x9aaab4, 0xd6cdbe][height % 5];
       for (let j = 0; j < p.length; j += 2)
         vertex(p[j] / 10, h, p[j + 1] / 10, h ? 0xa5a9a9 : 0x606978);
@@ -110,6 +113,27 @@ export function buildCity(city, route, value) {
           Y = p[k + 1] / 10,
           len = Math.hypot(X - x, Y - y);
         quad([x, 0, y], [X, 0, Y], [X, h, Y], [x, h, y], wall);
+        if (gov) {
+          for (const [bottom, top, col] of [
+            [0, 4.3, 0xa09b94],
+            [4.3, 4.55, 0xd2cbc1],
+            [33.7, 34.3, 0xece8dc],
+            [39.8, 40.5, 0xb6b2a8],
+          ]) {
+            const band = (f, z) => [
+              x + (X - x) * f - ((Y - y) * 0.024) / len,
+              z,
+              y + (Y - y) * f + ((X - x) * 0.024) / len,
+            ];
+            quad(
+              band(0, bottom),
+              band(1, bottom),
+              band(1, top),
+              band(0, top),
+              col,
+            );
+          }
+        }
         if (len < 2.4) continue;
         const count = Math.min(
             26,
@@ -131,7 +155,7 @@ export function buildCity(city, route, value) {
             at(0.94, low),
             at(0.94, top),
             at(0.06, top),
-            gov ? 0x414853 : 0x415e74,
+            gov ? 0x35495d : 0x415e74,
           );
         }
         if (len > 5) {
@@ -162,6 +186,7 @@ export function buildCity(city, route, value) {
     geo.setIndex(indices);
     geo.computeVertexNormals();
     const mesh = new T.Mesh(geo, mat);
+    mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
     return mesh;
   }
@@ -169,6 +194,7 @@ export function buildCity(city, route, value) {
   function locate(m) {
     const [x, y] = point(m),
       a = bearing(m);
+    locate.origin = [x, y, a];
     group.rotation.y = a;
     group.position.set(
       -x * Math.cos(a) + y * Math.sin(a),
@@ -201,6 +227,7 @@ export function buildCity(city, route, value) {
       ];
     };
   }
+  locate.water = landscape(group, point, bearing);
+  locate.bearing = bearing;
   return locate;
 }
-

@@ -1,3 +1,6 @@
+import streetData from "./streets.json";
+import { ambience } from "./audio";
+import { spans } from "./crossings";
 import "@angular/compiler";
 import { Component } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
@@ -23,6 +26,25 @@ function start() {
     lo = globalThis.segmentStart || 0,
     hi = Math.min(last, lo ? lo + 2000 : globalThis.segmentEnd || last);
   const landmark = $("landmark");
+  const sound = ambience($("sound"));
+  for (const [a, b, name] of spans)
+    landmark.add(
+      new Option(
+        name || (a / 1000).toFixed(2) + " km 橋面",
+        Math.max(0, a - 22),
+      ),
+    );
+  const directions = new Map();
+  for (const [at, name, angle] of streetData[1]) {
+    if (directions.has(at)) continue;
+    directions.set(at, angle);
+    landmark.add(new Option((at / 1000).toFixed(2) + " · " + name, at));
+  }
+  landmark.add(new Option("銀橋 · 鋼拱近景", 1860));
+  const options = [...landmark.options]
+    .slice(1)
+    .sort((a, b) => +a.value - +b.value);
+  for (const opt of options) landmark.append(opt);
   for (const o of [...landmark.options])
     if (o.value !== "" && (+o.value < lo || +o.value >= hi)) o.remove();
   landmark.hidden = landmark.options.length < 2;
@@ -133,6 +155,7 @@ function start() {
         : "▶　開始回放";
     $("done").hidden = m !== hi;
     globalThis.RaceSegment?.sync(m === hi ? $("done") : null);
+    sound(playing, m, weather, 1000 / pace);
     draw?.(m, seconds(m), high, weather, yaw);
   }
   function jump(x) {
@@ -162,7 +185,13 @@ function start() {
     if (landmark.value === "") return;
     playing = false;
     const target = +landmark.value;
-    yaw = target < 400 ? 1.38 : target === 1480 ? -1.18 : 0;
+    yaw = directions.has(target)
+      ? directions.get(target)
+      : target < 400
+        ? 1.38
+        : target === 1480
+          ? -1.18
+          : 0;
     jump(target);
     landmark.selectedIndex = 0;
   };

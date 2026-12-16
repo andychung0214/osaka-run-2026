@@ -1,3 +1,17 @@
+# Osaka Run 2026 · V3
+
+全程使用 V2 的座標基準與接點。V3 沿用 Blender 城市網格，新增部分在 WebGL 執行階段產生，未回寫 V2 的 .blend。建構與啟動方式沿用 V2。Web Audio 由使用者按下「音效關」後啟用，播放時合成鞋底、風聲、人群背景及水聲。快轉時腳步頻率維持在可聽範圍。陰影會依經過時間、方向與天氣改變，未重建當日實測光照。
+
+## 立面與橋梁
+
+- [大阪府本館建築說明](https://www.pref.osaka.lg.jp/o040080/otemaemachi/honkan-top/honkan-touroku.html) 提供白色擬石磚、花崗岩與水平分層設計參考。窗框、玻璃反射及路面為程序材質，未使用照片貼圖。
+- [大阪市桜宮橋資料](https://www.city.osaka.lg.jp/toshikeikaku/page/0000196224.html) 提供最大支間 104 m。1881–1985 m 配置鋼拱，拱高、吊桿及斜撐為推估。寝屋川橋 566–664 m 配置平面橋體、欄杆及路燈。橋位核對參照 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 與 PLATEAU 道路屬性。 
+- 全程以 [日本國土地理院向量圖磚](https://maps.gsi.go.jp/development/vt.html) experimental_bvmap 第 15 級的水域與標籤加工。共 15 處水域交會，後段橋面為概略位置，未逐橋核實上下層、橋型及護欄。水面以相對路面 −4 m 表示。
+- 後段從 PLATEAU 自動挑選 41 個具名建物檢視點，名稱以圖資年份為準。樹位僅依水域及建物、道路邊界推估，未核對現地樹種。下一步先核對天神橋與淀屋橋高程及橋體。
+
+## 重建衍生資料
+
+保留 V2 的 work/udx 和 work/features.json。執行 npm install --prefix work @mapbox/vector-tile@3 pbf@5，將 water.mjs 複製到 work 後在專案根目錄執行 node work/water.mjs。依序執行 python rivers.py、python bridges.py 和 python streets.py。水域與道路交會結果供人工對照 crossings.js 的橋段，water.json 與 streets.json 由建構程式打包。npm test 以 Edge 驗證地標、線上版操作與音訊狀態。python segments.py 後以 node test-segment.cjs 驗證離線版。
 # Osaka Run 2026 · V2
 
 圖資來源與加工說明見 README。採 EPSG 6697 的經緯度，以起點 34.68629437、135.52055064 為原點，經度每度 91400 m，緯度每度 111200 m，Blender X 東、Y 北、Z 上。道路單層地面設為 0，儀表沿用 GPX。0–2000 m 交接點請見 stations.csv，終點 34.69758967、135.52205188，朝向 274.79°，GPX 高 12 m、坡度 −0.35%。1620 m 視覺轉角為局部座標 (518,1225)，GPS 地圖與時間未修改。
@@ -14,4 +28,5 @@
 
 使用 Node 22.22.3 以上相容版本，npm ci 後執行 npm run build。Angular 與 Three.js 原始檔在根目錄，docs/index.html 可離線開啟。npm test 以 Edge 測試播放、跳段、50 m 前進、手機尺寸切換與終點。全程可跳轉，未逐公尺實跑驗收。
 已安裝指定 Skill 時，可執行 python segments.py 在 release 產生 22 份獨立 HTML，再執行 node test-segment.cjs 查看首段接續。封裝識別里程四捨五入至 0.1 m。
+
 
