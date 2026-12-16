@@ -1,3 +1,9 @@
+# V7 影像與道路
+
+roofs/ 使用[日本國土地理院 seamlessphoto](https://maps.gsi.go.jp/development/ichiran.html#seamlessphoto) 第 18 級空中照片圖磚，依 Web Mercator 座標投影到建築頂面。片町及東野田町斑馬線以圖磚取樣估算。銀橋參考近畿地方整備局的[歷史規格](https://www.kkr.mlit.go.jp/osaka/works/dourokanri/ginbashi/history/)與[新舊橋比較](https://www.kkr.mlit.go.jp/osaka/works/dourokanri/ginbashi/about/)。店面招牌為自行繪製的示意。
+
+V5 下列照片中 photos/ 的 10 張已換成相同來源的 1920 像素版本，取樣座標保留原始比例。PLATEAU 立面沿用 V6 資料來源。
+
 # V5 影像來源與加工
 
 照片來源為 Wikimedia Commons，採用 960 px 版本。photos.json 記錄各影像的來源、作者、取樣四邊形與模型邊索引。照片依建物外框重新取樣與投影，部分立面重複使用同一張照片中的局部窗格。照片及改作貼圖各自沿用下列原始授權。拍攝位置及時間不代表 2026 年 2 月 22 日比賽實況。

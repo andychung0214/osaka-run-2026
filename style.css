@@ -421,17 +421,23 @@ main.studying #reference img {
     max-height: 13vh;
   }
 }
+#roofPanel {
+  margin-top: 12px;
+}
+#roofPanel,
 #aerial {
   background: #20384a;
   padding: 12px;
   border-radius: 10px;
 }
+#roofList,
 #building {
   display: block;
   width: 100%;
   max-width: 100%;
   margin: 8px 0;
 }
+#roofPanel p,
 #aerial p {
   font-size: 12px;
   margin-bottom: 0;

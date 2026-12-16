@@ -1,3 +1,4 @@
+import roofs from "./roofs.json";
 import models from "./lod2.json";
 import places from "./places.json";
 import { registerPhotos, views } from "./survey";
@@ -57,6 +58,24 @@ function start() {
     [765, 1.35],
     [792, 1.47],
   ]);
+  for (const i of [27, 28, 37, 40, 59, 61]) {
+    const [at, x, y] = shops[i];
+    const az = Math.atan2(
+      (value(at + 10, 2) - value(at - 7, 2)) * 91400,
+      (value(at + 10, 1) - value(at - 7, 1)) * 111200,
+    );
+    shopViews.set(
+      at,
+      az -
+        Math.atan2(
+          x - (value(at, 2) - route[0][2]) * 91400,
+          y - (value(at, 1) - route[0][1]) * 111200,
+        ),
+    );
+    landmark.add(
+      new Option((at / 1000).toFixed(3) + " · " + places[0][i][2], at),
+    );
+  }
   for (let start = 0; start < last; start += 2000) {
     const site = shops.find(([m, u, v], id) => {
       if (!places[0][id]) return false;
@@ -276,6 +295,33 @@ function start() {
     then = now;
     requestAnimationFrame(tick);
   }
+  const roofList = $("roofList");
+  for (const [i, b] of roofs.entries())
+    if (b.at >= lo && b.at < hi)
+      roofList.add(new Option((b.at / 1000).toFixed(3) + " km · " + b.name, i));
+  $("roofPanel").hidden = !roofList.length;
+  roofList.onchange = () => {
+    $("roofLink").href = roofs[roofList.value].street;
+  };
+  if (roofList.length) roofList.onchange();
+  $("roofRoad").onclick = $("roofView").onclick = (event) => {
+    const { at, heading } = roofs[roofList.value];
+    const az = Math.atan2(
+      (value(at + 10, 2) - value(at - 7, 2)) * 91400,
+      (value(at + 10, 1) - value(at - 7, 1)) * 111200,
+    );
+    yaw = az - (heading * Math.PI) / 180;
+    inspection =
+      event.currentTarget.id === "roofView"
+        ? { at, yaw, index: -1 - Number(roofList.value) }
+        : null;
+    playing = high = false;
+    resetWatch();
+    $("eye").textContent = "切換俯視";
+    $("reference").hidden = true;
+    $("compare").close();
+    jump(at);
+  };
   const list = $("building");
   for (const [i, b] of models.entries())
     if (b.at >= lo && b.at < hi)

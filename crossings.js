@@ -153,7 +153,7 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
   const deck = [];
   for (const [start, end] of spans) {
     const silver = start === 1790,
-      width = silver ? 11 : start === 566 ? 9.5 : 5.8;
+      width = silver ? 11.5 : start === 566 ? 9.5 : 5.8;
     for (let m = start; m < end; m += 4) {
       const n = Math.min(end, m + 4);
       const [a, b, c, d] = [
@@ -187,7 +187,7 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
     for (const v of [a, b, c, a, c, d]) deck.push(...v.toArray());
     for (const side of [-9.5, 9.5]) {
       const top = (k) =>
-        parallel(k, side, 1 + 14.3 * (1 - ((k - 75) / 75) ** 2));
+        parallel(k, side, 1.2 + 15.1 * (1 - ((k - 75) / 75) ** 2));
       beam(top(i), top(i + 3), 1.2, 0.9, 0xd6dfe3);
       if (i % 6 === 0)
         beam(parallel(i, side, 0), top(i), 0.075, 0.075, 0x738698);
@@ -218,6 +218,13 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
   );
   surface.receiveShadow = true;
   group.add(surface);
+  for (const s of [-10.95, 10.95]) {
+    for (let at = 1881; at < 1985; at += 4) {
+      beam(pos(at, s, 0.08), pos(at + 4, s, 0.08), 0.3, 0.3, 0xa5acaf);
+      for (let j = 0; j < 4; j++)
+        beam(pos(at + j, s, 0.18), pos(at + j, s, 1.1), 0.058, 0.058, 0x788994);
+    }
+  }
   const steel = 0xbcc9d2;
   for (let s of [-7.15, 7.15]) {
     const arch = (i) =>

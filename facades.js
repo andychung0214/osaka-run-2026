@@ -91,7 +91,25 @@ function storefront([text, col], i) {
   ctx.fillStyle = "#fff8e6";
   ctx.font = "bold 84px serif";
   ctx.fillText(text, 384, 98, 707);
-  if (i % 2) for (let j = 0; j < 5; j++) rect(169 + j * 87, 147, 82, 94, col);
+  if (text !== "ローソン" && i % 2)
+    for (let j = 0; j < 5; j++) rect(169 + j * 87, 147, 82, 94, col);
+  if (text === "ローソン") {
+    rect(0, 0, 768, 140, "#0074b2");
+    rect(0, 27, 768, 80, "#f3fcff");
+    rect(0, 111, 768, 6, "#df3844");
+    ctx.fillStyle = "#07649e";
+    ctx.font = "bold 72px sans-serif";
+    ctx.fillText("LAWSON", 384, 94);
+    for (const x of [260, 384]) {
+      rect(x, 170, 120, 309, "#789194");
+      rect(x + 4, 175, 112, 297, "#364b52");
+      rect(x + 8, 195, 104, 65, "#a9b2ac");
+      rect(x + 8, 270, 104, 8, "#ebf8ff");
+    }
+    rect(371, 299, 5, 54, "#bfc8cd");
+    rect(392, 299, 5, 54, "#bfc8cd");
+    for (let j = 0; j < 6; j++) rect(10 + j * 126, 368, 115, 12, "#008ac7");
+  }
   const map = new T.CanvasTexture(c);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;

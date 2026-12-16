@@ -1,3 +1,4 @@
+import { roofLayer } from "./roofs";
 import * as T from "three";
 import models from "./lod2.json";
 import assets from "./atlas-assets";
@@ -35,6 +36,7 @@ function geometry(rings) {
   return geo;
 }
 export function atlas(group, refresh) {
+  const inspectRoof = roofLayer(group, refresh);
   let frame;
   const loader = new T.TextureLoader();
   const meshes = models.map((b) => {
@@ -42,6 +44,20 @@ export function atlas(group, refresh) {
       geometry(b.data),
       new T.MeshBasicMaterial({ color: 0xbbb7ac, side: T.DoubleSide }),
     );
+    mesh.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <map_fragment>",
+        `
+ #include <map_fragment>
+ #ifdef USE_MAP
+ vec2 texel = 1.0 / vec2(textureSize(map,0));
+ vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
+ float zoom=1.0-smoothstep(.6,1.5,max(length(dFdx(vMapUv)/texel),length(dFdy(vMapUv)/texel)));
+ vec3 avg=(texture2D(map,vMapUv+dx).rgb+texture2D(map,vMapUv-dx).rgb+texture2D(map,vMapUv+dy).rgb+texture2D(map,vMapUv-dy).rgb)*.25;
+ diffuseColor.rgb=clamp(diffuseColor.rgb+zoom*clamp((diffuseColor.rgb-avg)*.44,vec3(-.035),vec3(.035)),0.,1.);
+ #endif`,
+      );
+    };
     mesh.castShadow = true;
     group.add(mesh);
     return mesh;
@@ -61,7 +77,7 @@ export function atlas(group, refresh) {
         mat.map = loader.load(assets[i], (texture) => {
           if (texture !== mat.map) return;
           texture.colorSpace = T.SRGBColorSpace;
-          texture.anisotropy = 4;
+          texture.anisotropy = 8;
           mat.color.set(0xffffff);
           if (!frame)
             frame = requestAnimationFrame(() => {
@@ -75,6 +91,7 @@ export function atlas(group, refresh) {
   const studio = new T.Scene();
   const camera = new T.PerspectiveCamera(42, 1, 0.1, 2000);
   update.inspect = (index, renderer, aspect, bearing) => {
+    if (index < 0) return inspectRoof(-index - 1, renderer, aspect);
     const mesh = meshes[index];
     studio.clear();
     studio.add(mesh.clone());

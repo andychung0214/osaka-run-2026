@@ -11,6 +11,14 @@ old=[row for row in json.load(open('work/playable.json')) if row[1] and row[3] i
 polys=[sh.Polygon(row[2]).buffer(0) for row in old]
 index=sh.STRtree(polys)
 line=sh.LineString([xy(a,b) for _,a,b,*_ in route])
+def official(block):
+    hit=re.search(rb'<uro:buildingID>([^<]+)',block)
+    return hit[1].decode() if hit else None
+original={}
+for f in Path('work/udx/bldg').glob('*.gml'):
+    if not (Path('work/new/udx/bldg')/f.name).exists():continue
+    for block in f.read_bytes().split(b'<bldg:Building gml:id="')[1:]:
+        original[block.split(b'"')[0].decode()]=official(block)
 found=[];miss=[];used=set()
 for f in sorted(Path('work/new/udx/bldg').glob('*.gml')):
  t=f.read_bytes()
@@ -41,19 +49,22 @@ for f in sorted(Path('work/new/udx/bldg').glob('*.gml')):
     if not matches:continue
     overlap,j=max(matches)
     name,h,coords,uid=old[j]
-    if overlap<.70 or uid in used or poly.distance(line)<2.8 or ids[uid][7].startswith('https://commons'):
+    same=official(b) and official(b)==original.get(uid)
+    if (overlap<.70 and not (same and overlap>=.55)) or uid in used or poly.distance(line)<2.8 or ids[uid][7].startswith('https://commons'):
         miss.append((uid,overlap,ids[uid][1],name))
         continue
     z=min(p[2] for _,_,pts,_ in rings for p in pts)
     data=[]
     for kind,uri,pts,uv in rings:
         data.append([uri,[[round(x,2),round(y,2),round(v-z,2),round(uv[2*i],5),round(uv[2*i+1],5)] for i,(x,y,v) in enumerate(pts)]])
-    found.append(dict(uid=uid,id=newId,match=round(overlap,4),at=int(ids[uid][1]),key=[round(h*10),round(coords[0][0]*10),round(coords[0][1]*10)],data=data))
+    found.append(dict(official=official(b) if same else None,uid=uid,id=newId,match=round(overlap,4),at=int(ids[uid][1]),key=[round(h*10),round(coords[0][0]*10),round(coords[0][1]*10)],data=data))
     used.add(uid)
 print('found',len(found),collections.Counter(ids[e['uid']][0] for e in found),'miss',len(miss),miss[:4])
 print('first',[(r['at'],r['match']) for r in found][:10])
 json.dump(found,open('work/matched.json','w'),separators=(',',':'))
 
+import sys
+if "--audit" in sys.argv:sys.exit()
 import shutil
 city=json.load(open('city.json'))
 Path('atlas').mkdir(exist_ok=True)

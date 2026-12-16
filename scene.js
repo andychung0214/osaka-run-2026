@@ -190,12 +190,49 @@ export function scene(el, route, value, refresh) {
           leaf,
         );
     }
+    // Stripe endpoints in GSI seamlessphoto tiles 229759/104106 and 229759/104103.
+    for (const [station, tileY, u, v, U, V] of [
+      [1200, 104106, 183, 139, 193, 161],
+      [1200, 104106, 202, 116, 239, 103],
+      [1607, 104103, 49, 94, 84, 88],
+      [1607, 104103, 10, 23, 13, 68],
+    ]) {
+      if (Math.abs(m - station) > 130) continue;
+      const len = Math.hypot(U - u, V - v) * 0.491,
+        count = Math.round(len / 0.86);
+      obj.rotation.y = bearing + Math.atan2(v - V, U - u);
+      for (let j = 0; j < count; j++) {
+        const t = (j + 0.5) / count;
+        const lon = ((229759 + (u + (U - u) * t) / 256) * 360) / 262144 - 180;
+        const lat =
+          (Math.atan(
+            Math.sinh(
+              Math.PI * (1 - (tileY + (v + (V - v) * t) / 256) / 131072),
+            ),
+          ) *
+            180) /
+          Math.PI;
+        const dx = (lon - route[0][2]) * 91400 - east,
+          dy = (lat - route[0][1]) * 111200 - north;
+        box(
+          dx * cs - dy * sn,
+          0.034,
+          dx * sn + dy * cs,
+          0.44,
+          0.023,
+          4,
+          0xfffef1,
+        );
+      }
+      obj.rotation.y = 0;
+    }
     for (const [at] of junctions)
       if (Math.abs(at - m) < 135)
         for (let stop of at === 692 ? [672, 710] : [at - 10])
           if (Math.abs(stop - m) < 125) {
-            for (let j = -6; j <= 6; j++)
-              placed(stop - m, j * 0.85, 0.031, 0.48, 0.025, 3.8, 0xfff9e4);
+            if (at !== 1200 && at !== 1607)
+              for (let j = -6; j <= 6; j++)
+                placed(stop - m, j * 0.85, 0.031, 0.48, 0.025, 3.8, 0xfff9e4);
             if (stop === 710) continue;
             placed(stop - m + 6, -5, 3, 0.17, 6, 0.17, 0x4a545f);
             placed(stop - m + 6, -2.5, 5.85, 5, 0.12, 0.12, 0x4a545f);
