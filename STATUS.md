@@ -5,7 +5,7 @@
 ## 立面與橋梁
 
 - [大阪府本館建築說明](https://www.pref.osaka.lg.jp/o040080/otemaemachi/honkan-top/honkan-touroku.html) 提供白色擬石磚、花崗岩與水平分層設計參考。窗框、玻璃反射及路面為程序材質，未使用照片貼圖。
-- [大阪市桜宮橋資料](https://www.city.osaka.lg.jp/toshikeikaku/page/0000196224.html) 提供最大支間 104 m。1881–1985 m 配置鋼拱，拱高、吊桿及斜撐為推估。寝屋川橋 566–664 m 配置平面橋體、欄杆及路燈。橋位核對參照 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 與 PLATEAU 道路屬性。 
+- [大阪市桜宮橋資料](https://www.city.osaka.lg.jp/toshikeikaku/page/0000196224.html) 提供最大支間 104 m。1881–1985 m 配置鋼拱，拱高、吊桿及斜撐為推估。寝屋川橋 566–664 m 配置平面橋體、欄杆及路燈。橋位核對參照 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 與 PLATEAU 道路屬性。
 - 全程以 [日本國土地理院向量圖磚](https://maps.gsi.go.jp/development/vt.html) experimental_bvmap 第 15 級的水域與標籤加工。共 15 處水域交會，後段橋面為概略位置，未逐橋核實上下層、橋型及護欄。水面以相對路面 −4 m 表示。
 - 後段從 PLATEAU 自動挑選 41 個具名建物檢視點，名稱以圖資年份為準。樹位僅依水域及建物、道路邊界推估，未核對現地樹種。下一步先核對天神橋與淀屋橋高程及橋體。
 
@@ -28,5 +28,3 @@
 
 使用 Node 22.22.3 以上相容版本，npm ci 後執行 npm run build。Angular 與 Three.js 原始檔在根目錄，docs/index.html 可離線開啟。npm test 以 Edge 測試播放、跳段、50 m 前進、手機尺寸切換與終點。全程可跳轉，未逐公尺實跑驗收。
 已安裝指定 Skill 時，可執行 python segments.py 在 release 產生 22 份獨立 HTML，再執行 node test-segment.cjs 查看首段接續。封裝識別里程四捨五入至 0.1 m。
-
-
