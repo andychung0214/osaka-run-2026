@@ -1,0 +1,131 @@
+import * as T from "three";
+import photo from "./main-hall.jpg";
+import shops from "./shops.json";
+
+// KishujiRapid, CC BY 4.0. The three UV regions follow the stepped east elevation.
+export function facade(group, refresh) {
+  const image = new T.TextureLoader().load(photo, () =>
+    requestAnimationFrame(refresh),
+  );
+  image.colorSpace = T.SRGBColorSpace;
+  image.anisotropy = 4;
+  const material = new T.MeshLambertMaterial({
+    map: image,
+    side: T.DoubleSide,
+  });
+  function panel(x, y, X, Y, u, U) {
+    const geo = new T.BufferGeometry();
+    geo.setAttribute(
+      "position",
+      new T.Float32BufferAttribute(
+        [
+          x + 0.14,
+          0,
+          -y,
+          X + 0.14,
+          0,
+          -Y,
+          X + 0.14,
+          40.7,
+          -Y,
+          x + 0.14,
+          40.7,
+          -y,
+        ],
+        3,
+      ),
+    );
+    geo.setAttribute(
+      "uv",
+      new T.Float32BufferAttribute(
+        [u / 1280, 0.329, U / 1280, 0.329, U / 1280, 0.639, u / 1280, 0.639],
+        2,
+      ),
+    );
+    geo.setIndex([0, 1, 2, 0, 2, 3]);
+    geo.computeVertexNormals();
+    const front = new T.Mesh(geo, material);
+    front.receiveShadow = true;
+    group.add(front);
+  }
+  panel(-45, 57.2, -40.9, 21.9, 1106, 771);
+  panel(-39.2, 22.1, -38.7, 18, 771, 722);
+  panel(-36.7, -3, -36.1, -7.5, 521, 477);
+  panel(-34.9, 18.4, -32.2, -2.4, 722, 521);
+  panel(-37.7, -7.7, -33.6, -42.8, 477, 151);
+}
+const menus = [
+  ["珈琲 ひより", "#573826"],
+  ["串かつ 七福", "#c13627"],
+  ["青葉書店", "#175d50"],
+  ["うどん つばき", "#273f58"],
+  ["お好み焼 ふく", "#b83624"],
+  ["茶房 みどり", "#356245"],
+  ["らーめん 日和", "#af291b"],
+  ["和菓子 千鳥", "#714349"],
+  ["喫茶 夕凪", "#2f5161"],
+  ["手打ちそば", "#363b43"],
+];
+function storefront([text, col], i) {
+  const c = document.createElement("canvas");
+  c.width = 768;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+  function rect(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  }
+  rect(0, 0, 768, 512, "#322e2b");
+  for (let j = 0; j < 6; j++) {
+    rect(10 + j * 126, 153, 115, 325, "#4d6067");
+    rect(10 + j * 126, 185, 115, 183, i % 2 ? "#323937" : "#28343a");
+    rect(10 + j * 126, 172, 115, 8, "#ffebb0");
+    rect(10 + j * 126, 370, 115, 27, "#a99471");
+  }
+  rect(0, 0, 768, 138, col);
+  rect(12, 9, 744, 3, "#f7deac");
+  rect(12, 125, 744, 3, "#f7deac");
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fff8e6";
+  ctx.font = "bold 84px serif";
+  ctx.fillText(text, 384, 98, 707);
+  if (i % 2) for (let j = 0; j < 5; j++) rect(169 + j * 87, 147, 82, 94, col);
+  const map = new T.CanvasTexture(c);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 4;
+  return new T.MeshLambertMaterial({ map });
+}
+export function storefronts(group) {
+  const mats = menus.map(storefront),
+    geo = new T.PlaneGeometry(1, 1);
+  const slots = Array.from({ length: 60 }, () => {
+    const shop = new T.Mesh(geo, mats[0]);
+    shop.receiveShadow = true;
+    group.add(shop);
+    return shop;
+  });
+  let cell = "";
+  return (x, y) => {
+    const id = Math.floor(x / 20) + "," + Math.floor(y / 20);
+    if (id === cell) return;
+    cell = id;
+    let n = 0;
+    for (const [m, u, v, a, w] of shops) {
+      if (
+        m < 200 ||
+        Math.abs(u - x) > 145 ||
+        Math.abs(v - y) > 145 ||
+        n === slots.length ||
+        m % 18 === 0
+      )
+        continue;
+      const obj = slots[n++];
+      obj.visible = true;
+      obj.material = mats[Math.floor(m * 1.37) % mats.length];
+      obj.position.set(u + 0.23 * Math.sin(a), 2.21, -v + 0.23 * Math.cos(a));
+      obj.rotation.y = a;
+      obj.scale.set(w, 4.38, 1);
+    }
+    while (n < slots.length) slots[n++].visible = false;
+  };
+}

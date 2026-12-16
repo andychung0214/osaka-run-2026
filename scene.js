@@ -1,8 +1,10 @@
+import { wrist } from "./wrist";
+import { spectators } from "./spectators";
 import streetData from "./streets.json";
 import { runners } from "./runners";
 import { buildCity } from "./plateau";
 import * as T from "three";
-export function scene(el, route, value) {
+export function scene(el, route, value, refresh) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true }),
     city = new T.Scene(),
     camera = new T.PerspectiveCamera(69, 1, 0.08, 300);
@@ -72,9 +74,11 @@ export function scene(el, route, value) {
   );
   city.add(sign);
   const rand = (n) => Math.abs(Math.sin(n * 713.618) * 34952) % 1;
-  const locate = buildCity(city, route, value);
+  const locate = buildCity(city, route, value, refresh),
+    crowd = spectators(city),
+    arms = wrist(renderer);
   let width, height;
-  return (m, t, high, weather, yaw) => {
+  return (m, t, high, weather, yaw, stable, lift, metrics, phase, shopView) => {
     if (width !== el.clientWidth || height !== el.clientHeight) {
       width = el.clientWidth;
       height = el.clientHeight;
@@ -182,24 +186,44 @@ export function scene(el, route, value) {
       for (let s of [-1, 1]) placed(z, s * 6.7, 2.7, 0.66, 5.4, 0.7, 0xe33826);
     }
     people(m, t, local, end);
+    crowd(m, t, local, end);
     for (const b of [cube, leaf]) {
       b.instanceMatrix.needsUpdate = true;
       if (b.instanceColor) b.instanceColor.needsUpdate = true;
     }
     const front = m === 0 && yaw === 1.38;
-    camera.fov = front ? 82 : 69;
+    const pov = !high && !front && Math.abs(yaw) < 0.45;
+    const motion = pov && !stable ? 1 - lift : 0;
+    const turn = locate.bearing(m + 8) - locate.bearing(m);
+    const bank = Math.atan2(Math.sin(turn), Math.cos(turn));
+    camera.fov = front ? 82 : pov && !stable ? 78 : 69;
     camera.updateProjectionMatrix();
     camera.position.set(
-      0,
-      front ? 15 : high ? 18 : 1.68 + 0.018 * Math.sin(t * 16),
+      motion * 0.033 * Math.sin(phase),
+      front
+        ? 15
+        : high
+          ? 18
+          : shopView
+            ? 2.8
+            : 1.68 + motion * 0.026 * Math.sin(phase * 2),
       high ? 7 : 0,
     );
     camera.rotation.set(
-      front ? 0.02 : high ? -0.55 : Math.abs(yaw) > 0.8 ? 0.29 : -0.015,
-      yaw,
-      0,
+      front
+        ? 0.02
+        : high
+          ? -0.55
+          : shopView
+            ? -0.03
+            : Math.abs(yaw) > 0.8
+              ? 0.29
+              : -0.015 + motion * 0.006 * Math.sin(phase * 2) - 0.1 * lift,
+      yaw + motion * (0.008 * Math.sin(phase) - bank * 0.11),
+      motion * (0.013 * Math.cos(phase) - 0.046 * bank),
       "YXZ",
     );
     renderer.render(city, camera);
+    if (pov && (!stable || lift > 0)) arms(camera.aspect, phase, lift, metrics);
   };
 }

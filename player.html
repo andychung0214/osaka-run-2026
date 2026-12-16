@@ -6,7 +6,7 @@
 <main>
   <div id="world"></div>
   <div class="top">
-    <label>●　V3　/　PLATEAU</label
+    <label>●　V4　/　PLATEAU</label
     ><select id="section" aria-label="跳至賽段"></select>
     <select id="landmark" aria-label="地標與轉彎">
       <option value="">沿途地標 ↗</option>
@@ -15,12 +15,17 @@
       <option value="180">大手前大学</option>
       <option value="335">大手前病院</option>
       <option value="465">0.50 km 右轉</option>
+      <option value="765">街道 · 日文招牌</option>
       <option value="1165">1.20 km 左轉</option>
       <option value="1480">桜宮小学校</option>
       <option value="1580">1.62 km 左轉</option>
     </select>
   </div>
   <aside><b>ROUTE　/　N ↑</b><svg id="map"></svg></aside>
+  <div class="wrist-tools">
+    <button id="watch" aria-pressed="false" title="W">看錶</button
+    ><button id="steady" aria-pressed="false" title="B">廣角</button>
+  </div>
   <div class="tools">
     <button id="sound" aria-pressed="false">音效關</button
     ><button id="sky">☀ 晴天</button><button id="eye">切換俯視</button
@@ -80,6 +85,21 @@
       rel="noopener"
       >OpenStreetMap contributors</a
     >。
+  </p>
+  <p>
+    大阪府廳正面貼圖採用 KishujiRapid 的<a
+      href="https://commons.wikimedia.org/wiki/File:Osaka_Prefectural_Government_Main_Building_view_from_Osaka_Castle.jpg"
+      target="_blank"
+      rel="noopener"
+      >大阪城遠望府廳照片</a
+    >，依
+    <a
+      href="https://creativecommons.org/licenses/by/4.0/"
+      target="_blank"
+      rel="noopener"
+      >CC BY 4.0</a
+    >
+    分區裁切投影。店名、觀眾與運動錶為模擬。按 W 看錶，按 B 切換穩定模式。
   </p>
   <a id="street" target="_blank" rel="noopener">在 Google 街景檢視目前位置 ↗</a>
   <h3>每 2 公里紀錄</h3>

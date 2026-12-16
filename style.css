@@ -305,3 +305,34 @@ dialog button {
     width: 126px;
   }
 }
+.wrist-tools {
+  position: absolute;
+  left: 3%;
+  bottom: 210px;
+  display: flex;
+  gap: 5px;
+  background: #09192ce8;
+  padding: 5px;
+  border-radius: 13px;
+}
+button[aria-pressed="true"] {
+  background: #af3c2b;
+}
+@media (max-width: 900px) {
+  .wrist-tools {
+    bottom: 190px;
+  }
+}
+@media (max-width: 640px) {
+  .wrist-tools {
+    bottom: 211px;
+  }
+  .tools {
+    gap: 4px;
+  }
+}
+@media (max-height: 550px) {
+  .wrist-tools {
+    bottom: 145px;
+  }
+}

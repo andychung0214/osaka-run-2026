@@ -34,6 +34,16 @@ const { chromium } = require("playwright"),
     await page.waitForTimeout(650);
     await page.screenshot({ path: "check.png" });
     assert(await page.locator("canvas").count());
+    await page.click("#watch");
+    await page.waitForTimeout(850);
+    await page.screenshot({ path: "watch.png" });
+    assert.equal(await page.getAttribute("#watch", "aria-pressed"), "true");
+    await page.keyboard.press("w");
+    await page.keyboard.press("b");
+    assert.equal(await page.getAttribute("#steady", "aria-pressed"), "true");
+    await page.keyboard.press("b");
+    await page.selectOption("#landmark", "765");
+    await page.screenshot({ path: "street.png" });
     await page.selectOption("#landmark", "0");
     await page.screenshot({ path: "hall.png" });
     await page.selectOption("#landmark", "1860");
@@ -52,7 +62,11 @@ const { chromium } = require("playwright"),
     assert.equal(await page.getAttribute("#sound", "aria-pressed"), "true");
     await page.click("#play");
     await page.waitForFunction(() => window.soundTest.state === "running");
+    await page.click("#watch");
+    const before = +(await page.inputValue("#seek"));
     await page.waitForTimeout(900);
+    assert(+(await page.inputValue("#seek")) > before);
+    await page.click("#watch");
     await page.click("#play");
     await page.waitForFunction(() => window.soundTest.state === "suspended");
     assert(+(await page.inputValue("#seek")) > 0);
@@ -61,6 +75,9 @@ const { chromium } = require("playwright"),
     await page.click("#next");
     assert.equal(await page.inputValue("#seek"), "2050");
     await page.setViewportSize({ width: 375, height: 780 });
+    await page.click("#watch");
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: "mobile-watch.png" });
     await page.click("#eye");
     await page.click("#sky");
     await page.screenshot({ path: "phone.png" });

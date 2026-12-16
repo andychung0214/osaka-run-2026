@@ -1,3 +1,4 @@
+import shops from "./shops.json";
 import streetData from "./streets.json";
 import { ambience } from "./audio";
 import { spans } from "./crossings";
@@ -25,6 +26,14 @@ function start() {
     last = route.at(-1)[0],
     lo = globalThis.segmentStart || 0,
     hi = Math.min(last, lo ? lo + 2000 : globalThis.segmentEnd || last);
+  const clamp = (m) => Math.max(lo, Math.min(hi, m)),
+    idx = (m) => Math.min(route.length - 2, Math.floor(m / 50));
+  function value(m, k) {
+    let i = idx(m),
+      a = route[i],
+      b = route[i + 1];
+    return a[k] + ((b[k] - a[k]) * (m - a[0])) / (b[0] - a[0]);
+  }
   const landmark = $("landmark");
   const sound = ambience($("sound"));
   for (const [a, b, name] of spans)
@@ -41,6 +50,33 @@ function start() {
     landmark.add(new Option((at / 1000).toFixed(2) + " · " + name, at));
   }
   landmark.add(new Option("銀橋 · 鋼拱近景", 1860));
+  const shopViews = new Map([[765, 1.35]]);
+  for (let start = 2000; start < last; start += 2000) {
+    const site = shops.find(([m, u, v]) => {
+      if (
+        m <= start + 20 ||
+        m >= start + 1980 ||
+        m % 18 === 0 ||
+        directions.has(m)
+      )
+        return false;
+      const d = Math.hypot(
+        u - (value(m, 2) - route[0][2]) * 91400,
+        v - (value(m, 1) - route[0][1]) * 111200,
+      );
+      return d > 7 && d < 14;
+    });
+    if (!site) continue;
+    const [m, u, v] = site,
+      dx = u - (value(m, 2) - route[0][2]) * 91400,
+      dy = v - (value(m, 1) - route[0][1]) * 111200;
+    const az = Math.atan2(
+      (value(m + 10, 2) - value(m - 7, 2)) * 91400,
+      (value(m + 10, 1) - value(m - 7, 1)) * 111200,
+    );
+    shopViews.set(m, az - Math.atan2(dx, dy));
+    landmark.add(new Option((m / 1000).toFixed(2) + " · 日文招牌", m));
+  }
   const options = [...landmark.options]
     .slice(1)
     .sort((a, b) => +a.value - +b.value);
@@ -48,14 +84,6 @@ function start() {
   for (const o of [...landmark.options])
     if (o.value !== "" && (+o.value < lo || +o.value >= hi)) o.remove();
   landmark.hidden = landmark.options.length < 2;
-  const clamp = (m) => Math.max(lo, Math.min(hi, m)),
-    idx = (m) => Math.min(route.length - 2, Math.floor(m / 50));
-  function value(m, k) {
-    let i = idx(m),
-      a = route[i],
-      b = route[i + 1];
-    return a[k] + ((b[k] - a[k]) * (m - a[0])) / (b[0] - a[0]);
-  }
   const seconds = (m) => value(m, 6),
     fmt = (s) => new Date(Math.round(s) * 1000).toISOString().slice(11, 19),
     km = (m) => (m / 1000).toFixed(3);
@@ -111,9 +139,40 @@ function start() {
       ])
       .join(" ") +
     ' 1000,40"/>';
-  let draw;
+  let stable = matchMedia("(prefers-reduced-motion: reduce)").matches,
+    watch = false,
+    lift = 0,
+    phase = 0,
+    draw;
+  function controls() {
+    $("watch").textContent = watch ? "放下" : "看錶";
+    $("steady").textContent = stable ? "穩定" : "廣角";
+    $("watch").setAttribute("aria-pressed", String(watch));
+    $("steady").setAttribute("aria-pressed", String(stable));
+  }
+  controls();
+  $("watch").onclick = () => {
+    watch = !watch;
+    high = false;
+    yaw = 0;
+    $("eye").textContent = "切換俯視";
+    if (stable) lift = Number(watch);
+    controls();
+    render();
+  };
+  $("steady").onclick = () => {
+    stable = !stable;
+    controls();
+    render();
+  };
+  function resetWatch() {
+    watch = false;
+    lift = 0;
+    controls();
+  }
+
   try {
-    draw = scene(world, route, value);
+    draw = scene(world, route, value, render);
   } catch (e) {
     console.warn(e);
     world.style.background = "#28394c";
@@ -156,7 +215,18 @@ function start() {
     $("done").hidden = m !== hi;
     globalThis.RaceSegment?.sync(m === hi ? $("done") : null);
     sound(playing, m, weather, 1000 / pace);
-    draw?.(m, seconds(m), high, weather, yaw);
+    draw?.(
+      m,
+      seconds(m),
+      high,
+      weather,
+      yaw,
+      stable,
+      lift,
+      [km(m), $("pace").firstChild.textContent, $("time").textContent],
+      phase,
+      shopViews.has(m) && yaw !== 0,
+    );
   }
   function jump(x) {
     m = clamp(x);
@@ -165,7 +235,14 @@ function start() {
     render();
   }
   function tick(now) {
+    const dt = Math.max(0, Math.min(0.1, (now - then) / 1000));
+    const moving = lift !== Number(watch);
+    if (moving)
+      lift = watch
+        ? Math.min(1, lift + dt * 3.1)
+        : Math.max(0, lift - dt * 3.1);
     if (playing && now > then) {
+      phase += dt * (8.5 + Math.min(2, Math.log2(+rate.value) * 0.5));
       let t = seconds(m) + ((now - then) * rate.value) / 1000;
       let i = idx(m);
       while (i < route.length - 2 && route[i + 1][6] < t) i++;
@@ -177,21 +254,26 @@ function start() {
           : a[0] + ((b[0] - a[0]) * (t - a[6])) / (b[6] - a[6]);
       if (m === hi) playing = false;
       render();
-    }
+    } else if (moving) render();
     then = now;
     requestAnimationFrame(tick);
   }
   landmark.onchange = () => {
     if (landmark.value === "") return;
     playing = false;
+    resetWatch();
+    high = false;
+    $("eye").textContent = "切換俯視";
     const target = +landmark.value;
-    yaw = directions.has(target)
-      ? directions.get(target)
-      : target < 400
-        ? 1.38
-        : target === 1480
-          ? -1.18
-          : 0;
+    yaw = shopViews.has(target)
+      ? shopViews.get(target)
+      : directions.has(target)
+        ? directions.get(target)
+        : target < 400
+          ? 1.38
+          : target === 1480
+            ? -1.18
+            : 0;
     jump(target);
     landmark.selectedIndex = 0;
   };
@@ -211,6 +293,8 @@ function start() {
   $("prev").onclick = () => jump(m - 50);
   $("next").onclick = () => jump(m + 50);
   $("eye").onclick = () => {
+    resetWatch();
+    yaw = 0;
     high = !high;
     $("eye").textContent = high ? "回跑者視角" : "切換俯視";
     render();
@@ -238,6 +322,7 @@ function start() {
   };
   $("closeInfo").onclick = () => document.querySelector("dialog").close();
   world.onpointerdown = (e) => {
+    resetWatch();
     drag = e.clientX;
     world.setPointerCapture(e.pointerId);
   };
@@ -259,6 +344,17 @@ function start() {
     }
   };
   document.onkeydown = (e) => {
+    if (
+      !e.repeat &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !document.querySelector("dialog").open &&
+      !e.target.closest("select")
+    ) {
+      if (e.code === "KeyW") $("watch").click();
+      if (e.code === "KeyB") $("steady").click();
+    }
     if (
       e.code === "Space" &&
       !e.target.closest("button,select,input,dialog") &&

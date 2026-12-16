@@ -1,3 +1,10 @@
+# Osaka Run 2026 · V4
+
+沿用 V2 城市座標、V3 橋段與全程 GPX。第一人稱採 78° 垂直廣角，加入步伐側移、上下起伏與彎道預看。按 B 切換穩定模式，減少動態效果偏好預設啟用穩定模式。按 W 抬腕或放下。腕錶為 Garmin 風格示意，讀取相同的距離、50 m 區間配速與時間，無裝置連線。運鏡節奏不對應實錄步頻。觀眾、加油牌及商店均為虛構布景。橋段不放觀眾。
+
+- 起點可由沿途地標選擇大阪府庁舎。main-hall.jpg 來自 KishujiRapid 的 [Osaka Prefectural Government Main Building view from Osaka Castle](https://commons.wikimedia.org/wiki/File:Osaka_Prefectural_Government_Main_Building_view_from_Osaka_Castle.jpg)，採 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。使用 1280 px 版本，以 UV 分區裁切投影至正面和兩翼，照片內有樹木遮擋，與模型輪廓存在近似對位。其他建築使用程序材質。照片內嵌於離線網頁。
+- 765 m 招牌檢視點已看過畫面。後段由 PLATEAU 建物推估道路側立面，共有 21 個招牌檢視點，未逐店校對。保留 V2 的 work/playable.json，執行 python shops.py 可產生 shops.json。
+- npm run build 後 npm test 測試桌機、手機尺寸、看錶、播放、穩定模式、音效、賽段跳轉與終點。python segments.py 及 node test-segment.cjs 用於封裝與測試。下一步取得具授權的大手前沿線立面照片，逐棟比對建築輪廓與視角。
 # Osaka Run 2026 · V3
 
 全程使用 V2 的座標基準與接點。V3 沿用 Blender 城市網格，新增部分在 WebGL 執行階段產生，未回寫 V2 的 .blend。建構與啟動方式沿用 V2。Web Audio 由使用者按下「音效關」後啟用，播放時合成鞋底、風聲、人群背景及水聲。快轉時腳步頻率維持在可聽範圍。陰影會依經過時間、方向與天氣改變，未重建當日實測光照。
@@ -28,3 +35,4 @@
 
 使用 Node 22.22.3 以上相容版本，npm ci 後執行 npm run build。Angular 與 Three.js 原始檔在根目錄，docs/index.html 可離線開啟。npm test 以 Edge 測試播放、跳段、50 m 前進、手機尺寸切換與終點。全程可跳轉，未逐公尺實跑驗收。
 已安裝指定 Skill 時，可執行 python segments.py 在 release 產生 22 份獨立 HTML，再執行 node test-segment.cjs 查看首段接續。封裝識別里程四捨五入至 0.1 m。
+

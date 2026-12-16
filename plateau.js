@@ -1,8 +1,9 @@
+import { facade, storefronts } from "./facades";
 import { landscape } from "./crossings";
 import { detail } from "./materials";
 import * as T from "three";
 import features from "./city.json";
-export function buildCity(city, route, value) {
+export function buildCity(city, route, value, refresh) {
   const group = new T.Group();
   city.add(group);
   const end = route.at(-1)[0];
@@ -24,46 +25,8 @@ export function buildCity(city, route, value) {
       b = point(m + 10);
     return Math.atan2(b[0] - a[0], b[1] - a[1]);
   }
-  // 府廳正門以 PLATEAU 東側凸出立面兩端定位，柱廊及細部為示意。
-  const entrance = new T.Group();
-  entrance.position.set(-33.55, 0, -8);
-  entrance.rotation.y = Math.atan2(2.7, 20.8);
-  group.add(entrance);
-  function stone(x, y, z, w, h, d, color) {
-    const part = new T.Mesh(
-      new T.BoxGeometry(w, h, d),
-      new T.MeshLambertMaterial({ color }),
-    );
-    part.position.set(x, y, z);
-    entrance.add(part);
-  }
-  for (const y of [5, 10, 34, 39.8, 40.6])
-    stone(0.23, y, 0, 0.78, 0.48, 21.4, 0xe2ded4);
-  for (let i = -3; i <= 3; i++) {
-    stone(0.4, 19.8, i * 3.05, 1, 29, 0.68, 0xe6e1d6);
-    for (const y of [6, 33.8])
-      stone(0.55, y, i * 3.05, 1.25, 0.8, 1.14, 0xead9bd);
-  }
-  stone(0.3, 3.2, 0, 0.7, 6.4, 15, 0x363d45);
-  for (let i = -2; i <= 2; i++) stone(1.6, 3.2, i * 3.4, 1.2, 6.4, 1, 0xe8d8b7);
-  stone(1.6, 6.5, 0, 3.7, 0.7, 16, 0x847766);
-  const label = document.createElement("canvas");
-  label.width = 640;
-  label.height = 112;
-  const context = label.getContext("2d");
-  context.fillStyle = "#314042";
-  context.fillRect(0, 0, 640, 112);
-  context.fillStyle = "#f8e5bc";
-  context.font = "bold 78px sans-serif";
-  context.textAlign = "center";
-  context.fillText("大 阪 府 庁", 320, 85);
-  const plaque = new T.Mesh(
-    new T.PlaneGeometry(8, 1.4),
-    new T.MeshBasicMaterial({ map: new T.CanvasTexture(label) }),
-  );
-  plaque.rotation.y = Math.PI / 2;
-  plaque.position.set(1.4, 8.2, 0);
-  entrance.add(plaque);
+  facade(group, refresh);
+  const shops = storefronts(group);
   const blocks = new Map();
   for (const row of features) {
     const p = row[2],
@@ -194,6 +157,7 @@ export function buildCity(city, route, value) {
   function locate(m) {
     const [x, y] = point(m),
       a = bearing(m);
+    shops(x, y);
     locate.origin = [x, y, a];
     group.rotation.y = a;
     group.position.set(

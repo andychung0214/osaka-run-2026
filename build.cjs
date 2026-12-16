@@ -2,7 +2,7 @@ const fs = require("fs"),
   read = (f) => fs.readFileSync(f, "utf8");
 const code = require("esbuild").buildSync({
   entryPoints: ["main.js"],
-  loader: { ".html": "text" },
+  loader: { ".html": "text", ".jpg": "dataurl" },
   bundle: true,
   minify: true,
   write: false,
