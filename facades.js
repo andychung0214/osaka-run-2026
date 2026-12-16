@@ -1,3 +1,4 @@
+import anchors from "./anchors.json";
 import places from "./places.json";
 import * as T from "three";
 import photo from "./main-hall.jpg";
@@ -113,7 +114,7 @@ export function storefronts(group) {
     cell = id;
     let n = 0;
     for (const [index, record] of Object.entries(places[0])) {
-      const [m, u, v, a, w] = shops[index];
+      const [m, u, v, a, w] = anchors[index] ?? shops[index];
       if (
         m < 200 ||
         Math.abs(u - x) > 145 ||

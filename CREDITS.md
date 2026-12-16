@@ -21,3 +21,9 @@
 places.json 為 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 的衍生資料，依 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。以 [Geofabrik 關西區域檔](https://download.geofabrik.de/asia/japan/kansai.html) kansai-261215.osm.pbf 的節點為來源，分為店名配對、路口及原始來源節點。以公尺計算店面與節點的偏差，保留節點 ID 供追查。圖資日期晚於賽事，未確認當天營業狀態。
 
 [PLATEAU 大阪市 2022](https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2022) 及[日本國土地理院向量圖磚](https://maps.gsi.go.jp/development/vt.html) 加工方式參閱 STATUS.md。橋梁參考[大阪市寝屋川橋介紹](https://www.city.osaka.lg.jp/kensetsu/page/0000026061.html)、[國土交通省新舊銀橋比較](https://www.kkr.mlit.go.jp/osaka/works/dourokanri/ginbashi/about/)及 [Mc681 的桜宮橋照片](https://commons.wikimedia.org/wiki/File:Sakuranomiya_Bridge_in_201504.JPG)。
+
+## V6
+
+atlas/、lod2.json 及 anchors.json 使用國土交通省都市局 [Project PLATEAU 大阪市 2025 年度 CityGML](https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025) 加工製作，保留原始貼圖並轉換座標、配對輪廓、簡化精度。資料年度不等於影像拍攝年度。
+
+天橋參考 © OpenStreetMap contributors [435673526](https://www.openstreetmap.org/way/435673526)，適用上述 ODbL。片町道路標線參考 [Katamachi - panoramio (4)](https://commons.wikimedia.org/wiki/File:Katamachi_-_panoramio_(4).jpg)，僅供視覺比對。Google 街景採外部連結。

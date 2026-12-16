@@ -6,7 +6,7 @@
 <main>
   <div id="world"></div>
   <div class="top">
-    <label>●　V5　/　PLATEAU</label
+    <label>●　V6　/　PLATEAU</label
     ><select id="section" aria-label="跳至賽段"></select>
     <select id="landmark" aria-label="地標與轉彎">
       <option value="">沿途地標 ↗</option>
@@ -124,6 +124,18 @@
   <p>
     選取地標可查看照片與 3D 模型。拍攝年份與角度可能不同。灰色區域為未貼圖立面。
   </p>
+  <section id="aerial">
+    <label for="building">PLATEAU 2025 · 航照立面</label>
+    <select id="building"></select>
+    <button id="isolate">單棟檢視</button>
+    <button id="inspect">賽道位置</button>　<a
+      id="streetLink"
+      target="_blank"
+      rel="noopener"
+      >開啟街景 ↗</a
+    >
+    <p>拍攝角度與遮蔽物會影響外牆細節。百分比表示兩版建物輪廓的重疊程度。</p>
+  </section>
   <div id="photoList"></div>
   <a href="./survey.csv" target="_blank" download id="inventory"
     >下載沿線建物比對表</a

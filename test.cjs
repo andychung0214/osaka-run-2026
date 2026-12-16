@@ -36,6 +36,20 @@ const { chromium } = require("playwright"),
     assert(await page.locator("canvas").count());
     assert.equal(await page.locator("#world #map").count(), 0);
     await page.click("#photos");
+    assert.equal(await page.locator("#building option").count(), 83);
+    await page.selectOption("#building", "2");
+    assert.match(
+      await page.getAttribute("#streetLink", "href"),
+      /google.com\/maps/,
+    );
+    await page.click("#isolate");
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: "work/single.png" });
+    await page.click("#photos");
+    await page.click("#inspect");
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: "work/atlas.png" });
+    await page.click("#photos");
     assert.equal(await page.locator("#photoList button").count(), 11);
     await page.locator("#photoList button").nth(1).click();
     await page.waitForSelector("#original");
@@ -56,6 +70,8 @@ const { chromium } = require("playwright"),
     await page.keyboard.press("b");
     assert.equal(await page.getAttribute("#steady", "aria-pressed"), "true");
     await page.keyboard.press("b");
+    await page.selectOption("#landmark", "544");
+    await page.screenshot({ path: "work/bridge.png" });
     await page.selectOption("#landmark", "792");
     await page.screenshot({ path: "street.png" });
     await page.selectOption("#landmark", "0");

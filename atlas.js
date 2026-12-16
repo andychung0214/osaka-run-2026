@@ -1,0 +1,97 @@
+import * as T from "three";
+import models from "./lod2.json";
+import assets from "./atlas-assets";
+export const replaced = new Set(models.map((b) => b.index));
+
+function geometry(rings) {
+  const xyz = [],
+    uv = [],
+    indices = [];
+  for (const ring of rings) {
+    const normal = new T.Vector3(),
+      v = new T.Vector3();
+    for (let i = 0; i < ring.length; i++) {
+      const p = ring[i],
+        q = ring[(i + 1) % ring.length];
+      normal.add(v.crossVectors(new T.Vector3(...p), new T.Vector3(...q)));
+    }
+    const components = normal.toArray().map(Math.abs);
+    const axis = components.indexOf(Math.max(...components));
+    const plane = ring.map(
+      (p) => new T.Vector2(p[(axis + 1) % 3], p[(axis + 2) % 3]),
+    );
+    const offset = xyz.length / 3;
+    for (const [x, y, z, u, v] of ring) {
+      xyz.push(x, z, -y);
+      uv.push(u, v);
+    }
+    for (const triangle of T.ShapeUtils.triangulateShape(plane, []))
+      for (const i of triangle) indices.push(offset + i);
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
+  geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  geo.setIndex(indices);
+  return geo;
+}
+export function atlas(group, refresh) {
+  let frame;
+  const loader = new T.TextureLoader();
+  const meshes = models.map((b) => {
+    const mesh = new T.Mesh(
+      geometry(b.data),
+      new T.MeshBasicMaterial({ color: 0xbbb7ac, side: T.DoubleSide }),
+    );
+    mesh.castShadow = true;
+    group.add(mesh);
+    return mesh;
+  });
+  const update = (x, y) =>
+    meshes.forEach((mesh, i) => {
+      const [a, b] = models[i].center;
+      const distance = Math.hypot(a - x, b - y);
+      mesh.visible = distance < 410;
+      const mat = mesh.material;
+      if (distance > 520 && mat.map) {
+        mat.map.dispose();
+        mat.map = null;
+        mat.needsUpdate = true;
+      }
+      if (mesh.visible && !mat.map) {
+        mat.map = loader.load(assets[i], (texture) => {
+          if (texture !== mat.map) return;
+          texture.colorSpace = T.SRGBColorSpace;
+          texture.anisotropy = 4;
+          mat.color.set(0xffffff);
+          if (!frame)
+            frame = requestAnimationFrame(() => {
+              frame = 0;
+              refresh();
+            });
+        });
+        mat.needsUpdate = true;
+      }
+    });
+  const studio = new T.Scene();
+  const camera = new T.PerspectiveCamera(42, 1, 0.1, 2000);
+  update.inspect = (index, renderer, aspect, bearing) => {
+    const mesh = meshes[index];
+    studio.clear();
+    studio.add(mesh.clone());
+    mesh.geometry.computeBoundingSphere();
+    const { center, radius } = mesh.geometry.boundingSphere;
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    const distance = (radius * 4.5) / Math.min(1, aspect);
+    camera.position
+      .copy(center)
+      .addScaledVector(
+        new T.Vector3(-Math.sin(bearing), 0.22, Math.cos(bearing)),
+        distance,
+      );
+    camera.lookAt(center);
+    camera.setViewOffset(1000 * aspect, 1000, 0, 85, 1000 * aspect, 1000);
+    renderer.render(studio, camera);
+  };
+  return update;
+}

@@ -64,7 +64,7 @@ export function landscape(group, point, bearing) {
       s.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-vec2 w=vMapUv*16000.;
+vec2 w=vMapUv*17200.;
 float wave=sin(w.y*6.+phase+sin(w.x*2.))+sin(w.x*1.7+w.y*11.-phase*1.4);
 diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
           "vMapUv",
@@ -73,11 +73,11 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
       );
   };
   river.defines = { USE_UV: "" };
-  plane(new T.PlaneGeometry(16000, 16000), river, -4);
+  plane(new T.PlaneGeometry(17200, 17200), river, -4);
   const beams = new T.InstancedMesh(
     new T.BoxGeometry(),
     new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.18 }),
-    6000,
+    7200,
   );
   const obj = new T.Object3D(),
     axis = new T.Vector3(0, 1, 0);
@@ -96,6 +96,60 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
     beams.setMatrixAt(beams.count, obj.matrix);
     beams.setColorAt(beams.count++, new T.Color(col));
   }
+  // OSM way 435673526, coordinates relative to the GPX origin.
+  const walkway = [
+    [135.52195, 34.691641],
+    [135.521974, 34.691657],
+    [135.522077, 34.691547],
+    [135.522072, 34.691527],
+    [135.522168, 34.69137],
+    [135.522323, 34.690699],
+  ].map(
+    ([lon, lat]) =>
+      new T.Vector3(
+        (lon - 135.52055064) * 91400,
+        5.55,
+        (34.68629437 - lat) * 111200,
+      ),
+  );
+  for (let i = 1; i < walkway.length; i++) {
+    const a = walkway[i - 1],
+      b = walkway[i],
+      length = a.distanceTo(b);
+    const across = b.clone().sub(a).cross(axis).normalize();
+    function at(t, s, h) {
+      return a
+        .clone()
+        .lerp(b, t)
+        .addScaledVector(across, s)
+        .addScaledVector(axis, h);
+    }
+    for (let j = -3; j <= 3; j++)
+      beam(at(0, j * 0.43, 0), at(1, j * 0.43, 0), 0.46, 0.46, 0x819996);
+    for (let s of [-1.44, 1.44]) {
+      for (let h of [0.33, 0.9, 1.38])
+        beam(at(0, s, h), at(1, s, h), 0.09, 0.09, 0xcbd8d5);
+      const count = Math.ceil(length / 1.35);
+      for (let j = 0; j <= count; j++)
+        beam(
+          at(j / count, s, 0.18),
+          at(j / count, s, 1.38),
+          0.065,
+          0.065,
+          0xa9b8b4,
+        );
+    }
+    const piers = Math.ceil(length / 23);
+    for (let j = 0; j < piers; j++)
+      beam(at(j / piers, 0, -6), at(j / piers, 0, 0), 0.85, 0.85, 0x8a958f);
+  }
+  beam(
+    walkway.at(-1),
+    walkway.at(-1).clone().addScaledVector(axis, -6),
+    0.85,
+    0.85,
+    0x8a958f,
+  );
   const deck = [];
   for (const [start, end] of spans) {
     const silver = start === 1790,
@@ -186,7 +240,7 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
       }
     }
   }
-  if (beams.count > 6000) throw Error("bridge instance capacity");
+  if (beams.count > 7200) throw Error("bridge instance capacity");
   beams.castShadow = beams.receiveShadow = true;
   group.add(beams);
   return (t) => (clock.value = t);

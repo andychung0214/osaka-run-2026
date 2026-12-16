@@ -79,7 +79,19 @@ export function scene(el, route, value, refresh) {
     crowd = spectators(city),
     arms = wrist(renderer);
   let width, height;
-  return (m, t, high, weather, yaw, stable, lift, metrics, phase, shopView) => {
+  return (
+    m,
+    t,
+    high,
+    weather,
+    yaw,
+    stable,
+    lift,
+    metrics,
+    phase,
+    shopView,
+    inspected,
+  ) => {
     if (width !== el.clientWidth || height !== el.clientHeight) {
       width = el.clientWidth;
       height = el.clientHeight;
@@ -120,8 +132,22 @@ export function scene(el, route, value, refresh) {
       if (j * 3 < 0 || j * 3 > end) continue;
       placed(z, 0, -0.036, 6, 0.052, 3.6, 0x606978);
       for (const side of [-1, 1]) {
-        placed(z, side * 2.85, 0.012, 0.085, 0.02, 3.1, 0xfce8c0);
-        if (j % 2 === 0) placed(z, side * 1.35, 0.014, 0.08, 0.02, 2, 0xfffdf2);
+        if (j * 3 >= 714 && j * 3 < 1170) {
+          placed(z, side * 0.68, 0.019, 0.12, 0.02, 3.08, 0xfefdf4);
+          placed(z, side * 6.8, 0.019, 0.12, 0.02, 3.08, 0xfefdf4);
+          if (j % 2 === 0)
+            placed(z, side * 3.75, 0.019, 0.115, 0.02, 3, 0xffffff);
+          if (side === 1) {
+            const [x, f, r] = local(z, 0);
+            obj.rotation.y = r + 0.81;
+            box(x, 0.02, f, 0.13, 0.02, 1.83, 0xfefdf4);
+            obj.rotation.y = 0;
+          }
+        } else {
+          placed(z, side * 2.85, 0.012, 0.085, 0.02, 3.1, 0xfce8c0);
+          if (j % 2 === 0)
+            placed(z, side * 1.35, 0.014, 0.08, 0.02, 2, 0xfffdf2);
+        }
         if (j % 4 === 0) {
           placed(
             z,
@@ -166,10 +192,11 @@ export function scene(el, route, value, refresh) {
     }
     for (const [at] of junctions)
       if (Math.abs(at - m) < 135)
-        for (let stop of [at - 10])
+        for (let stop of at === 692 ? [672, 710] : [at - 10])
           if (Math.abs(stop - m) < 125) {
             for (let j = -6; j <= 6; j++)
               placed(stop - m, j * 0.85, 0.031, 0.48, 0.025, 3.8, 0xfff9e4);
+            if (stop === 710) continue;
             placed(stop - m + 6, -5, 3, 0.17, 6, 0.17, 0x4a545f);
             placed(stop - m + 6, -2.5, 5.85, 5, 0.12, 0.12, 0x4a545f);
             placed(stop - m + 6, 0, 5.55, 1.6, 0.55, 0.3, 0x27323c);
@@ -234,6 +261,10 @@ export function scene(el, route, value, refresh) {
       motion * (0.013 * Math.cos(phase) - 0.046 * bank),
       "YXZ",
     );
+    if (inspected != null && !high) {
+      locate.inspect(inspected, renderer, camera.aspect, bearing - yaw);
+      return;
+    }
     const view = views.get(m);
     if (view && view.yaw === yaw && !high) {
       view.render(renderer, camera);

@@ -1,3 +1,4 @@
+import { atlas, replaced } from "./atlas";
 import { survey } from "./survey";
 import { facade, storefronts } from "./facades";
 import { landscape } from "./crossings";
@@ -30,7 +31,9 @@ export function buildCity(city, route, value, refresh) {
   facade(group, refresh);
   const shops = storefronts(group);
   const blocks = new Map();
-  for (const row of features) {
+  const updateAtlas = atlas(group, refresh);
+  for (const [index, row] of features.entries()) {
+    if (replaced.has(index)) continue;
     const p = row[2],
       x = Math.floor(p[0] / 1600),
       y = Math.floor(p[1] / 1600),
@@ -161,6 +164,7 @@ export function buildCity(city, route, value, refresh) {
       a = bearing(m);
     updateSurvey(m);
     shops(x, y);
+    updateAtlas(x, y);
     locate.origin = [x, y, a];
     group.rotation.y = a;
     group.position.set(
@@ -194,6 +198,7 @@ export function buildCity(city, route, value, refresh) {
       ];
     };
   }
+  locate.inspect = updateAtlas.inspect;
   locate.water = landscape(group, point, bearing);
   locate.bearing = bearing;
   return locate;

@@ -1,3 +1,4 @@
+import models from "./lod2.json";
 import places from "./places.json";
 import { registerPhotos, views } from "./survey";
 import shops from "./shops.json";
@@ -153,6 +154,7 @@ function start() {
       ])
       .join(" ") +
     ' 1000,40"/>';
+  let inspection;
   let stable = matchMedia("(prefers-reduced-motion: reduce)").matches,
     watch = false,
     lift = 0,
@@ -240,6 +242,7 @@ function start() {
       [km(m), $("pace").firstChild.textContent, $("time").textContent],
       phase,
       shopViews.has(m) && yaw !== 0,
+      inspection?.at === m && inspection.yaw === yaw ? inspection.index : null,
     );
   }
   function jump(x) {
@@ -273,6 +276,51 @@ function start() {
     then = now;
     requestAnimationFrame(tick);
   }
+  const list = $("building");
+  for (const [i, b] of models.entries())
+    if (b.at >= lo && b.at < hi)
+      list.add(
+        new Option(
+          (b.at / 1000).toFixed(3) +
+            " km · " +
+            b.label +
+            " · " +
+            Math.round(b.match * 100) +
+            "%",
+          i,
+        ),
+      );
+  $("aerial").hidden = !list.length;
+  list.onchange = () => {
+    $("streetLink").href = models[list.value].street;
+  };
+  if (list.length) list.onchange();
+  $("inspect").onclick = $("isolate").onclick = (event) => {
+    const {
+      at,
+      center: [x, y],
+    } = models[list.value];
+    const az = Math.atan2(
+      (value(at + 10, 2) - value(at - 7, 2)) * 91400,
+      (value(at + 10, 1) - value(at - 7, 1)) * 111200,
+    );
+    yaw =
+      az -
+      Math.atan2(
+        x - (value(at, 2) - route[0][2]) * 91400,
+        y - (value(at, 1) - route[0][1]) * 111200,
+      );
+    inspection =
+      event.currentTarget.id === "isolate"
+        ? { at, yaw, index: +list.value }
+        : null;
+    playing = high = false;
+    resetWatch();
+    $("eye").textContent = "切換俯視";
+    $("reference").hidden = true;
+    $("compare").close();
+    jump(at);
+  };
   landmark.onchange = () => {
     if (landmark.value === "") return;
     playing = false;
@@ -296,6 +344,7 @@ function start() {
     landmark.selectedIndex = 0;
   };
   $("play").onclick = () => {
+    inspection = null;
     $("reference").hidden = true;
     yaw = 0;
     playing = !playing;
