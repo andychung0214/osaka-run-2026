@@ -6,7 +6,7 @@
 <main>
   <div id="world"></div>
   <div class="top">
-    <label>●　V7　/　PLATEAU</label
+    <label>●　V8　/　PLATEAU</label
     ><select id="section" aria-label="跳至賽段"></select>
     <select id="landmark" aria-label="地標與轉彎">
       <option value="">沿途地標 ↗</option>
@@ -21,7 +21,11 @@
       <option value="1580">1.62 km 左轉</option>
     </select>
   </div>
-  <aside><b>ROUTE　/　N ↑</b><svg id="map"></svg></aside>
+  <aside>
+    <button id="mapMode" title="切換全程或賽段地圖" aria-pressed="true">
+      賽段 · N ↑</button
+    ><svg id="map"></svg>
+  </aside>
   <div class="wrist-tools">
     <button id="photos">對照</button
     ><button id="watch" aria-pressed="false" title="W">看錶</button
@@ -46,7 +50,8 @@
       <div>紀錄時間<output id="time"></output></div>
     </article>
     <div class="bar">
-      <svg id="profile" viewBox="0 0 1000 40" preserveAspectRatio="none"></svg
+      <i id="progress"></i
+      ><svg id="profile" viewBox="0 0 1000 40" preserveAspectRatio="none"></svg
       ><input id="seek" aria-label="回放位置" type="range" step="0.01" />
     </div>
     <nav>
@@ -113,6 +118,22 @@
   <details>
     <summary>建築照片與授權</summary>
     <p>依各照片原授權分區取樣及投影，斜角與遮擋可能影響對位。</p>
+    <p>
+      片町部分外牆採用
+      <a
+        href="https://commons.wikimedia.org/wiki/File:Katamachi_-_panoramio_(4).jpg"
+        target="_blank"
+        rel="noopener"
+        >DVMG · Katamachi (4)</a
+      >，依
+      <a
+        href="https://creativecommons.org/licenses/by/3.0/"
+        target="_blank"
+        rel="noopener"
+        >CC BY 3.0</a
+      >
+      取樣投影。2010 年上傳，含遮擋及估算。
+    </p>
     <div id="credits"></div>
   </details>
   <h3>每 2 公里紀錄</h3>
@@ -134,7 +155,9 @@
       rel="noopener"
       >開啟街景 ↗</a
     >
-    <p>拍攝角度與遮蔽物會影響外牆細節。百分比表示兩版建物輪廓的重疊程度。</p>
+    <p>
+      拍攝角度與遮蔽物會影響外牆細節。百分比表示兩版建物輪廓（含合併比對）的重疊程度。
+    </p>
   </section>
   <section id="roofPanel">
     <label for="roofList">前 2 公里 · 屋頂航照</label

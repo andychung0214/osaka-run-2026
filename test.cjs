@@ -36,8 +36,8 @@ const { chromium } = require("playwright"),
     assert(await page.locator("canvas").count());
     assert.equal(await page.locator("#world #map").count(), 0);
     await page.click("#photos");
-    assert.equal(await page.locator("#building option").count(), 87);
-    assert.equal(await page.locator("#roofList option").count(), 223);
+    assert.equal(await page.locator("#building option").count(), 92);
+    assert.equal(await page.locator("#roofList option").count(), 214);
     await page.click("#roofView");
     await page.waitForTimeout(450);
     await page.screenshot({ path: "work/top7.png" });
@@ -79,6 +79,8 @@ const { chromium } = require("playwright"),
     await page.screenshot({ path: "work/bridge.png" });
     await page.selectOption("#landmark", "1164");
     await page.screenshot({ path: "work/sign7.png" });
+    await page.selectOption("#landmark", "716");
+    await page.screenshot({ path: "work/photo8.png" });
     await page.selectOption("#landmark", "792");
     await page.screenshot({ path: "street.png" });
     await page.selectOption("#landmark", "0");

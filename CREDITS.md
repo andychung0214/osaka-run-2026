@@ -1,3 +1,7 @@
+# V8
+
+katamachi.jpg 使用 DVMG 的 [Katamachi - panoramio (4)](https://commons.wikimedia.org/wiki/File:Katamachi_-_panoramio_(4).jpg)，採 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。原圖 2010 年上傳，取樣右側局部外牆並校正透視，保留路燈遮擋。天橋階梯沿 OpenStreetMap 道路 38138409 方向估算。店面參照 [食べログ](https://tabelog.com/osaka/A2701/A270107/27089375/) 及[店家徵才資料](https://en-gage.net/sobakou/)。其他航照與模型來源沿用 V6、V7。
+
 # V7 影像與道路
 
 roofs/ 使用[日本國土地理院 seamlessphoto](https://maps.gsi.go.jp/development/ichiran.html#seamlessphoto) 第 18 級空中照片圖磚，依 Web Mercator 座標投影到建築頂面。片町及東野田町斑馬線以圖磚取樣估算。銀橋參考近畿地方整備局的[歷史規格](https://www.kkr.mlit.go.jp/osaka/works/dourokanri/ginbashi/history/)與[新舊橋比較](https://www.kkr.mlit.go.jp/osaka/works/dourokanri/ginbashi/about/)。店面招牌為自行繪製的示意。

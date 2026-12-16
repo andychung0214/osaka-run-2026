@@ -146,7 +146,10 @@ export function storefronts(group) {
         cache.set(
           index,
           storefront(
-            [record[2], menus[index % menus.length][1]],
+            [
+              index === "37" ? "メゾン天満橋" : record[2],
+              menus[index % menus.length][1],
+            ],
             Number(index),
           ),
         );

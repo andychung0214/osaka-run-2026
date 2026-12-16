@@ -397,7 +397,7 @@ button[aria-pressed="true"] {
     bottom: 193px;
   }
 }
-main.studying aside {
+main:has(#reference:not([hidden])) aside {
   display: none;
 }
 main.studying .tools,
@@ -441,4 +441,32 @@ main.studying #reference img {
 #aerial p {
   font-size: 12px;
   margin-bottom: 0;
+}
+#mapMode {
+  height: 24px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  width: 100%;
+  padding: 0;
+  background: #20374c;
+}
+#progress {
+  height: auto;
+  border-radius: 0;
+  position: absolute;
+  inset: 0 auto 0 0;
+  pointer-events: none;
+  border-right: 2px solid #ff6746;
+  background: linear-gradient(90deg, #ff624214, #ff624250);
+}
+#profile {
+  pointer-events: none;
+}
+#landmark {
+  max-width: min(44vw, 235px);
+  text-overflow: ellipsis;
+}
+#map {
+  display: block;
+  overflow: hidden;
 }

@@ -112,6 +112,33 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
         (34.68629437 - lat) * 111200,
       ),
   );
+  // North approach follows the mapped footway towards 135.521756, 34.691925.
+  const descent = new T.Vector3(-0.194 * 91.4, 0, -0.284 * 111.2).normalize();
+  const lateral = descent.clone().cross(axis);
+  const stair = (n, s, h) =>
+    walkway[0]
+      .clone()
+      .addScaledVector(descent, n * 0.34 + (n >= 17 ? 1.6 : 0))
+      .addScaledVector(axis, 0.22 - n * 0.17 + h)
+      .addScaledVector(lateral, s);
+  for (let n = 0; n <= 33; n++) {
+    beam(stair(n, -1.12, -0.12), stair(n, 1.12, -0.12), 0.33, 0.33, 0xa9b2af);
+    if (n === 16)
+      for (let i = 1; i <= 5; i++)
+        beam(
+          stair(n, -1.12, -0.12).addScaledVector(descent, 0.32 * i),
+          stair(n, 1.12, -0.12).addScaledVector(descent, 0.32 * i),
+          0.34,
+          0.34,
+          0xa9b2af,
+        );
+    for (const s of [-1.05, 1.05]) {
+      if (n % 3 === 0)
+        beam(stair(n, s, 0), stair(n, s, 1), 0.075, 0.075, 0x7a9798);
+      if (n < 33)
+        beam(stair(n, s, 1), stair(n + 1, s, 1), 0.092, 0.092, 0xa9bdbe);
+    }
+  }
   for (let i = 1; i < walkway.length; i++) {
     const a = walkway[i - 1],
       b = walkway[i],

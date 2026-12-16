@@ -47,14 +47,17 @@ function start() {
         Math.max(0, a - 22),
       ),
     );
-  const directions = new Map();
+  const directions = new Map([[642, 0]]);
+  landmark.add(new Option("寝屋川橋東詰 · 天橋", 642));
   for (const [at, name, angle] of streetData[1]) {
     if (directions.has(at)) continue;
     directions.set(at, angle);
     landmark.add(new Option((at / 1000).toFixed(2) + " · " + name, at));
   }
+  landmark.add(new Option("片町 · 實景外牆", 716));
   landmark.add(new Option("銀橋 · 鋼拱近景", 1860));
   const shopViews = new Map([
+    [716, -1.45],
     [765, 1.35],
     [792, 1.47],
   ]);
@@ -73,7 +76,12 @@ function start() {
         ),
     );
     landmark.add(
-      new Option((at / 1000).toFixed(3) + " · " + places[0][i][2], at),
+      new Option(
+        (at / 1000).toFixed(3) +
+          " · " +
+          (i === 37 ? "メゾン天満橋" : places[0][i][2]),
+        at,
+      ),
     );
   }
   for (let start = 0; start < last; start += 2000) {
@@ -117,6 +125,11 @@ function start() {
   for (const opt of options) landmark.append(opt);
   for (const o of [...landmark.options])
     if (o.value !== "" && (+o.value < lo || +o.value >= hi)) o.remove();
+  const seen = new Set();
+  for (const o of [...landmark.options]) {
+    if (seen.has(o.value)) o.remove();
+    seen.add(o.value);
+  }
   landmark.hidden = landmark.options.length < 2;
   const seconds = (m) => value(m, 6),
     fmt = (s) => new Date(Math.round(s) * 1000).toISOString().slice(11, 19),
@@ -161,6 +174,50 @@ function start() {
     '<polyline fill="none" stroke="#effaff" stroke-width="125" points="' +
     points.join(" ") +
     '"/><polyline id="trail" fill="none" stroke="#ff6044" stroke-width="145"/><circle id="dot" r="260" fill="#ff543e" stroke="white" stroke-width="92"/>';
+  const map = $("map"),
+    fullBox = map.getAttribute("viewBox");
+  let detailed = true,
+    lastSegment;
+  function updateMap() {
+    const start = +section.value;
+    if (lastSegment === start) return;
+    lastSegment = start;
+    const slice = points.slice(start / 50, start / 50 + 41);
+    const xx = slice.map((p) => p[0]),
+      yy = slice.map((p) => p[1]);
+    const x = Math.min(...xx),
+      y = Math.min(...yy),
+      w = Math.max(...xx) - x,
+      h = Math.max(...yy) - y;
+    const scale = Math.max(w, h, 500);
+    map
+      .querySelector("polyline")
+      .setAttribute("points", (detailed ? slice : points).join(" "));
+    map.setAttribute(
+      "viewBox",
+      detailed
+        ? [
+            x - scale * 0.12,
+            y - scale * 0.12,
+            w + scale * 0.24,
+            h + scale * 0.24,
+          ].join(" ")
+        : fullBox,
+    );
+    map
+      .querySelector("polyline")
+      .setAttribute("stroke-width", detailed ? scale * 0.015 : 125);
+    $("trail").setAttribute("stroke-width", detailed ? scale * 0.023 : 145);
+    $("dot").setAttribute("r", detailed ? scale * 0.041 : 260);
+    $("dot").setAttribute("stroke-width", detailed ? scale * 0.012 : 92);
+    $("mapMode").textContent = (detailed ? "賽段" : "全程") + " · N ↑";
+    $("mapMode").setAttribute("aria-pressed", String(detailed));
+  }
+  $("mapMode").onclick = () => {
+    detailed = !detailed;
+    lastSegment = null;
+    render();
+  };
   const elev = route.map((r) => r[4]),
     base = Math.min(...elev);
   $("profile").innerHTML =
@@ -187,6 +244,8 @@ function start() {
   }
   controls();
   $("watch").onclick = () => {
+    inspection = null;
+    $("reference").hidden = true;
     watch = !watch;
     high = false;
     yaw = 0;
@@ -223,12 +282,23 @@ function start() {
     $("trail").setAttribute(
       "points",
       points
-        .slice(0, i + 1)
+        .slice(
+          detailed ? Math.floor(Math.min(m, hi - 0.01) / 2000) * 40 : 0,
+          i + 1,
+        )
         .concat([pos])
         .join(" "),
     );
     seek.value = m;
     section.value = Math.floor((m === hi ? m - 0.01 : m) / 2000) * 2000;
+    if (landmark.value !== "" && Math.abs(+landmark.value - m) > 0.005)
+      landmark.value = "";
+    $("progress").style.width = ((m - lo) / (hi - lo)) * 100 + "%";
+    seek.setAttribute(
+      "aria-valuetext",
+      km(m) + " km · " + fmt(seconds(m) - seconds(lo)),
+    );
+    updateMap();
     let pace =
       (1000 * (route[i + 1][6] - route[i][6])) /
       (route[i + 1][0] - route[i][0]);
@@ -315,6 +385,7 @@ function start() {
       event.currentTarget.id === "roofView"
         ? { at, yaw, index: -1 - Number(roofList.value) }
         : null;
+    landmark.value = "";
     playing = high = false;
     resetWatch();
     $("eye").textContent = "切換俯視";
@@ -360,6 +431,7 @@ function start() {
       event.currentTarget.id === "isolate"
         ? { at, yaw, index: +list.value }
         : null;
+    landmark.value = "";
     playing = high = false;
     resetWatch();
     $("eye").textContent = "切換俯視";
@@ -368,7 +440,13 @@ function start() {
     jump(at);
   };
   landmark.onchange = () => {
-    if (landmark.value === "") return;
+    inspection = null;
+    if (landmark.value === "") {
+      yaw = 0;
+      $("reference").hidden = true;
+      render();
+      return;
+    }
     playing = false;
     resetWatch();
     high = false;
@@ -387,7 +465,6 @@ function start() {
               ? -1.18
               : 0;
     jump(target);
-    landmark.selectedIndex = 0;
   };
   $("play").onclick = () => {
     inspection = null;
@@ -396,16 +473,20 @@ function start() {
     playing = !playing;
     jump(m === hi ? lo : m);
   };
-  seek.oninput = () => (
-    (yaw = 0),
-    jump(hi - seek.value < 0.02 ? hi : +seek.value)
-  );
-  section.onchange = () => {
+  function navigate(target) {
+    inspection = null;
     yaw = 0;
-    jump(+section.value);
+    $("reference").hidden = true;
+    landmark.value = "";
+    jump(target);
+  }
+  seek.oninput = () => navigate(hi - seek.value < 0.02 ? hi : +seek.value);
+  section.onchange = () => {
+    playing = false;
+    navigate(+section.value);
   };
-  $("prev").onclick = () => jump(m - 50);
-  $("next").onclick = () => jump(m + 50);
+  $("prev").onclick = () => navigate(m - 50);
+  $("next").onclick = () => navigate(m + 50);
   $("eye").onclick = () => {
     $("reference").hidden = true;
     resetWatch();
@@ -465,7 +546,7 @@ function start() {
       !e.altKey &&
       !e.ctrlKey &&
       !e.metaKey &&
-      !document.querySelector("dialog").open &&
+      !document.querySelector("dialog[open]") &&
       !e.target.closest("select")
     ) {
       if (e.code === "KeyW") $("watch").click();
@@ -474,13 +555,22 @@ function start() {
     if (
       e.code === "Space" &&
       !e.target.closest("button,select,input,dialog") &&
-      !document.querySelector("dialog").open
+      !document.querySelector("dialog[open]")
     ) {
       e.preventDefault();
       $("play").click();
     }
   };
+  $("photos").addEventListener("click", () => {
+    playing = false;
+    render();
+  });
+  document.onfullscreenchange = () => {
+    $("full").textContent = document.fullscreenElement ? "↙" : "⛶";
+    render();
+  };
   window.onresize = render;
   render();
   requestAnimationFrame(tick);
 }
+

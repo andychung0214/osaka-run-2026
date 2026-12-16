@@ -133,6 +133,12 @@ export function scene(el, route, value, refresh) {
       placed(z, 0, -0.036, 6, 0.052, 3.6, 0x606978);
       for (const side of [-1, 1]) {
         if (j * 3 >= 714 && j * 3 < 1170) {
+          if ((j - (side < 0 ? 4 : 0)) % 11 === 0) {
+            placed(z, side * 8.35, 4, 0.16, 8, 0.16, 0x454951);
+            placed(z, side * 7.48, 7.95, 1.9, 0.13, 0.16, 0x454951);
+            placed(z, side * 6.55, 7.94, 1.04, 0.23, 0.43, 0x555961);
+            placed(z, side * 6.55, 7.81, 0.9, 0.04, 0.37, 0xf4e5c4);
+          }
           placed(z, side * 0.68, 0.019, 0.12, 0.02, 3.08, 0xfefdf4);
           placed(z, side * 6.8, 0.019, 0.12, 0.02, 3.08, 0xfefdf4);
           if (j % 2 === 0)
@@ -161,6 +167,10 @@ export function scene(el, route, value, refresh) {
           placed(z, side * 3.25, 0.88, 0.14, 0.055, 2.5, 0xffffff);
         }
       }
+    }
+    if (Math.abs(m - 714) < 115) {
+      placed(714 - m, 3.72, 0.038, 6.13, 0.027, 0.36, 0xfaf7ec);
+      placed(714 - m, -3.72, 0.038, 6.13, 0.027, 0.36, 0xfaf7ec);
     }
     const [east, north, bearing] = locate.origin;
     const cs = Math.cos(bearing),

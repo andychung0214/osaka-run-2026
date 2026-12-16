@@ -50,14 +50,30 @@ for f in sorted(Path('work/new/udx/bldg').glob('*.gml')):
     overlap,j=max(matches)
     name,h,coords,uid=old[j]
     same=official(b) and official(b)==original.get(uid)
-    if (overlap<.70 and not (same and overlap>=.55)) or uid in used or poly.distance(line)<2.8 or ids[uid][7].startswith('https://commons'):
+    reviewed={
+        '27100-bldg-950742':('914cf882','402c3f68'),
+        '27100-bldg-950847':('1a3624e3','918a8231'),
+        '27100-bldg-950575':('57caab22',),
+        '27100-bldg-950570':('4520a1d2','7cd1fb82'),
+        '27100-bldg-950608':('426fc652','836ae41e')
+    }.get(official(b))
+    parts=[]
+    if reviewed:
+        parts=[k for _,k in matches if old[k][3][5:13] in reviewed]
+        assert j in parts and len(parts)==len(reviewed)
+        union=sh.union_all([polys[k] for k in parts])
+        overlap=poly.intersection(union).area/poly.union(union).area
+        print(official(b),overlap)
+        assert overlap>=.63 and all(poly.intersection(polys[k]).area/polys[k].area>=.80 and old[k][3] not in used and not ids[old[k][3]][7] for k in parts)
+        used.update(old[k][3] for k in parts if k!=j)
+    if (not reviewed and overlap<.70 and not (same and overlap>=.55)) or uid in used or poly.distance(line)<2.8 or ids[uid][7].startswith('https://commons'):
         miss.append((uid,overlap,ids[uid][1],name))
         continue
     z=min(p[2] for _,_,pts,_ in rings for p in pts)
     data=[]
     for kind,uri,pts,uv in rings:
         data.append([uri,[[round(x,2),round(y,2),round(v-z,2),round(uv[2*i],5),round(uv[2*i+1],5)] for i,(x,y,v) in enumerate(pts)]])
-    found.append(dict(official=official(b) if same else None,uid=uid,id=newId,match=round(overlap,4),at=int(ids[uid][1]),key=[round(h*10),round(coords[0][0]*10),round(coords[0][1]*10)],data=data))
+    found.append(dict(merged=[old[k][3] for k in parts if k!=j],reviewed=official(b) if reviewed else None,official=official(b) if same else None,uid=uid,id=newId,match=round(overlap,4),at=int(ids[uid][1]),key=[round(h*10),round(coords[0][0]*10),round(coords[0][1]*10)],data=data))
     used.add(uid)
 print('found',len(found),collections.Counter(ids[e['uid']][0] for e in found),'miss',len(miss),miss[:4])
 print('first',[(r['at'],r['match']) for r in found][:10])
@@ -87,7 +103,14 @@ for b in found:
     p=city[b['index']][2]
     center=sh.Polygon([(x/10,y/10) for x,y in zip(p[::2],p[1::2])]).representative_point()
     b['center']=[round(center.x,2),round(center.y,2)]
-byId={b['uid']:b for b in found}
+byId={uid:b for b in found for uid in [b['uid'],*b['merged']]}
+for b in found:
+    b['extra']=[]
+    for uid in b['merged']:
+        _,h,p,_=next(row for row in old if row[3]==uid)
+        key=[round(h*10),round(p[0][0]*10),round(p[0][1]*10)]
+        i,=[i for i,(_,height,coords,_) in enumerate(city) if height and all(abs(x-y)<=1 for x,y in zip(key,[height,*coords[:2]]))]
+        b['extra'].append(i)
 assert len({b['index'] for b in found})==len(found)
 Path('atlas-assets.js').write_text('export default [\n'+''.join(f'  require("./{f}"),\n' for f in assets)+'];\n')
 json.dump(found,open('lod2.json','w'),separators=(',',':'))

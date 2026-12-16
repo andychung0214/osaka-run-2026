@@ -1,0 +1,144 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict"),
+  route = require("./route.json");
+(async () => {
+  const browser = await chromium.launch({
+    channel: "msedge",
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1120, height: 760 },
+    });
+    page.setDefaultTimeout(20000);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(
+      process.argv[2] ||
+        require("url").pathToFileURL(process.cwd() + "/docs/index.html").href,
+    );
+    await page.waitForSelector("#play");
+    const total = route.at(-1)[0];
+    const check = async (m) => {
+      const result = await page.evaluate(() => {
+        const el = (id) => document.getElementById(id);
+        const dot = el("dot"),
+          trail = el("trail").points,
+          tip = trail.getItem(trail.length - 1);
+        return [
+          +el("seek").value,
+          +el("section").value,
+          el("km").textContent,
+          el("time").textContent,
+          dot.cx.baseVal.value,
+          dot.cy.baseVal.value,
+          tip.x,
+          tip.y,
+          parseFloat(el("progress").style.width),
+          el("landmark").value,
+        ];
+      });
+      const i = Math.min(Math.floor(m / 50), route.length - 2);
+      const a = route[i],
+        b = route[i + 1],
+        v = (k) => a[k] + ((b[k] - a[k]) * (m - a[0])) / (b[0] - a[0]);
+      const x = (v(2) - Math.min(...route.map((r) => r[2]))) * 91400,
+        y = (Math.max(...route.map((r) => r[1])) - v(1)) * 111200;
+      assert.ok(Math.abs(result[0] - m) < 0.011);
+      assert.equal(result[1], Math.floor(m / 2000) * 2000);
+      assert.equal(result[2], (m / 1000).toFixed(3) + " km");
+      assert.equal(
+        result[3],
+        new Date(Math.round(v(6)) * 1000).toISOString().slice(11, 19),
+      );
+      for (let k of [4, 6])
+        assert.ok(Math.hypot(result[k] - x, result[k + 1] - y) < 0.01);
+      assert.ok(Math.abs(result[8] - (100 * m) / total) < 0.001);
+      return result[9];
+    };
+    const values = (id) =>
+      page
+        .locator("#" + id + " option")
+        .evaluateAll((opts) => opts.map((o) => o.value).filter(Boolean));
+    await page.click("#photos");
+    await page.click("#compare form button");
+    assert.equal(await page.locator("#compare[open]").count(), 0);
+    const stops = await values("landmark");
+    assert.equal(new Set(stops).size, stops.length);
+    for (const value of stops) {
+      await page.selectOption("#landmark", value);
+      assert.equal(await check(+value), value);
+    }
+    console.log(stops.length, "landmarks");
+    for (const s of await values("section")) {
+      await page.selectOption("#section", s);
+      assert.equal(await check(+s), "");
+    }
+    for (const n of await values("rate")) {
+      await page.selectOption("#rate", n);
+      assert.equal(await page.inputValue("#rate"), n);
+    }
+    await page.selectOption("#landmark", "792");
+    for (const button of [
+      "mapMode",
+      "mapMode",
+      "sky",
+      "sky",
+      "sky",
+      "steady",
+      "steady",
+      "eye",
+      "eye",
+      "watch",
+      "watch",
+      "sound",
+      "sound",
+    ]) {
+      await page.click("#" + button);
+      assert.equal(await check(792), "792");
+    }
+    await page.click("#prev");
+    assert.equal(await check(742), "");
+    await page.click("#next");
+    await check(792);
+    await page.click("#info");
+    await page.waitForSelector("#street");
+    await page.click("#closeInfo");
+    await page.click("#full");
+    await page.waitForFunction(() => !!document.fullscreenElement);
+    await page.click("#full");
+    await page.waitForFunction(() => !document.fullscreenElement);
+    for (const [list, btn, data] of [
+      ["building", "inspect", "lod2"],
+      ["roofList", "roofRoad", "roofs"],
+    ]) {
+      await page.click("#photos");
+      const id = (await values(list)).at(-1);
+      await page.selectOption("#" + list, id);
+      await page.click("#" + btn);
+      await check(require("./" + data + ".json")[id].at);
+    }
+    await page.selectOption("#landmark", "716");
+    await check(716);
+    await page.selectOption("#landmark", "642");
+    await check(642);
+    await page.screenshot({ path: "work/bridge8.png" });
+    await page.setViewportSize({ width: 375, height: 780 });
+    await page.selectOption("#landmark", "1860");
+    assert.equal(await check(1860), "1860");
+    await page.screenshot({ path: "work/mobile8.png" });
+    await page.focus("#seek");
+    await page.keyboard.press("End");
+    await check(total);
+    await page.click("#play");
+    await page.waitForFunction(
+      () => +document.getElementById("seek").value < 2000,
+    );
+    await page.click("#play");
+    assert.deepEqual(errors, []);
+    console.log("controls passed");
+  } finally {
+    await browser.close();
+  }
+})();
+
