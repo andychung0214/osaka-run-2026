@@ -22,6 +22,10 @@ function start() {
     last = route.at(-1)[0],
     lo = globalThis.segmentStart || 0,
     hi = Math.min(last, lo ? lo + 2000 : globalThis.segmentEnd || last);
+  const landmark = $("landmark");
+  for (const o of [...landmark.options])
+    if (o.value !== "" && (+o.value < lo || +o.value >= hi)) o.remove();
+  landmark.hidden = landmark.options.length < 2;
   const clamp = (m) => Math.max(lo, Math.min(hi, m)),
     idx = (m) => Math.min(route.length - 2, Math.floor(m / 50));
   function value(m, k) {
@@ -154,12 +158,27 @@ function start() {
     then = now;
     requestAnimationFrame(tick);
   }
+  landmark.onchange = () => {
+    if (landmark.value === "") return;
+    playing = false;
+    const target = +landmark.value;
+    yaw = target < 400 ? 1.38 : target === 1480 ? -1.18 : 0;
+    jump(target);
+    landmark.selectedIndex = 0;
+  };
   $("play").onclick = () => {
+    yaw = 0;
     playing = !playing;
     jump(m === hi ? lo : m);
   };
-  seek.oninput = () => jump(hi - seek.value < 0.02 ? hi : +seek.value);
-  section.onchange = () => jump(+section.value);
+  seek.oninput = () => (
+    (yaw = 0),
+    jump(hi - seek.value < 0.02 ? hi : +seek.value)
+  );
+  section.onchange = () => {
+    yaw = 0;
+    jump(+section.value);
+  };
   $("prev").onclick = () => jump(m - 50);
   $("next").onclick = () => jump(m + 50);
   $("eye").onclick = () => {

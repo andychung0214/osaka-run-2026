@@ -23,6 +23,16 @@ const { chromium } = require("playwright"),
     await page.waitForTimeout(650);
     await page.screenshot({ path: "check.png" });
     assert(await page.locator("canvas").count());
+    await page.selectOption("#landmark", "0");
+    await page.screenshot({ path: "hall.png" });
+    await page.selectOption("#landmark", "1580");
+    await page.screenshot({ path: "turn.png" });
+    for (const option of await page
+      .locator("#section option")
+      .allTextContents()) {
+      await page.selectOption("#section", { label: option });
+    }
+    await page.selectOption("#section", "0");
     await page.click("#play");
     await page.waitForTimeout(900);
     await page.click("#play");

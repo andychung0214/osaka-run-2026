@@ -6,8 +6,19 @@
 <main>
   <div id="world"></div>
   <div class="top">
-    <label>●　GPX 回放　 /　3D 示意</label
+    <label>●　V2　/　PLATEAU</label
     ><select id="section" aria-label="跳至賽段"></select>
+    <select id="landmark" aria-label="地標與轉彎">
+      <option value="">沿途地標 ↗</option>
+      <option value="0">大阪府庁舎</option>
+      <option value="125">大手前高等学校</option>
+      <option value="180">大手前大学</option>
+      <option value="335">大手前病院</option>
+      <option value="465">0.50 km 右轉</option>
+      <option value="1165">1.20 km 左轉</option>
+      <option value="1480">桜宮小学校</option>
+      <option value="1580">1.62 km 左轉</option>
+    </select>
   </div>
   <aside><b>ROUTE　/　N ↑</b><svg id="map"></svg></aside>
   <div class="tools">
@@ -45,7 +56,18 @@
   </p>
   <p>
     依 Garmin 軌跡每 50
-    公尺取樣，配速為區間估值。建築、跑者、天氣與路寬均為模擬。拖曳街景可環顧，空白鍵播放或暫停。
+    公尺取樣，配速為區間估值。建築輪廓、高度及平面道路取自大阪市 2022
+    年圖資。外牆、植栽、路標、跑者與天氣為模擬。橋梁與高架未分層，部分建築因 GPS
+    偏差經裁切。拖曳街景可環顧，空白鍵播放或暫停。
+  </p>
+  <p>
+    資料來源為日本國土交通省
+    <a
+      href="https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2022"
+      target="_blank"
+      rel="noopener"
+      >Project PLATEAU 大阪市 3D 都市模型</a
+    >，經簡化及 Blender 加工。
   </p>
   <a id="street" target="_blank" rel="noopener">在 Google 街景檢視目前位置 ↗</a>
   <h3>每 2 公里紀錄</h3>

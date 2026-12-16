@@ -1,3 +1,4 @@
+import { buildCity } from "./plateau";
 import * as T from "three";
 export function scene(el, route, value) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true }),
@@ -52,6 +53,7 @@ export function scene(el, route, value) {
   );
   city.add(sign);
   const rand = (n) => Math.abs(Math.sin(n * 713.618) * 34952) % 1;
+  const locate = buildCity(city, route, value);
   let width, height;
   return (m, t, high, weather, yaw) => {
     if (width !== el.clientWidth || height !== el.clientHeight) {
@@ -66,111 +68,101 @@ export function scene(el, route, value) {
       "linear-gradient(#788ba2,#eef1f4 52%)",
       "linear-gradient(#55558c,#ff9972 44%,#ffedba 55%)",
     ][weather];
-    city.fog = new T.Fog([0xfff5e6, 0xd3dbe4, 0xffb790][weather], 26, 158);
+    city.fog = new T.Fog([0xfff5e6, 0xd3dbe4, 0xffb790][weather], 60, 285);
     sun.intensity = [2, 0.55, 1.1][weather];
     cube.count = leaf.count = 0;
+
     const end = route.at(-1)[0],
-      v = (s, k) => value(Math.max(0, Math.min(end, s)), k),
-      heading = Math.atan2(
-        (v(m + 12, 2) - v(m - 6, 2)) * 91400,
-        (v(m + 12, 1) - v(m - 6, 1)) * 111200,
-      );
-    const xAt = (z) => {
-      let dx = (v(m + z, 2) - v(m, 2)) * 91400,
-        dy = (v(m + z, 1) - v(m, 1)) * 111200;
-      return (
-        Math.tanh((dx * Math.cos(heading) - dy * Math.sin(heading)) / 40) *
-        Math.min(40, z * 0.33)
-      );
-    };
-    box(0, -0.31, 65, 500, 0.5, 300, 0xc1bdb3);
-    for (let j = Math.floor(m / 4) - 4; j < m / 4 + 40; j++) {
-      let z = j * 4 - m,
-        x = xAt(z);
-      box(x, -0.06, z, 15, 0.12, 4.1, 0x545868);
-      for (let side of [-1, 1]) {
-        box(x + side * 3, 0.009, z, 0.105, 0.015, 2.2, 0xfff6da);
-        box(x + side * 6.8, 0.01, z, 0.16, 0.03, 4.02, 0xfffef2);
-        box(
-          x + side * 7.55,
-          0.48,
-          z,
-          0.22,
-          0.96,
-          4,
-          j % 3 === 0 ? 0xf34b39 : 0x213552,
-        );
-        box(x + side * 7.55, 1, z, 0.24, 0.08, 4, 0xffffff);
-        if (j % 3 === 0) {
-          let a = x + side * 9.4;
-          box(a, 2, z, 0.28, 4, 0.28, 0x765c47);
-          for (let k = -1; k <= 1; k++)
-            box(
-              a + k,
-              4.7 + rand(j + k),
-              z + k,
-              1.85,
-              2.2,
-              1.9,
-              [0x789357, 0x407562, 0x98ab5f][k + 1],
-              0,
-              leaf,
-            );
-          box(a - side * 0.8, 2.25, z, 0.08, 4.5, 0.08, 0xeae5d7);
-          box(
-            a - side * 1.23,
-            3.1,
-            z,
-            0.8,
-            2.8,
-            0.08,
-            j % 2 ? 0xff4738 : 0x1e5384,
-          );
-          box(a - side * 1.23, 3.55, z - 0.06, 0.46, 0.46, 0.07, 0xffffff);
-        }
+      local = locate(m);
+    box(0, -0.32, 65, 650, 0.5, 650, 0xa3b499);
+    function placed(z, side, y, w, h, d, c) {
+      const [x, f, r] = local(z, side);
+      obj.rotation.y = r;
+      box(x, y, f, w, h, d, c);
+      obj.rotation.y = 0;
+    }
+    for (let j = Math.floor(m / 3) - 7; j < m / 3 + 52; j++) {
+      let z = j * 3 - m;
+      if (j * 3 < 0 || j * 3 > end) continue;
+      placed(z, 0, -0.036, 6, 0.052, 3.6, 0x606978);
+      for (const side of [-1, 1]) {
+        placed(z, side * 2.85, 0.012, 0.085, 0.02, 3.1, 0xfce8c0);
+        if (j % 2 === 0) placed(z, side * 1.35, 0.014, 0.08, 0.02, 2, 0xfffdf2);
         if (j % 4 === 0) {
-          let n = j + side * 87,
-            h = 12 + Math.floor(rand(n) * 14) * 3,
-            u = x + side * 23;
-          box(
-            u,
-            h / 2,
+          placed(
             z,
-            16,
-            h,
-            15.6,
-            [0xe2d9c7, 0xb5c6cf, 0xedeae2, 0x8998aa][
-              Math.floor(rand(n + 5) * 4)
-            ],
+            side * 3.25,
+            0.43,
+            0.12,
+            0.86,
+            2.5,
+            j % 8 ? 0xe74a37 : 0x1d3954,
           );
-          box(u, h + 1, z, 7, 2, 8, 0x999998);
-          for (let y = 3; y < h; y += 3) {
-            box(u, y, z - 7.82, 14, 1.65, 0.1, 0x47637b);
-            box(u - side * 8, y, z, 0.15, 1.65, 14, 0x56758c);
-          }
-          for (let k = -6; k < 7; k += 3)
-            box(u + k, h / 2, z - 7.9, 0.24, h, 0.18, 0xdddcd2);
-          box(u - side * 7, 6, z - 8, 1.5, 6, 0.4, n % 3 ? 0xc53b32 : 0x134780);
-          for (let k = 0; k < 4; k++)
-            box(u - side * 7, 4 + k * 1.3, z - 8.23, 0.83, 0.72, 0.1, 0xffedd4);
+          placed(z, side * 3.25, 0.88, 0.14, 0.055, 2.5, 0xffffff);
         }
       }
     }
+    for (let j = Math.floor(m / 14) - 2; j < m / 14 + 12; j++) {
+      const s = j * 14,
+        z = s - m;
+      if (s < 0 || s > 480) continue;
+      for (let side of [-1, 1]) {
+        if (side === -1 && s < 90) continue;
+        const [x, f] = local(z, side * (side === 1 ? 12 : 10));
+        box(x, 2, f, 0.28, 4, 0.28, 0x695649);
+        for (let k = -1; k <= 1; k++)
+          box(
+            x + k,
+            4.8 + rand(j + k),
+            f + k,
+            1.8,
+            2.4,
+            1.7,
+            [0x688b55, 0x487b68, 0x99ad63][k + 1],
+            0,
+            leaf,
+          );
+      }
+    }
+    for (let stop of [489, 1189, 1610])
+      if (Math.abs(stop - m) < 125) {
+        for (let j = -6; j <= 6; j++)
+          placed(stop - m, j * 0.85, 0.031, 0.48, 0.025, 3.8, 0xfff9e4);
+        placed(stop - m + 6, -5, 3, 0.17, 6, 0.17, 0x4a545f);
+        placed(stop - m + 6, -2.5, 5.85, 5, 0.12, 0.12, 0x4a545f);
+        placed(stop - m + 6, 0, 5.55, 1.6, 0.55, 0.3, 0x27323c);
+        for (let j = -1; j <= 1; j++)
+          placed(
+            stop - m + 5.8,
+            j * 0.48,
+            5.55,
+            0.32,
+            0.32,
+            0.1,
+            j === -1 ? 0x43eeaa : 0x56616c,
+          );
+      }
     let arch = m < 34 ? 27 : end + 1;
     sign.visible = arch - m < 145 && arch >= m - 3;
     if (sign.visible) {
       let z = arch - m,
-        x = xAt(z);
-      sign.position.set(x, 5.45, -z);
-      for (let s of [-1, 1]) box(x + s * 6.7, 2.7, z, 0.66, 5.4, 0.7, 0xe33826);
+        [x, f, r] = local(z);
+      sign.position.set(x, 5.45, -f);
+      sign.rotation.y = r;
+      for (let s of [-1, 1]) placed(z, s * 6.7, 2.7, 0.66, 5.4, 0.7, 0xe33826);
     }
     for (let j = 0; j < 48; j++) {
-      let z = 4 + ((j * 13.7 + t * (rand(j + 9) - 0.48) + 10000) % 78),
-        x = xAt(z) + (j % 2 ? 1 : -1) * (0.98 + rand(j) * 4.85),
+      let distance = 4 + ((j * 13.7 + t * (rand(j + 9) - 0.48) + 10000) % 78),
+        [x, z, angle] = local(
+          distance,
+          (j % 2 ? 1 : -1) * (0.65 + rand(j) * 1.95),
+        ),
         p = t * 8 + j,
         y = Math.abs(Math.sin(p)) * 0.055,
         c = [0xe84132, 0x008e95, 0xffb328, 0x2258b2, 0x202238, 0xff7860][j % 6],
         skin = 0xd99a72;
+      if (m + distance > end) continue;
+      obj.rotation.y = angle;
       box(x, 0.016, z, 0.82, 0.018, 0.35, 0x383c4a);
       box(x, 1.16 + y, z, 0.43, 0.59, 0.27, c);
       box(x, 1.2 + y, z - 0.15, 0.29, 0.17, 0.03, 0xfff4dc);
@@ -223,16 +215,26 @@ export function scene(el, route, value) {
         );
       }
     }
+    obj.rotation.y = 0;
     for (const b of [cube, leaf]) {
       b.instanceMatrix.needsUpdate = true;
-      b.instanceColor.needsUpdate = true;
+      if (b.instanceColor) b.instanceColor.needsUpdate = true;
     }
+    const front = m === 0 && yaw === 1.38;
+    camera.fov = front ? 82 : 69;
+    camera.updateProjectionMatrix();
     camera.position.set(
       0,
-      high ? 11 : 1.68 + 0.018 * Math.sin(t * 16),
+      front ? 15 : high ? 18 : 1.68 + 0.018 * Math.sin(t * 16),
       high ? 7 : 0,
     );
-    camera.rotation.set(high ? -0.45 : -0.015, yaw, 0, "YXZ");
+    camera.rotation.set(
+      front ? 0.02 : high ? -0.55 : Math.abs(yaw) > 0.8 ? 0.29 : -0.015,
+      yaw,
+      0,
+      "YXZ",
+    );
     renderer.render(city, camera);
   };
 }
+

@@ -294,3 +294,14 @@ dialog button {
     font-size: 17px;
   }
 }
+#landmark:not([hidden]) {
+  display: block;
+  margin-top: 6px;
+  width: 145px;
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  #landmark:not([hidden]) {
+    width: 126px;
+  }
+}
