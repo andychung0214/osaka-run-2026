@@ -1,0 +1,23 @@
+# V5 影像來源與加工
+
+照片來源為 Wikimedia Commons，採用 960 px 版本。photos.json 記錄各影像的來源、作者、取樣四邊形與模型邊索引。照片依建物外框重新取樣與投影，部分立面重複使用同一張照片中的局部窗格。照片及改作貼圖各自沿用下列原始授權。拍攝位置及時間不代表 2026 年 2 月 22 日比賽實況。
+
+| 參考地標 | 作者 | 影像與投影授權 |
+|---|---|---|
+| [大阪府庁舎](https://commons.wikimedia.org/wiki/File:Osaka_Prefectural_Government_Main_Building_view_from_Osaka_Castle.jpg) | KishujiRapid | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [府立大手前高等学校](https://commons.wikimedia.org/wiki/File:Otemae_Senior_High_School_2023.jpg) | Prolegomena | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [大手前病院](https://commons.wikimedia.org/wiki/File:Otemae_Hospital.JPG) | KishujiRapid | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| [私立追手門学院大手前高等学校](https://commons.wikimedia.org/wiki/File:Otemon_Gakuin_Otemae_Junior_and_Senior_High_School._JPG.jpg) | AIANN0510 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [私立追手門学院小学校](https://commons.wikimedia.org/wiki/File:Otemon_Gakuin_Elementary_School_view_from_Osaka_Castle.jpg) | Miyuki Meinaka | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [市立桜宮小学校](https://commons.wikimedia.org/wiki/File:Osaka_City_Sakuranomiya_elementary_school.jpg) | KishujiRapid | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [市立北稜中学校](https://commons.wikimedia.org/wiki/File:Osaka_City_Hokuryou_junior_high_school.JPG) | KishujiRapid | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [大阪市役所](https://commons.wikimedia.org/wiki/File:Osaka_City_Hall_2026.jpg) | Sakai Yayoi | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [JR難波駅](https://commons.wikimedia.org/wiki/File:Osaka_City_Air_Terminal_building_202605.jpg) | Sashimiteishoku | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [市立扇町総合高等学校](https://commons.wikimedia.org/wiki/File:Osaka_Municipal_Ogimachi_General_High_School.jpg) | BJP039 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| [市立滝川小学校](https://commons.wikimedia.org/wiki/File:Osaka_City_Takigawa_elementary_school.JPG) | KishujiRapid | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
+## 圖資
+
+places.json 為 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 的衍生資料，依 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。以 [Geofabrik 關西區域檔](https://download.geofabrik.de/asia/japan/kansai.html) kansai-261215.osm.pbf 的節點為來源，分為店名配對、路口及原始來源節點。以公尺計算店面與節點的偏差，保留節點 ID 供追查。圖資日期晚於賽事，未確認當天營業狀態。
+
+[PLATEAU 大阪市 2022](https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2022) 及[日本國土地理院向量圖磚](https://maps.gsi.go.jp/development/vt.html) 加工方式參閱 STATUS.md。橋梁參考[大阪市寝屋川橋介紹](https://www.city.osaka.lg.jp/kensetsu/page/0000026061.html)、[國土交通省新舊銀橋比較](https://www.kkr.mlit.go.jp/osaka/works/dourokanri/ginbashi/about/)及 [Mc681 的桜宮橋照片](https://commons.wikimedia.org/wiki/File:Sakuranomiya_Bridge_in_201504.JPG)。

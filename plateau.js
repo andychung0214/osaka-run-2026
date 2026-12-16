@@ -1,3 +1,4 @@
+import { survey } from "./survey";
 import { facade, storefronts } from "./facades";
 import { landscape } from "./crossings";
 import { detail } from "./materials";
@@ -25,6 +26,7 @@ export function buildCity(city, route, value, refresh) {
       b = point(m + 10);
     return Math.atan2(b[0] - a[0], b[1] - a[1]);
   }
+  const updateSurvey = survey(group, refresh, point, bearing);
   facade(group, refresh);
   const shops = storefronts(group);
   const blocks = new Map();
@@ -157,6 +159,7 @@ export function buildCity(city, route, value, refresh) {
   function locate(m) {
     const [x, y] = point(m),
       a = bearing(m);
+    updateSurvey(m);
     shops(x, y);
     locate.origin = [x, y, a];
     group.rotation.y = a;

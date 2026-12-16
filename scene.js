@@ -1,5 +1,6 @@
 import { wrist } from "./wrist";
 import { spectators } from "./spectators";
+import { views, junctions } from "./survey";
 import streetData from "./streets.json";
 import { runners } from "./runners";
 import { buildCity } from "./plateau";
@@ -139,6 +140,11 @@ export function scene(el, route, value, refresh) {
     const cs = Math.cos(bearing),
       sn = Math.sin(bearing);
     for (const [u, v] of streetData[0]) {
+      if (
+        (u > 100 && u < 348 && v > 1213 && v < 1306) ||
+        (u > 34 && u < 151 && v > 496 && v < 591)
+      )
+        continue;
       const dx = u - east,
         dy = v - north;
       if (dx * dx + dy * dy > 185 ** 2 || leaf.count > 490) continue;
@@ -158,24 +164,26 @@ export function scene(el, route, value, refresh) {
           leaf,
         );
     }
-    for (let stop of [489, 1189, 1610])
-      if (Math.abs(stop - m) < 125) {
-        for (let j = -6; j <= 6; j++)
-          placed(stop - m, j * 0.85, 0.031, 0.48, 0.025, 3.8, 0xfff9e4);
-        placed(stop - m + 6, -5, 3, 0.17, 6, 0.17, 0x4a545f);
-        placed(stop - m + 6, -2.5, 5.85, 5, 0.12, 0.12, 0x4a545f);
-        placed(stop - m + 6, 0, 5.55, 1.6, 0.55, 0.3, 0x27323c);
-        for (let j = -1; j <= 1; j++)
-          placed(
-            stop - m + 5.8,
-            j * 0.48,
-            5.55,
-            0.32,
-            0.32,
-            0.1,
-            j === -1 ? 0x43eeaa : 0x56616c,
-          );
-      }
+    for (const [at] of junctions)
+      if (Math.abs(at - m) < 135)
+        for (let stop of [at - 10])
+          if (Math.abs(stop - m) < 125) {
+            for (let j = -6; j <= 6; j++)
+              placed(stop - m, j * 0.85, 0.031, 0.48, 0.025, 3.8, 0xfff9e4);
+            placed(stop - m + 6, -5, 3, 0.17, 6, 0.17, 0x4a545f);
+            placed(stop - m + 6, -2.5, 5.85, 5, 0.12, 0.12, 0x4a545f);
+            placed(stop - m + 6, 0, 5.55, 1.6, 0.55, 0.3, 0x27323c);
+            for (let j = -1; j <= 1; j++)
+              placed(
+                stop - m + 5.8,
+                j * 0.48,
+                5.55,
+                0.32,
+                0.32,
+                0.1,
+                j === -1 ? 0x43eeaa : 0x56616c,
+              );
+          }
     let arch = m < 34 ? 27 : end + 1;
     sign.visible = arch - m < 145 && arch >= m - 3;
     if (sign.visible) {
@@ -191,6 +199,9 @@ export function scene(el, route, value, refresh) {
       b.instanceMatrix.needsUpdate = true;
       if (b.instanceColor) b.instanceColor.needsUpdate = true;
     }
+    document
+      .querySelector("main")
+      .classList.toggle("studying", views.get(m)?.yaw === yaw && !high);
     const front = m === 0 && yaw === 1.38;
     const pov = !high && !front && Math.abs(yaw) < 0.45;
     const motion = pov && !stable ? 1 - lift : 0;
@@ -223,6 +234,11 @@ export function scene(el, route, value, refresh) {
       motion * (0.013 * Math.cos(phase) - 0.046 * bank),
       "YXZ",
     );
+    const view = views.get(m);
+    if (view && view.yaw === yaw && !high) {
+      view.render(renderer, camera);
+      return;
+    }
     renderer.render(city, camera);
     if (pov && (!stable || lift > 0)) arms(camera.aspect, phase, lift, metrics);
   };

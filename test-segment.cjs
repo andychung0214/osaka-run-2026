@@ -30,6 +30,7 @@ const { chromium } = require("playwright");
           .href,
       );
       await p.waitForSelector("canvas");
+      assert.equal(await p.locator("#world #map").count(), 0);
       assert.equal(+(await p.inputValue("#seek")), 2000 * i);
       assert((await p.locator("#landmark option").count()) > 1);
       await p.selectOption("#landmark", { index: 1 });

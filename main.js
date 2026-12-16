@@ -1,3 +1,5 @@
+import places from "./places.json";
+import { registerPhotos, views } from "./survey";
 import shops from "./shops.json";
 import streetData from "./streets.json";
 import { ambience } from "./audio";
@@ -50,13 +52,18 @@ function start() {
     landmark.add(new Option((at / 1000).toFixed(2) + " · " + name, at));
   }
   landmark.add(new Option("銀橋 · 鋼拱近景", 1860));
-  const shopViews = new Map([[765, 1.35]]);
-  for (let start = 2000; start < last; start += 2000) {
-    const site = shops.find(([m, u, v]) => {
+  const shopViews = new Map([
+    [765, 1.35],
+    [792, 1.47],
+  ]);
+  for (let start = 0; start < last; start += 2000) {
+    const site = shops.find(([m, u, v], id) => {
+      if (!places[0][id]) return false;
       if (
         m <= start + 20 ||
         m >= start + 1980 ||
-        m % 18 === 0 ||
+        m === 765 ||
+        m === 792 ||
         directions.has(m)
       )
         return false;
@@ -64,7 +71,7 @@ function start() {
         u - (value(m, 2) - route[0][2]) * 91400,
         v - (value(m, 1) - route[0][1]) * 111200,
       );
-      return d > 7 && d < 14;
+      return d > 5 && d < 22;
     });
     if (!site) continue;
     const [m, u, v] = site,
@@ -77,6 +84,13 @@ function start() {
     shopViews.set(m, az - Math.atan2(dx, dy));
     landmark.add(new Option((m / 1000).toFixed(2) + " · 日文招牌", m));
   }
+  if (location.protocol === "file:")
+    $("inventory").href =
+      "https://andychung0214.github.io/osaka-run-2026/survey.csv";
+  registerPhotos(landmark, lo, hi, (at) => {
+    landmark.value = at;
+    landmark.onchange();
+  });
   const options = [...landmark.options]
     .slice(1)
     .sort((a, b) => +a.value - +b.value);
@@ -229,6 +243,7 @@ function start() {
     );
   }
   function jump(x) {
+    if (m !== clamp(x)) $("reference").hidden = true;
     m = clamp(x);
     then = performance.now();
     if (m === hi) playing = false;
@@ -264,20 +279,24 @@ function start() {
     resetWatch();
     high = false;
     $("eye").textContent = "切換俯視";
+    $("reference").hidden = true;
     const target = +landmark.value;
-    yaw = shopViews.has(target)
-      ? shopViews.get(target)
-      : directions.has(target)
-        ? directions.get(target)
-        : target < 400
-          ? 1.38
-          : target === 1480
-            ? -1.18
-            : 0;
+    yaw = views.has(target)
+      ? views.get(target).yaw
+      : shopViews.has(target)
+        ? shopViews.get(target)
+        : directions.has(target)
+          ? directions.get(target)
+          : target < 400
+            ? 1.38
+            : target === 1480
+              ? -1.18
+              : 0;
     jump(target);
     landmark.selectedIndex = 0;
   };
   $("play").onclick = () => {
+    $("reference").hidden = true;
     yaw = 0;
     playing = !playing;
     jump(m === hi ? lo : m);
@@ -293,6 +312,7 @@ function start() {
   $("prev").onclick = () => jump(m - 50);
   $("next").onclick = () => jump(m + 50);
   $("eye").onclick = () => {
+    $("reference").hidden = true;
     resetWatch();
     yaw = 0;
     high = !high;
@@ -317,11 +337,12 @@ function start() {
       "," +
       value(m, 2) +
       "&heading=" +
-      route[idx(m)][3];
+      ((route[idx(m)][3] - (yaw * 180) / Math.PI + 720) % 360);
     document.querySelector("dialog").showModal();
   };
   $("closeInfo").onclick = () => document.querySelector("dialog").close();
   world.onpointerdown = (e) => {
+    $("reference").hidden = true;
     resetWatch();
     drag = e.clientX;
     world.setPointerCapture(e.pointerId);

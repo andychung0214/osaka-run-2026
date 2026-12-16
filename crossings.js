@@ -1,7 +1,7 @@
 import * as T from "three";
 import water from "./water.json";
 export const spans = [
-  [566, 664, "寝屋川橋"],
+  [566, 660.5, "寝屋川橋"],
   [1790, 2010, "桜宮橋"],
   [6345, 6428, "天神橋・北"],
   [6455, 6527, "天神橋・南"],
@@ -99,7 +99,7 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
   const deck = [];
   for (const [start, end] of spans) {
     const silver = start === 1790,
-      width = silver ? 8.7 : start === 566 ? 8 : 5.8;
+      width = silver ? 11 : start === 566 ? 9.5 : 5.8;
     for (let m = start; m < end; m += 4) {
       const n = Math.min(end, m + 4);
       const [a, b, c, d] = [
@@ -121,6 +121,40 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
       }
     }
   }
+  // Parallel eastbound span, independent of the westbound replay line.
+  const parallel = (i, s, h) => pos(1858 + i, 23 + s, h);
+  for (let i = 0; i < 150; i += 3) {
+    const [a, b, c, d] = [
+      parallel(i, -10.5, 0),
+      parallel(i, 10.5, 0),
+      parallel(i + 3, 10.5, 0),
+      parallel(i + 3, -10.5, 0),
+    ];
+    for (const v of [a, b, c, a, c, d]) deck.push(...v.toArray());
+    for (const side of [-9.5, 9.5]) {
+      const top = (k) =>
+        parallel(k, side, 1 + 14.3 * (1 - ((k - 75) / 75) ** 2));
+      beam(top(i), top(i + 3), 1.2, 0.9, 0xd6dfe3);
+      if (i % 6 === 0)
+        beam(parallel(i, side, 0), top(i), 0.075, 0.075, 0x738698);
+      beam(
+        parallel(i, side, 1),
+        parallel(i + 3, side, 1),
+        0.15,
+        0.15,
+        0xb2c1c8,
+      );
+    }
+  }
+  for (const side of [-9.4, 9.4]) {
+    for (let i = 566; i < 660.5; i += 2) {
+      const j = Math.min(i + 2, 660.5);
+      beam(pos(i, side, -0.48), pos(j, side, -0.48), 0.54, 1, 0x567275);
+      beam(pos(i, side, 0.04), pos(i, side, 1.18), 0.135, 0.135, 0x566466);
+    }
+    for (const i of [566, 660.5])
+      beam(pos(i, side, 0), pos(i, side, 1.5), 0.64, 0.64, 0x898276);
+  }
   const deckGeometry = new T.BufferGeometry();
   deckGeometry.setAttribute("position", new T.Float32BufferAttribute(deck, 3));
   deckGeometry.computeVertexNormals();
@@ -133,9 +167,9 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
   const steel = 0xbcc9d2;
   for (let s of [-7.15, 7.15]) {
     const arch = (i) =>
-      pos(1881 + i, s, 1.2 + 16.8 * (1 - ((i - 52) / 52) ** 2));
+      pos(1881 + i, s, 1.2 + 15.1 * (1 - ((i - 52) / 52) ** 2));
     for (let i = 0; i <= 104; i += 4) {
-      if (i < 104) beam(arch(i), arch(i + 4), 0.8, 1.18, steel);
+      if (i < 104) beam(arch(i), arch(i + 4), 1.32, 1.75, steel);
       beam(pos(1881 + i, s, 0), arch(i), 0.18, 0.18, 0x98a9bb);
       if (i % 8 === 0 && i >= 16 && i <= 88 && s > 0) {
         const other = arch(i).add(

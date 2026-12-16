@@ -6,7 +6,7 @@
 <main>
   <div id="world"></div>
   <div class="top">
-    <label>●　V4　/　PLATEAU</label
+    <label>●　V5　/　PLATEAU</label
     ><select id="section" aria-label="跳至賽段"></select>
     <select id="landmark" aria-label="地標與轉彎">
       <option value="">沿途地標 ↗</option>
@@ -15,7 +15,7 @@
       <option value="180">大手前大学</option>
       <option value="335">大手前病院</option>
       <option value="465">0.50 km 右轉</option>
-      <option value="765">街道 · 日文招牌</option>
+      <option value="792">街道 · 片町</option>
       <option value="1165">1.20 km 左轉</option>
       <option value="1480">桜宮小学校</option>
       <option value="1580">1.62 km 左轉</option>
@@ -23,13 +23,19 @@
   </div>
   <aside><b>ROUTE　/　N ↑</b><svg id="map"></svg></aside>
   <div class="wrist-tools">
-    <button id="watch" aria-pressed="false" title="W">看錶</button
+    <button id="photos">對照</button
+    ><button id="watch" aria-pressed="false" title="W">看錶</button
     ><button id="steady" aria-pressed="false" title="B">廣角</button>
   </div>
   <div class="tools">
     <button id="sound" aria-pressed="false">音效關</button
     ><button id="sky">☀ 晴天</button><button id="eye">切換俯視</button
     ><button id="full" aria-label="全螢幕">⛶</button>
+  </div>
+  <div hidden id="reference">
+    <button id="hideRef" aria-label="關閉照片">×</button
+    ><img id="original" alt="建築參考照片" />
+    <div id="caption"></div>
   </div>
   <footer>
     <article>
@@ -99,9 +105,27 @@
       rel="noopener"
       >CC BY 4.0</a
     >
-    分區裁切投影。店名、觀眾與運動錶為模擬。按 W 看錶，按 B 切換穩定模式。
+    分區裁切投影。店名與路口由 OpenStreetMap
+    點位推估，店名可能已變更，招牌樣式、觀眾與運動錶為模擬。按 W 看錶，按 B
+    切換穩定模式。
   </p>
   <a id="street" target="_blank" rel="noopener">在 Google 街景檢視目前位置 ↗</a>
+  <details>
+    <summary>建築照片與授權</summary>
+    <p>依各照片原授權分區取樣及投影，斜角與遮擋可能影響對位。</p>
+    <div id="credits"></div>
+  </details>
   <h3>每 2 公里紀錄</h3>
   <div id="splits"></div>
+</dialog>
+<dialog id="compare">
+  <form method="dialog"><button>關閉 ×</button></form>
+  <h2>建築照片對照</h2>
+  <p>
+    選取地標可查看照片與 3D 模型。拍攝年份與角度可能不同。灰色區域為未貼圖立面。
+  </p>
+  <div id="photoList"></div>
+  <a href="./survey.csv" target="_blank" download id="inventory"
+    >下載沿線建物比對表</a
+  >
 </dialog>

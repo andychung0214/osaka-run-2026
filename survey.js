@@ -1,0 +1,238 @@
+import * as T from "three";
+import city from "./city.json";
+import records from "./photos.json";
+import images from "./photo-assets";
+import mainHall from "./main-hall.jpg";
+import places from "./places.json";
+export const junctions = places[1];
+export const views = new Map();
+const loader = new T.TextureLoader();
+const source = (r) =>
+  r.license === "CC0"
+    ? "https://creativecommons.org/publicdomain/zero/1.0/"
+    : "https://creativecommons.org/licenses/by-sa/" +
+      r.license.split(" ").at(-1) +
+      "/";
+const hall = {
+  at: 0,
+  id: "hall",
+  name: "大阪府庁舎",
+  author: "KishujiRapid",
+  url: "https://commons.wikimedia.org/wiki/File:Osaka_Prefectural_Government_Main_Building_view_from_Osaka_Castle.jpg",
+  license: "CC BY 4.0",
+};
+const entries = [hall, ...records];
+export function survey(group, refresh, point, bearing) {
+  for (const r of records) {
+    const [, height, p, tri] = city.find((row) => row[0] === r.name);
+    const h = height / 10;
+    const map = loader.load(images[r.id], () => requestAnimationFrame(refresh));
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 4;
+    const mat = new T.MeshLambertMaterial({ map, side: T.DoubleSide });
+    const display = new T.Scene();
+    const fill = new T.HemisphereLight(0xfffaff, 0xd9d5cd, 2.15),
+      key = new T.DirectionalLight(0xffeed5, 1.38);
+    display.add(fill, key);
+    const positions = [],
+      faces = [];
+    for (let i = 0; i < p.length; i += 2)
+      positions.push(
+        p[i] / 10,
+        h,
+        -p[i + 1] / 10,
+        p[i] / 10,
+        0,
+        -p[i + 1] / 10,
+      );
+    for (let i = 0; i < p.length; i += 2) {
+      let j = (i + 2) % p.length;
+      faces.push(i, i + 1, j, j, i + 1, j + 1);
+    }
+    faces.push(...tri.map((i) => i * 2));
+    const shell = new T.BufferGeometry();
+    shell.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+    shell.setIndex(faces);
+    shell.computeVertexNormals();
+    display.add(
+      new T.Mesh(
+        shell,
+        new T.MeshLambertMaterial({
+          color: 0xb4bfc6,
+          side: T.DoubleSide,
+          flatShading: true,
+        }),
+      ),
+    );
+    let sx = 0,
+      sy = 0;
+    const bounds = new T.Box3();
+    let cx = 0,
+      cy = 0,
+      total = 0;
+    for (const [edge, quad] of r.edges) {
+      const j = edge * 2,
+        k = (j + 2) % p.length;
+      const x = p[j] / 10,
+        y = p[j + 1] / 10,
+        X = p[k] / 10,
+        Y = p[k + 1] / 10;
+      const len = Math.hypot(X - x, Y - y),
+        nx = (y - Y) / len,
+        ny = (X - x) / len;
+      cx += ((x + X) * len) / 2;
+      cy += ((y + Y) * len) / 2;
+      total += len;
+      // Subdivide the real footprint edge to compensate for perspective in the photograph.
+      const geo = new T.PlaneGeometry(1, 1, 32, 24),
+        pos = geo.attributes.position,
+        uv = geo.attributes.uv;
+      const [a, b, c, d, e, f, g, i] = quad;
+      const ratio = Math.hypot(a - g, b - i) / Math.hypot(c - e, d - f);
+      for (let n = 0; n < pos.count; n++) {
+        const t = uv.getX(n),
+          v = uv.getY(n),
+          s = ((1 - t) * ratio) / (t + (1 - t) * ratio);
+        pos.setXYZ(
+          n,
+          x + (X - x) * t + nx * 0.19,
+          h * v,
+          -y - (Y - y) * t - ny * 0.19,
+        );
+        uv.setXY(
+          n,
+          ((g + (a - g) * v) * (1 - s) + (e + (c - e) * v) * s) / r.size[0],
+          1 - ((i + (b - i) * v) * (1 - s) + (f + (d - f) * v) * s) / r.size[1],
+        );
+      }
+      geo.computeVertexNormals();
+      const panel = new T.Mesh(geo, mat);
+      panel.receiveShadow = true;
+      group.add(panel);
+      display.add(panel.clone());
+      bounds.union(
+        geo.boundingBox || new T.Box3().setFromObject(panel.clone()),
+      );
+      sx += nx * len;
+      sy += ny * len;
+    }
+    const [px, py] = point(r.at),
+      dx = cx / total - px,
+      dy = cy / total - py;
+    const center = bounds.getCenter(new T.Vector3()),
+      dim = bounds.getSize(new T.Vector3());
+    const normal = new T.Vector3(sx, 0, -sy).normalize();
+    if (r.id === 3) normal.set(-1, 0, -0.2).normalize();
+    if (r.id === 1) normal.set(1, 0, 0.22).normalize();
+    if (r.id === 2) normal.set(-1, 0, 0.29).normalize();
+    if (r.id === 7) normal.set(-1, 0, 0.26).normalize();
+    const reach = Math.hypot(dim.x, dim.z);
+    const render = (renderer, camera) => {
+      const small = camera.aspect < 1;
+      const d = Math.max(
+        h * (small ? 2.2 : 2.36),
+        (reach * (small ? 1.25 : 2.12)) / camera.aspect,
+        reach * 1.18,
+      );
+      camera.position.copy(center).addScaledVector(normal, d);
+      camera.position.y += d * 0.085;
+      camera.fov = 54;
+      camera.updateProjectionMatrix();
+      camera.lookAt(center);
+      camera.translateY((small ? 0.015 : -0.115) * d);
+      if (!small) camera.translateX(0.053 * d);
+      display.background = new T.Color(0x253c50);
+      key.position.copy(normal);
+      key.position.y = 0.8;
+      renderer.render(display, camera);
+    };
+    views.set(r.at, { render, yaw: bearing(r.at) - Math.atan2(dx, dy) });
+  }
+  const signs = Array.from({ length: 8 }, () => {
+    const mesh = new T.Mesh(
+      new T.PlaneGeometry(4.2, 0.98),
+      new T.MeshBasicMaterial({ side: T.DoubleSide }),
+    );
+    group.add(mesh);
+    return mesh;
+  });
+  let lastCell = -1;
+  return (m) => {
+    const cell = Math.floor(m / 25);
+    if (cell === lastCell) return;
+    lastCell = cell;
+    let count = 0;
+    for (const [at, name] of junctions) {
+      if (at < m - 45 || at > m + 170 || count === signs.length) continue;
+      const obj = signs[count++],
+        a = bearing(at - 10),
+        [x, y] = point(at - 5);
+      obj.visible = true;
+      obj.position.set(x - 3.2 * Math.cos(a), 5.18, -y - 3.2 * Math.sin(a));
+      obj.rotation.y = -a;
+      if (obj.name === name) continue;
+      obj.name = name;
+      const label = document.createElement("canvas");
+      label.width = 512;
+      label.height = 120;
+      const ctx = label.getContext("2d");
+      ctx.fillStyle = "#f4f7f6";
+      ctx.fillRect(0, 0, 512, 120);
+      ctx.strokeStyle = "#165585";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(5, 5, 502, 110);
+      ctx.textAlign = "center";
+      ctx.font = "bold 70px sans-serif";
+      ctx.fillStyle = "#124977";
+      ctx.fillText(name, 256, 87, 470);
+      obj.material.map?.dispose();
+      obj.material.map = new T.CanvasTexture(label);
+      obj.material.map.colorSpace = T.SRGBColorSpace;
+      obj.material.needsUpdate = true;
+    }
+    for (; count < signs.length; count++) signs[count].visible = false;
+  };
+}
+export function registerPhotos(select, lo, hi, show) {
+  const dialog = document.getElementById("compare"),
+    refs = document.getElementById("credits");
+  for (const r of entries) {
+    const link =
+      r === hall ? "https://creativecommons.org/licenses/by/4.0/" : source(r);
+    const credit =
+      '<a href="' +
+      r.url +
+      '" target="_blank" rel="noopener">' +
+      r.name +
+      "</a> · " +
+      r.author +
+      ' · <a href="' +
+      link +
+      '" target="_blank" rel="noopener">' +
+      r.license +
+      "</a>";
+    refs.insertAdjacentHTML("beforeend", "<p>" + credit + "</p>");
+    if (r.at < lo || r.at >= hi) continue;
+    if (r !== hall) select.add(new Option("相片 · " + r.name, r.at));
+    const button = document.createElement("button");
+    button.textContent = (r.at / 1000).toFixed(3) + " km　" + r.name;
+    button.onclick = () => {
+      dialog.close();
+      show(r.at);
+      document.getElementById("original").src =
+        r === hall ? mainHall : images[r.id];
+      document.getElementById("caption").innerHTML =
+        credit + (r === hall ? "" : "<br>灰色區域為未貼圖立面");
+      document.getElementById("reference").hidden = false;
+    };
+    document.getElementById("photoList").append(button);
+  }
+  if (!document.getElementById("photoList").children.length)
+    document.getElementById("photoList").textContent =
+      "這個賽段還沒有建築照片。可透過賽事紀錄開啟所在地的街景。";
+  document.getElementById("photos").onclick = () => dialog.showModal();
+  document.getElementById("hideRef").onclick = () => {
+    document.getElementById("reference").hidden = true;
+    document.getElementById("seek").dispatchEvent(new Event("input"));
+  };
+}

@@ -34,6 +34,20 @@ const { chromium } = require("playwright"),
     await page.waitForTimeout(650);
     await page.screenshot({ path: "check.png" });
     assert(await page.locator("canvas").count());
+    assert.equal(await page.locator("#world #map").count(), 0);
+    await page.click("#photos");
+    assert.equal(await page.locator("#photoList button").count(), 11);
+    await page.locator("#photoList button").nth(1).click();
+    await page.waitForSelector("#original");
+    await page.screenshot({ path: "comparison.png" });
+    await page.click("#hideRef");
+    assert.equal(await page.locator("main.studying").count(), 0);
+    for (const { at, id } of require("./photos.json")) {
+      await page.selectOption("#landmark", String(at));
+      assert.equal(+(await page.inputValue("#seek")), at);
+      await page.screenshot({ path: "work/site" + id + ".png" });
+    }
+    await page.selectOption("#section", "0");
     await page.click("#watch");
     await page.waitForTimeout(850);
     await page.screenshot({ path: "watch.png" });
@@ -42,7 +56,7 @@ const { chromium } = require("playwright"),
     await page.keyboard.press("b");
     assert.equal(await page.getAttribute("#steady", "aria-pressed"), "true");
     await page.keyboard.press("b");
-    await page.selectOption("#landmark", "765");
+    await page.selectOption("#landmark", "792");
     await page.screenshot({ path: "street.png" });
     await page.selectOption("#landmark", "0");
     await page.screenshot({ path: "hall.png" });

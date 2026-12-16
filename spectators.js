@@ -4,7 +4,7 @@ export function spectators(city) {
   const batch = new T.InstancedMesh(
     new T.SphereGeometry(1, 8, 6),
     new T.MeshLambertMaterial(),
-    1900,
+    5200,
   );
   batch.frustumCulled = false;
   batch.castShadow = true;
@@ -73,7 +73,7 @@ export function spectators(city) {
           new T.Vector3(x + u * c + v * s, h * height, -z - u * s + v * c);
         function oval(p, w, h, d, col) {
           obj.position.copy(p);
-          obj.quaternion.identity();
+          obj.rotation.set(0, a, 0);
           obj.scale.set(w, h * height, d);
           fill(col);
         }
@@ -83,24 +83,63 @@ export function spectators(city) {
           obj.scale.set(r, a.distanceTo(b) * 0.59, r);
           fill(col);
         }
-        const skin = 0xd69973;
-        oval(point(0, 1.12), 0.235, 0.416, 0.186, coat);
+        const skin = [0xd69973, 0xe5b18c, 0xb97652, 0xe1a885][
+          Math.floor(rand(seed + 12) * 4)
+        ];
+        const hair = [0x272020, 0x2c201d, 0x563326, 0x756864][
+          Math.floor(rand(seed + 1) * 4)
+        ];
+        const style = Math.floor(rand(seed + 13) * 5);
+        const clap = style === 1 || style === 4;
+        const relaxed = style === 3;
+        const near = Math.abs(i - m) < 32;
+        oval(point(0, 1.12), 0.2 + rand(seed) * 0.04, 0.404, 0.161, coat);
         oval(point(0, 1.61), 0.119, 0.146, 0.113, skin);
-        oval(point(0, 1.69, -0.02), 0.128, 0.106, 0.125, 0x292127);
+        oval(point(0, 1.69, -0.02), 0.128, 0.106, 0.125, hair);
+        oval(point(0, 1.48), 0.083, 0.087, 0.078, skin);
+        if (near) {
+          for (const j of [-1, 1]) {
+            oval(point(j * 0.045, 1.626, 0.103), 0.012, 0.009, 0.009, 0x2d201b);
+            oval(point(j * 0.116, 1.6, 0.007), 0.019, 0.033, 0.024, skin);
+            if (style === 2)
+              oval(point(j * 0.1, 1.55, -0.044), 0.054, 0.159, 0.092, hair);
+          }
+          oval(point(0, 1.595, 0.11), 0.016, 0.021, 0.018, skin);
+          oval(point(0, 1.558, 0.105), 0.028, 0.012, 0.009, 0x783d33);
+          if (style === 1)
+            oval(point(0, 1.74, 0.045), 0.14, 0.079, 0.173, coat);
+          if (style === 3)
+            oval(point(0, 1.465, 0), 0.2, 0.056, 0.177, 0xfae1ab);
+          if (style === 4)
+            oval(point(0, 1.675, -0.15), 0.083, 0.095, 0.078, hair);
+          limb(point(0, 0.89, 0.154), point(0, 1.37, 0.154), 0.009, 0xeee7df);
+        }
         const flag = i % 13 === 0 && count < signs.length;
         for (let j of [-1, 1]) {
           limb(point(0.113 * j, 0.86), point(0.132 * j, 0.08), 0.09, 0x263343);
           oval(point(0.132 * j, 0.055, 0.034), 0.096, 0.061, 0.125, 0x292632);
-          const wave = Math.sin(4 * t + seed + j);
-          const elbow = point(0.31 * j, flag ? 1.63 : 1.27 + 0.19 * wave, 0.12),
-            hand = point(
-              j * (flag ? 0.4 : 0.37 + 0.135 * wave),
-              flag ? 1.96 : 1.6 + 0.23 * wave,
-              0.21,
-            );
+          const wave = Math.sin((3.2 + rand(seed) * 2.2) * t + seed + j);
+          const elbow = flag
+            ? point(0.31 * j, 1.63, 0.12)
+            : clap
+              ? point(0.25 * j, 1.15, 0.19)
+              : relaxed
+                ? point(0.26 * j, 1.09, 0.05)
+                : point(0.33 * j, 1.37 + 0.13 * wave, 0.11);
+          const hand = flag
+            ? point(j * 0.4, 1.96, 0.21)
+            : clap
+              ? point(
+                  j * (0.043 + 0.115 * Math.abs(Math.sin(t * 6 + seed))),
+                  1.343,
+                  0.36,
+                )
+              : relaxed
+                ? point(0.21 * j, 0.89, 0.16)
+                : point(j * (0.36 + 0.17 * wave), 1.69 + 0.13 * wave, 0.19);
           limb(point(0.164 * j, 1.38), elbow, 0.077, coat);
           limb(elbow, hand, 0.064, coat);
-          oval(hand, 0.067, 0.096, 0.058, skin);
+          oval(hand, 0.052, 0.082, 0.042, skin);
         }
         if (flag) {
           const sign = signs[count++];

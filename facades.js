@@ -1,3 +1,4 @@
+import places from "./places.json";
 import * as T from "three";
 import photo from "./main-hall.jpg";
 import shops from "./shops.json";
@@ -96,10 +97,11 @@ function storefront([text, col], i) {
   return new T.MeshLambertMaterial({ map });
 }
 export function storefronts(group) {
-  const mats = menus.map(storefront),
+  const cache = new Map(),
+    empty = new T.MeshLambertMaterial(),
     geo = new T.PlaneGeometry(1, 1);
   const slots = Array.from({ length: 60 }, () => {
-    const shop = new T.Mesh(geo, mats[0]);
+    const shop = new T.Mesh(geo, empty);
     shop.receiveShadow = true;
     group.add(shop);
     return shop;
@@ -110,22 +112,37 @@ export function storefronts(group) {
     if (id === cell) return;
     cell = id;
     let n = 0;
-    for (const [m, u, v, a, w] of shops) {
+    for (const [index, record] of Object.entries(places[0])) {
+      const [m, u, v, a, w] = shops[index];
       if (
         m < 200 ||
         Math.abs(u - x) > 145 ||
         Math.abs(v - y) > 145 ||
-        n === slots.length ||
-        m % 18 === 0
+        n === slots.length
       )
         continue;
       const obj = slots[n++];
       obj.visible = true;
-      obj.material = mats[Math.floor(m * 1.37) % mats.length];
+      if (!cache.has(index))
+        cache.set(
+          index,
+          storefront(
+            [record[2], menus[index % menus.length][1]],
+            Number(index),
+          ),
+        );
+      obj.material = cache.get(index);
       obj.position.set(u + 0.23 * Math.sin(a), 2.21, -v + 0.23 * Math.cos(a));
       obj.rotation.y = a;
       obj.scale.set(w, 4.38, 1);
     }
     while (n < slots.length) slots[n++].visible = false;
+    const used = new Set(slots.filter((s) => s.visible).map((s) => s.material));
+    for (const [k, mat] of cache)
+      if (!used.has(mat)) {
+        mat.map.dispose();
+        mat.dispose();
+        cache.delete(k);
+      }
   };
 }
