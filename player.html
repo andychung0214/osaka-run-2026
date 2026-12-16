@@ -1,0 +1,53 @@
+<header>
+  <strong><i></i> OSAKA <em>RUN</em> 2026</strong
+  ><small>大阪マラソン　 /　 2026.02.22</small
+  ><button mat-button id="info">賽事紀錄 ↗</button>
+</header>
+<main>
+  <div id="world"></div>
+  <div class="top">
+    <label>●　GPX 回放　 /　3D 示意</label
+    ><select id="section" aria-label="跳至賽段"></select>
+  </div>
+  <aside><b>ROUTE　/　N ↑</b><svg id="map"></svg></aside>
+  <div class="tools">
+    <button id="sky">☀ 晴天</button><button id="eye">切換俯視</button
+    ><button id="full" aria-label="全螢幕">⛶</button>
+  </div>
+  <footer>
+    <article>
+      <div>GPS 距離<output id="km"></output></div>
+      <div>區間配速<output id="pace"></output></div>
+      <div>海拔<output id="alt"></output></div>
+      <div>坡度<output id="grade"></output></div>
+      <div>紀錄時間<output id="time"></output></div>
+    </article>
+    <div class="bar">
+      <svg id="profile" viewBox="0 0 1000 40" preserveAspectRatio="none"></svg
+      ><input id="seek" aria-label="回放位置" type="range" step="0.01" />
+    </div>
+    <nav>
+      <button id="play">▶　開始回放</button><button id="prev">−50 m</button
+      ><button id="next">+50 m</button
+      ><select id="rate" aria-label="播放倍率"></select
+      ><span id="end"></span>
+    </nav>
+  </footer>
+  <div id="done" hidden>已抵達終點</div>
+</main>
+<dialog>
+  <button id="closeInfo">關閉 ×</button>
+  <h2>大阪馬拉松 2026</h2>
+  大​​阪府廳前 → 大阪城公園
+  <p>
+    官方全馬 42.195 km　／　GPS 43.333 km<br />手錶經過時間
+    6:12:29，含停留時間。
+  </p>
+  <p>
+    依 Garmin 軌跡每 50
+    公尺取樣，配速為區間估值。建築、跑者、天氣與路寬均為模擬。拖曳街景可環顧，空白鍵播放或暫停。
+  </p>
+  <a id="street" target="_blank" rel="noopener">在 Google 街景檢視目前位置 ↗</a>
+  <h3>每 2 公里紀錄</h3>
+  <div id="splits"></div>
+</dialog>
