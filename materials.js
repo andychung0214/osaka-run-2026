@@ -25,7 +25,11 @@ if(cityPos.y<.001){
  float blinds=step(.72,fract(sin(dot(floor(uvWall/vec2(2.2,3.7)),vec2(12.31,61.64)))*4375.2));
  diffuseColor.rgb=diffuseColor.rgb*level+vec3(.1,.13,.15)*blinds;
  float frame=step(.967,fract(uvWall.x/1.4));
- diffuseColor.rgb+=vec3(.19)*frame*distFade;
+ float rail=step(.965,fract(uvWall.y*.82));
+ float louver=step(.58,fract(uvWall.y*8.))*blinds;
+ diffuseColor.rgb+=vec3(.14)*max(frame,rail)*distFade+vec3(.035)*louver*distFade;
+ diffuseColor.rgb+=vec3(.04,.063,.082)*smoothstep(.1,.9,abs(reflected.y));
+ diffuseColor.rgb*=.68+.32*smoothstep(0.,6.,cityPos.y);
 }else{
  vec2 tiles=fract(uvWall*vec2(1.02,2.25));
  float joint=1.-smoothstep(.0,.032,min(tiles.x,tiles.y));

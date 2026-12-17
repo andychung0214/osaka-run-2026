@@ -64,7 +64,7 @@ export function landscape(group, point, bearing) {
       s.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-vec2 w=vMapUv*17200.;
+vec2 w=vMapUv*19000.;
 float wave=sin(w.y*6.+phase+sin(w.x*2.))+sin(w.x*1.7+w.y*11.-phase*1.4);
 diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
           "vMapUv",
@@ -73,11 +73,11 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
       );
   };
   river.defines = { USE_UV: "" };
-  plane(new T.PlaneGeometry(17200, 17200), river, -4);
+  plane(new T.PlaneGeometry(19000, 19000), river, -4);
   const beams = new T.InstancedMesh(
     new T.BoxGeometry(),
     new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.18 }),
-    7200,
+    9000,
   );
   const obj = new T.Object3D(),
     axis = new T.Vector3(0, 1, 0);
@@ -195,7 +195,21 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
         beam(at(m, 0), at(m, 1.24), 0.16, 0.16, 0x586575);
         for (let y of [0.32, 0.66, 1.13])
           beam(at(m, y), at(n, y), 0.095, 0.095, 0xc8d2d4);
-        if ((m - start) % 32 === 0) {
+        if (start === 566) {
+          for (let k = 1; k < 10; k++) {
+            const u = m + ((n - m) * k) / 10;
+            beam(at(u, 0.13), at(u, 1.1), 0.052, 0.058, 0x929eaa);
+          }
+          if ((m - start) % 32 === 0) {
+            const arc = (t) =>
+              pos(m, s * (1 - 0.34 * t), 5.9 + 1.43 * (2 * t - t * t));
+            beam(at(m, 0), at(m, 6.91), 0.15, 0.15, 0x317da5);
+            for (let i = 0; i < 7; i++)
+              beam(arc(i / 7), arc((i + 1) / 7), 0.093, 0.092, 0x408eb4);
+            beam(at(m, 6.8), arc(0.76), 0.07, 0.07, 0x408eb4);
+            beam(arc(0.86), arc(1.09), 0.16, 0.29, 0xd6e6f3);
+          }
+        } else if ((m - start) % 32 === 0) {
           beam(at(m, 0), at(m, 6), 0.15, 0.15, 0x344450);
           beam(at(m, 6), pos(m, s * 0.8, 6.4), 0.22, 0.22, 0xf7edce);
         }
@@ -278,7 +292,7 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
       }
     }
   }
-  if (beams.count > 7200) throw Error("bridge instance capacity");
+  if (beams.count > 9000) throw Error("bridge instance capacity");
   beams.castShadow = beams.receiveShadow = true;
   group.add(beams);
   return (t) => (clock.value = t);

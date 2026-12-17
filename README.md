@@ -1,6 +1,8 @@
-# Osaka Run 2026 · V10
+# Osaka Run 2026 · V11
 
 [開啟回放](https://andychung0214.github.io/osaka-run-2026/) · [下載沿線建物比對表](https://andychung0214.github.io/osaka-run-2026/survey.csv) · [素材、授權與作者](CREDITS.md)
+
+V11 更新跑者步態、服裝、第一人稱手臂、手錶、觀眾與樹木。可從地標選單前往 612 公尺的日本經濟新聞社河岸立面或 1,381 公尺的都島消防署東野田出張所示意門面。
 
 V10 以 Three.js 與 WebGL 繪製起跑門、道路、旗幟、樹木、護欄及跑者。起跑區為示意重建，6:30 配速牌是場景道具，回放速度與下方數值仍以 GPX 為準。
 

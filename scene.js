@@ -1,3 +1,4 @@
+import { canopy } from "./trees";
 import { startZone } from "./start";
 import { wrist } from "./wrist";
 import { spectators } from "./spectators";
@@ -19,7 +20,8 @@ export function scene(el, route, value, refresh) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.radius = 2;
   Object.assign(sun.shadow.camera, {
     left: -54,
     right: 54,
@@ -30,18 +32,14 @@ export function scene(el, route, value, refresh) {
   });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias = -0.00018;
-  sun.shadow.normalBias = 0.036;
+  sun.shadow.normalBias = 0.022;
   const people = runners(city);
   const cube = new T.InstancedMesh(
       new T.BoxGeometry(),
       new T.MeshLambertMaterial(),
       9000,
     ),
-    leaf = new T.InstancedMesh(
-      new T.DodecahedronGeometry(1),
-      new T.MeshLambertMaterial({ flatShading: true }),
-      500,
-    );
+    leaf = canopy();
   for (const batch of [cube, leaf]) {
     batch.frustumCulled = false;
     batch.castShadow = batch.receiveShadow = true;
@@ -250,7 +248,13 @@ export function scene(el, route, value, refresh) {
       if (dx * dx + dy * dy > 185 ** 2 || leaf.count > 490) continue;
       const x = dx * cs - dy * sn,
         f = dx * sn + dy * cs;
-      box(x, 2, f, 0.22, 4, 0.22, 0x635040);
+      if (m < 58 && v < 52 && v > 0) continue;
+      box(x, 2, f, 0.24, 4, 0.24, 0x534237);
+      for (const side of [-1, 1]) {
+        obj.rotation.z = side * 0.56;
+        box(x - side * 0.44, 3.28, f, 0.127, 1.95, 0.14, 0x54483d);
+        obj.rotation.z = 0;
+      }
       for (let k = -1; k <= 1; k++)
         box(
           x + k,
@@ -259,7 +263,7 @@ export function scene(el, route, value, refresh) {
           1.62,
           2.1,
           1.62,
-          [0x6c874b, 0x446849, 0x91a859][k + 1],
+          [0xb1c889, 0x94ba8f, 0xe1d692][k + 1],
           0,
           leaf,
         );
@@ -340,8 +344,8 @@ export function scene(el, route, value, refresh) {
       sign.rotation.y = r;
       for (let s of [-1, 1]) placed(z, s * 6.7, 2.7, 0.66, 5.4, 0.7, 0xe33826);
     }
-    people(m, t, local, end);
-    crowd(m, t, local, end);
+    people(m, t, local, end, phase);
+    crowd(m, phase / 8.8, local, end);
     for (const b of [cube, leaf]) {
       b.instanceMatrix.needsUpdate = true;
       if (b.instanceColor) b.instanceColor.needsUpdate = true;
@@ -382,9 +386,13 @@ export function scene(el, route, value, refresh) {
           ? -0.55
           : shopView
             ? -0.03
-            : Math.abs(yaw) > 0.8
-              ? 0.29
-              : -0.015 + motion * 0.006 * Math.sin(phase * 2) - 0.1 * lift,
+            : m === 1381 && yaw === 0.866
+              ? 0.12
+              : m === 612 && yaw === -1.74
+                ? 0.47
+                : Math.abs(yaw) > 0.8
+                  ? 0.29
+                  : -0.015 + motion * 0.006 * Math.sin(phase * 2) - 0.1 * lift,
       yaw + motion * (0.008 * Math.sin(phase) - bank * 0.11),
       motion * (0.013 * Math.cos(phase) - 0.046 * bank),
       "YXZ",

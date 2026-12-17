@@ -122,6 +122,40 @@ function storefront([text, col], i) {
   return new T.MeshLambertMaterial({ map });
 }
 export function storefronts(group) {
+  // Approximate garage front on the east-facing 17.9 m footprint edge.
+  const fire = document.createElement("canvas");
+  fire.width = 1536;
+  fire.height = 512;
+  const g = fire.getContext("2d");
+  const paint = (x, y, w, h, col) => {
+    g.fillStyle = col;
+    g.fillRect(x, y, w, h);
+  };
+  paint(0, 0, 1536, 512, "#afa79a");
+  for (let i = 0; i < 3; i++) {
+    const x = 25 + i * 506;
+    paint(x, 110, 473, 404, "#34383b");
+    paint(x + 8, 124, 456, 386, "#848e92");
+    for (let j = 0; j < 33; j++) paint(x + 8, 125 + j * 12, 456, 2, "#667075");
+    for (let k = 0; k < 6; k++) paint(x + 18 + k * 74, 261, 65, 47, "#27343e");
+    paint(x, 100, 473, 10, "#872921");
+    paint(x + 410, 69, 38, 21, "#ee3627");
+  }
+  g.fillStyle = "#252833";
+  g.textAlign = "center";
+  g.font = "bold 56px sans-serif";
+  g.fillText("大阪市消防局　都島消防署　東野田出張所", 768, 68);
+  const map = new T.CanvasTexture(fire);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 8;
+  const garage = new T.Mesh(
+    new T.PlaneGeometry(17.6, 5.4),
+    new T.MeshLambertMaterial({ map }),
+  );
+  garage.position.set(553.34, 2.7, -1000.10);
+  garage.rotation.y = Math.atan2(17.5, -3.6);
+  garage.receiveShadow = true;
+  group.add(garage);
   const cache = new Map(),
     empty = new T.MeshLambertMaterial(),
     geo = new T.PlaneGeometry(1, 1);

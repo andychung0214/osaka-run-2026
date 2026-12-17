@@ -1,10 +1,12 @@
+import { footShadows } from "./anatomy";
 import * as T from "three";
 import { spans } from "./crossings";
 export function spectators(city) {
+  const shade = footShadows(city);
   const batch = new T.InstancedMesh(
     new T.SphereGeometry(1, 8, 6),
     new T.MeshLambertMaterial(),
-    5200,
+    7400,
   );
   batch.frustumCulled = false;
   batch.castShadow = true;
@@ -49,6 +51,7 @@ export function spectators(city) {
   const rand = (i) => Math.abs(Math.sin(i * 47.27) * 27361) % 1;
   return (m, t, local, end) => {
     batch.count = 0;
+    shade.reset();
     let count = 0;
     for (let i = Math.floor(m) - 9; i < m + 95; i++) {
       if (i < 0 || i > end || spans.some(([a, b]) => i > a - 4 && i < b + 4))
@@ -92,12 +95,49 @@ export function spectators(city) {
         const style = Math.floor(rand(seed + 13) * 5);
         const clap = style === 1 || style === 4;
         const relaxed = style === 3;
+        shade.add(x, -z, 0.8, 0.61, a);
         const near = Math.abs(i - m) < 32;
         oval(point(0, 1.12), 0.2 + rand(seed) * 0.04, 0.404, 0.161, coat);
         oval(point(0, 1.61), 0.119, 0.146, 0.113, skin);
         oval(point(0, 1.69, -0.02), 0.128, 0.106, 0.125, hair);
         oval(point(0, 1.48), 0.083, 0.087, 0.078, skin);
         if (near) {
+          oval(point(0, 1.31), 0.258, 0.17, 0.149, coat);
+          oval(point(0, 0.9), 0.205, 0.167, 0.148, coat);
+          for (const side of [-1, 1]) {
+            limb(
+              point(0.065 * side, 1.64, 0.099),
+              point(0.026 * side, 1.646, 0.109),
+              0.006,
+              hair,
+            );
+            limb(
+              point(0.11 * side, 1.38, 0.115),
+              point(0.039 * side, 1.29, 0.157),
+              0.015,
+              0xe9dbbd,
+            );
+            if (style === 3) {
+              oval(
+                point(0.049 * side, 1.62, 0.11),
+                0.043,
+                0.033,
+                0.012,
+                0x302f34,
+              );
+            }
+          }
+          if (style === 3)
+            limb(
+              point(-0.035, 1.62, 0.11),
+              point(0.035, 1.62, 0.11),
+              0.006,
+              0x302f34,
+            );
+          if (style === 0)
+            for (let k = 0; k < 4; k++)
+              oval(point(0, 0.95 + 0.087 * k), 0.214, 0.078, 0.164, coat);
+
           for (const j of [-1, 1]) {
             oval(point(j * 0.045, 1.626, 0.103), 0.012, 0.009, 0.009, 0x2d201b);
             oval(point(j * 0.116, 1.6, 0.007), 0.019, 0.033, 0.024, skin);
@@ -151,6 +191,7 @@ export function spectators(city) {
       }
     }
     for (; count < signs.length; count++) signs[count].visible = false;
+    shade.finish();
     batch.instanceMatrix.needsUpdate = true;
     if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
   };

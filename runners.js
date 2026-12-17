@@ -1,9 +1,12 @@
+import { apparel, footShadows } from "./anatomy";
 import * as T from "three";
 export function runners(city) {
+  const kit = apparel(city),
+    shade = footShadows(city);
   const batch = new T.InstancedMesh(
     new T.SphereGeometry(1, 10, 7),
     new T.MeshStandardMaterial({ roughness: 0.84 }),
-    5200,
+    7400,
   );
   batch.castShadow = true;
   batch.receiveShadow = true;
@@ -36,7 +39,11 @@ export function runners(city) {
     g.fillText("OSAKA 2026", 128, 34);
     g.fillStyle = "#112438";
     g.font = "bold 70px Arial";
-    g.fillText(String.fromCharCode(65 + (i % 8)) + (3104 + i * 113), 128, 116);
+    g.fillText(
+      i === 46 ? "PACE" : String.fromCharCode(65 + (i % 8)) + (3104 + i * 113),
+      128,
+      116,
+    );
     g.fillRect(12, 133, 232, 7);
     const map = new T.CanvasTexture(canvas);
     map.colorSpace = T.SRGBColorSpace;
@@ -70,22 +77,25 @@ export function runners(city) {
     new T.MeshBasicMaterial({ map: tex }),
   );
   city.add(pace);
-  return function draw(m, t, local, end) {
+  return function draw(m, t, local, end, stride) {
+    kit.reset();
+    shade.reset();
     batch.count = 0;
     pace.visible = false;
     for (let j = 0; j < 88; j++) {
-      if (j >= 46 && m > 100) {
+      if (j >= 46 && m > 150) {
         bibs[j].visible = false;
         continue;
       }
       const offset =
         j === 46
-          ? 5.55 + t * 0.32
+          ? 5.55 + t * 0.32 + Math.max(0, m - 60) * 0.8
           : j >= 47
             ? 3.3 +
               Math.floor((j - 47) / 5) * 2.72 +
               rand(j) * 1.96 +
-              t * (0.12 + rand(j) * 0.15)
+              t * (0.12 + rand(j) * 0.15) +
+              Math.max(0, m - 60) * 0.8
             : 5 + ((j * 13.7 + t * (rand(j + 9) - 0.48) + 10000) % 78);
       bibs[j].visible = m + offset <= end && offset < 32;
       if (m + offset > end || offset > 84) continue;
@@ -102,7 +112,7 @@ export function runners(city) {
         c = Math.cos(angle),
         s = Math.sin(angle);
       const size = 0.9 + rand(j + 6) * 0.16,
-        phase = t * (8.3 + rand(j) * 1.2) + j;
+        phase = stride * (0.95 + rand(j) * 0.1) + j;
       function pt(u, h, v) {
         return new T.Vector3(
           x + size * (u * c - v * s),
@@ -132,17 +142,52 @@ export function runners(city) {
         skin = [0xd6926d, 0xc28262, 0x935638, 0xe8ae89][j % 4],
         shorts = [0x182033, 0x20242c, 0x103a4a, 0x3d243e][j % 4],
         shoe = j % 2 ? 0xff622d : 0xf9f9f5;
-      const hip = 0.913 - 0.037 * Math.cos(phase * 2),
+      const hip = 0.925 + 0.034 * Math.cos(phase * 2),
         twist = Math.sin(phase) * 0.06;
       oval(0, hip, 0, 0.19, 0.144, 0.135, shorts);
-      oval(0, hip + 0.29, 0.047, 0.206, 0.348, 0.147, shirt, -0.15);
-      oval(0, hip + 0.452, 0.072, 0.245, 0.145, 0.14, shirt);
+      kit.torso(
+        pt(0, hip, 0),
+        angle + twist * 2,
+        size,
+        shirt,
+        0.91 + 0.16 * rand(j + 17),
+      );
+      shade.add(x, -z, 0.71, 1.1, angle);
+      if (offset < 25) {
+        for (const k of [-1, 1]) {
+          limb(
+            pt(k * 0.151, hip + 0.1, 0),
+            pt(k * 0.192, hip + 0.405, 0.05),
+            0.016,
+            j % 2 ? 0xeff9fa : shorts,
+          );
+          limb(
+            pt(k * 0.094, hip + 0.476, -0.025),
+            pt(k * 0.19, hip + 0.47, -0.013),
+            0.013,
+            0xf3f5f3,
+          );
+        }
+        oval(0, hip + 0.51, 0.085, 0.105, 0.044, 0.11, shorts);
+      }
       oval(0, hip + 0.586, 0.088, 0.071, 0.105, 0.071, skin);
       oval(0, hip + 0.744, 0.114, 0.104, 0.139, 0.111, skin);
       oval(0, hip + 0.79, 0.081, 0.114, 0.108, 0.116, 0x2a2022);
       if (j % 3 === 0) oval(0, hip + 0.84, 0.157, 0.123, 0.055, 0.178, shirt);
+      if (j === 46 || j % 4 === 2) {
+        oval(
+          0,
+          hip + 0.846,
+          0.094,
+          0.123,
+          0.061,
+          0.139,
+          j === 46 ? 0x102d3a : 0xf1efe4,
+        );
+        oval(0, hip + 0.838, 0.212, 0.121, 0.014, 0.103, shorts);
+      }
       const bib = bibs[j];
-      bib.position.copy(pt(0, hip + 0.29, -0.106));
+      bib.position.copy(pt(0, hip + 0.3, -0.114));
       bib.scale.setScalar(size);
       bib.rotation.set(
         -0.14,
@@ -198,15 +243,36 @@ export function runners(city) {
         );
         const pelvis = pt(u, hip, 0),
           foot = pt(u, ankle, front);
-        limb(pelvis, knee, 0.087, skin);
-        limb(pelvis, pelvis.clone().lerp(knee, 0.62), 0.106, shorts);
-        limb(knee, foot, 0.051, j % 6 === 0 ? shorts : skin);
-        limb(
-          knee.clone().lerp(foot, 0.09),
-          knee.clone().lerp(foot, 0.59),
-          0.071,
+        kit.limb(1, pelvis, knee, 0.088 * size, j % 6 === 0 ? shorts : skin);
+        const hem = pelvis.clone().lerp(knee, j % 3 === 1 ? 0.59 : 0.42);
+        kit.limb(1, pelvis, hem, 0.105 * size, shorts);
+        kit.limb(2, knee, foot, 0.06 * size, j % 6 === 0 ? shorts : skin);
+        oval(
+          u,
+          (hip + ankle) / 2 + (front * bend) / l,
+          front / 2 + (dy * bend) / l,
+          0.062,
+          0.064,
+          0.062,
           j % 6 === 0 ? shorts : skin,
         );
+        if (offset < 23) {
+          const cuff = foot.clone().lerp(knee, 0.245);
+          kit.limb(2, cuff, foot, 0.058 * size, j % 4 ? 0xe8f4f3 : shorts);
+          limb(cuff, cuff.clone().lerp(knee, 0.047), 0.058, shirt);
+          oval(
+            u,
+            ankle - 0.077,
+            front + 0.04,
+            0.069,
+            0.017,
+            0.147,
+            0x242c36,
+            -lift,
+          );
+          oval(u, ankle - 0.016, front - 0.085, 0.06, 0.049, 0.018, shirt);
+          if (lift < 0.12) shade.add(foot.x, foot.z, 0.31, 0.57, angle);
+        }
         oval(
           u,
           ankle - 0.058,
@@ -231,7 +297,8 @@ export function runners(city) {
           0.21 - front * 0.34,
         );
         limb(shoulder, elbow, 0.056, skin);
-        limb(shoulder, shoulder.clone().lerp(elbow, 0.54), 0.077, shirt);
+        if (j % 3 !== 1)
+          limb(shoulder, shoulder.clone().lerp(elbow, 0.54), 0.073, shirt);
         limb(elbow, hand, 0.046, skin);
         if (side < 0)
           limb(
@@ -251,6 +318,8 @@ export function runners(city) {
         );
       }
     }
+    kit.finish();
+    shade.finish();
     batch.instanceMatrix.needsUpdate = true;
     if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
   };

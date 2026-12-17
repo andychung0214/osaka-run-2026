@@ -1,3 +1,7 @@
+# V11
+
+tenmabashi.jpg 採用 DVMG 的 [Tenmabashi - panoramio](https://commons.wikimedia.org/wiki/File:Tenmabashi_-_panoramio.jpg)，依 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 取樣、調亮與透視投影。2010 年上傳，僅供歷史立面及寝屋川橋路燈、欄杆參考。東野田出張所名稱參照[大阪市消防局](https://www.city.osaka.lg.jp/shobo/page/0000018935.html)，門面為示意。
+
 # V9
 
 大阪府廳東側立面使用 KishujiRapid 的 [Osaka Prefectural Government Main Building view from Osaka Castle](https://commons.wikimedia.org/wiki/File:Osaka_Prefectural_Government_Main_Building_view_from_Osaka_Castle.jpg) 原圖，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 分區取樣投影。沿用 V6 PLATEAU 與 V7 日本國土地理院影像來源。路口取樣圖磚為 229754/104112、229754/104111、229754/104109、229751/104092，橋面參考 229756–229757/104102–104103。招牌文字另參考[大阪市資料](https://www.city.osaka.lg.jp/keizaisenryaku/cmsfiles/contents/0000529/529380/kohyo_12_kyoryokukin_210831-3.pdf#page=99)，無法證實比賽當日外觀。

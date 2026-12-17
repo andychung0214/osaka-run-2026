@@ -89,6 +89,10 @@ const { chromium } = require("playwright"),
     await page.screenshot({ path: "work/bridge.png" });
     await page.selectOption("#landmark", "1164");
     await page.screenshot({ path: "work/sign7.png" });
+    await page.selectOption("#landmark", "1381");
+    await page.screenshot({ path: "work/fire11.png" });
+    await page.selectOption("#landmark", "612");
+    await page.screenshot({ path: "work/nikkei11.png" });
     await page.selectOption("#landmark", "716");
     await page.screenshot({ path: "work/photo8.png" });
     await page.selectOption("#landmark", "792");

@@ -50,13 +50,19 @@ function start() {
         Math.max(0, a - 22),
       ),
     );
-  const directions = new Map([[642, 0]]);
+  const directions = new Map([
+    [642, 0],
+    [612, -1.74],
+    [1381, 0.866],
+  ]);
   landmark.add(new Option("寝屋川橋東詰 · 天橋", 642));
   for (const [at, name, angle] of streetData[1]) {
     if (directions.has(at)) continue;
     directions.set(at, angle);
     landmark.add(new Option((at / 1000).toFixed(2) + " · " + name, at));
   }
+  landmark.add(new Option("都島消防署東野田出張所", 1381));
+  landmark.add(new Option("日本経済新聞社 · 河岸", 612));
   landmark.add(new Option("片町 · 實景外牆", 716));
   landmark.add(new Option("銀橋 · 鋼拱近景", 1860));
   const shopViews = new Map([

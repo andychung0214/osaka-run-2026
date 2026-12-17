@@ -116,7 +116,7 @@ export function buildCity(city, route, value, refresh) {
           ];
         }
         for (let l = 0; l < count; l++) {
-          const low = (l + 0.27) * floor,
+          const low = (l + (l === 0 ? 0.085 : 0.27)) * floor,
             top = (l + 0.81) * floor;
           quad(
             at(0.06, low),
@@ -125,6 +125,32 @@ export function buildCity(city, route, value, refresh) {
             at(0.06, top),
             gov ? 0x35495d : 0x415e74,
           );
+        }
+        if (len > 5 && Math.abs(x) < 1400 && Math.abs(y) < 3000) {
+          function ledge(f, z, d) {
+            const p = at(f, z);
+            p[0] -= ((Y - y) * d) / len;
+            p[2] += ((X - x) * d) / len;
+            return p;
+          }
+          const lip = height % 3 === 0 ? 0.38 : 0.145;
+          for (let l = 1; l < count; l++) {
+            const z = (l + 0.27) * floor;
+            quad(
+              ledge(0.04, z, 0),
+              ledge(0.96, z, 0),
+              ledge(0.96, z, lip),
+              ledge(0.04, z, lip),
+              0xc6c8c7,
+            );
+            quad(
+              ledge(0.04, z - 0.105, lip),
+              ledge(0.96, z - 0.105, lip),
+              ledge(0.96, z, lip),
+              ledge(0.04, z, lip),
+              0x888b8a,
+            );
+          }
         }
         if (len > 5) {
           const n = Math.ceil(len / (gov ? 2.8 : 4));

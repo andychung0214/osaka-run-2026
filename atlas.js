@@ -1,3 +1,4 @@
+import { nikkei } from "./nikkei";
 import { streetWall } from "./katamachi";
 import { roofLayer } from "./roofs";
 import * as T from "three";
@@ -76,6 +77,7 @@ export function atlas(group, refresh) {
  #endif`,
       );
     };
+    if (b.uid.startsWith("bldg_7d04391d")) nikkei(mesh, refresh);
     if (b.uid.startsWith("bldg_cbd471b1")) streetWall(mesh, refresh);
     mesh.castShadow = true;
     group.add(mesh);
