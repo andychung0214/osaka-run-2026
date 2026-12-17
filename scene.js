@@ -92,6 +92,15 @@ export function scene(el, route, value, refresh) {
     shopView,
     inspected,
   ) => {
+    // Supersample isolated buildings, keeping a four-megapixel budget.
+    const scale =
+      inspected != null
+        ? Math.min(
+            2,
+            Math.sqrt(4000000 / Math.max(1, el.clientWidth * el.clientHeight)),
+          )
+        : Math.min(devicePixelRatio, 1.5);
+    if (renderer.getPixelRatio() !== scale) renderer.setPixelRatio(scale);
     if (width !== el.clientWidth || height !== el.clientHeight) {
       width = el.clientWidth;
       height = el.clientHeight;
@@ -200,8 +209,16 @@ export function scene(el, route, value, refresh) {
           leaf,
         );
     }
-    // Stripe endpoints in GSI seamlessphoto tiles 229759/104106 and 229759/104103.
-    for (const [station, tileY, u, v, U, V] of [
+    // GSI seamlessphoto Z18. Each pair marks the first and last stripe centre.
+    for (const [station, tileY, u, v, U, V, tileX = 229759] of [
+      [52, 104112, 239, 154, 261, 147, 229754],
+      [230, 104111, 175, 96, 204, 103, 229754],
+      [230, 104111, 169, 41, 168, 60, 229754],
+      [495, 104109, 222, 79, 255, 65, 229754],
+      [3800, 104092, 96, 90, 155, 112, 229751],
+      [3800, 104092, 101, 154, 159, 175, 229751],
+      [3800, 104092, 79, 94, 76, 136, 229751],
+      [3800, 104092, 165, 132, 169, 171, 229751],
       [1200, 104106, 183, 139, 193, 161],
       [1200, 104106, 202, 116, 239, 103],
       [1607, 104103, 49, 94, 84, 88],
@@ -213,7 +230,7 @@ export function scene(el, route, value, refresh) {
       obj.rotation.y = bearing + Math.atan2(v - V, U - u);
       for (let j = 0; j < count; j++) {
         const t = (j + 0.5) / count;
-        const lon = ((229759 + (u + (U - u) * t) / 256) * 360) / 262144 - 180;
+        const lon = ((tileX + (u + (U - u) * t) / 256) * 360) / 262144 - 180;
         const lat =
           (Math.atan(
             Math.sinh(
@@ -240,7 +257,7 @@ export function scene(el, route, value, refresh) {
       if (Math.abs(at - m) < 135)
         for (let stop of at === 692 ? [672, 710] : [at - 10])
           if (Math.abs(stop - m) < 125) {
-            if (at !== 1200 && at !== 1607)
+            if (![52, 230, 495, 1200, 1607, 3800].includes(at))
               for (let j = -6; j <= 6; j++)
                 placed(stop - m, j * 0.85, 0.031, 0.48, 0.025, 3.8, 0xfff9e4);
             if (stop === 710) continue;

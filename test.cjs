@@ -36,8 +36,8 @@ const { chromium } = require("playwright"),
     assert(await page.locator("canvas").count());
     assert.equal(await page.locator("#world #map").count(), 0);
     await page.click("#photos");
-    assert.equal(await page.locator("#building option").count(), 92);
-    assert.equal(await page.locator("#roofList option").count(), 214);
+    assert.equal(await page.locator("#building option").count(), 98);
+    assert.equal(await page.locator("#roofList option").count(), 708);
     await page.click("#roofView");
     await page.waitForTimeout(450);
     await page.screenshot({ path: "work/top7.png" });
@@ -50,6 +50,15 @@ const { chromium } = require("playwright"),
     await page.click("#isolate");
     await page.waitForTimeout(500);
     await page.screenshot({ path: "work/single.png" });
+    const canvas = page.locator("#world canvas").first();
+    const beforeSpin = await canvas.screenshot();
+    assert.ok(await canvas.evaluate((el) => el.width >= el.clientWidth * 1.9));
+    await page.mouse.move(430, 300);
+    await page.mouse.down();
+    await page.mouse.move(690, 300, { steps: 4 });
+    await page.mouse.up();
+    assert.ok(!beforeSpin.equals(await canvas.screenshot()));
+    assert.ok(await canvas.evaluate((el) => el.width >= el.clientWidth * 1.9));
     await page.click("#photos");
     await page.click("#inspect");
     await page.waitForTimeout(500);

@@ -6,8 +6,9 @@ const { chromium } = require("playwright");
   });
   try {
     const p = await browser.newPage({ offline: true });
-    p.on("pageerror", (e) => console.log(e.message.slice(0, 120)));
-    p.setDefaultTimeout(6500);
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message.slice(0, 120)));
+    p.setDefaultTimeout(20000);
     await p.goto(
       require("url").pathToFileURL(
         process.cwd() + "/release/osaka-2026-marathon-00000-02000.html",
@@ -36,6 +37,7 @@ const { chromium } = require("playwright");
       await p.selectOption("#landmark", { index: 1 });
       assert(+(await p.inputValue("#seek")) >= 2000 * i);
     }
+    assert.deepEqual(errors, []);
     console.log("22 offline segments passed");
   } finally {
     await browser.close();

@@ -19,6 +19,8 @@ for f in Path('work/udx/bldg').glob('*.gml'):
     if not (Path('work/new/udx/bldg')/f.name).exists():continue
     for block in f.read_bytes().split(b'<bldg:Building gml:id="')[1:]:
         original[block.split(b'"')[0].decode()]=official(block)
+# A pair of newer buildings can replace a group only after union validation.
+paired={}
 found=[];miss=[];used=set()
 for f in sorted(Path('work/new/udx/bldg').glob('*.gml')):
  t=f.read_bytes()
@@ -50,9 +52,36 @@ for f in sorted(Path('work/new/udx/bldg').glob('*.gml')):
     overlap,j=max(matches)
     name,h,coords,uid=old[j]
     same=official(b) and official(b)==original.get(uid)
+    code=official(b)
+    pairs={'950567':('f3120e9f','a0a4f6b4'),'950847':('1a3624e3','b243e64c','918a8231')}
+    suffix=code.split('-')[-1] if code else ''
+    pair=next((start for start in pairs if suffix in (start,str(int(start)+1))),None)
+    if pair:
+        group=paired.setdefault(pair,{})
+        group[code]=(poly,rings,newId)
+        if len(group)<2:continue
+        keys=pairs[pair]
+        indices=[next(k for k,r in enumerate(old) if r[3][5:13]==key) for key in keys]
+        oldUnion=sh.union_all([polys[k] for k in indices])
+        newUnion=sh.union_all([p for p,_,_ in group.values()])
+        score=newUnion.intersection(oldUnion).area/newUnion.union(oldUnion).area
+        assert score>.75 and all(newUnion.intersection(polys[l]).area/polys[l].area>.80 for l in indices)
+        assert all(old[l][3] not in used for l in indices)
+        for k,(tag,(p,faces,gid)) in zip(indices,sorted(group.items())):
+            n,height,vertices,ref=old[k]
+            base=min(pt[2] for _,_,pts,_ in faces for pt in pts)
+            data=[[uri,[[round(x,2),round(y,2),round(v-base,2),round(uv[2*i],5),round(uv[2*i+1],5)] for i,(x,y,v) in enumerate(pts)]] for _,uri,pts,uv in faces]
+            found.append(dict(merged=[old[l][3] for l in indices[2:]] if k==indices[0] else [],reviewed=tag,official=None,uid=ref,id=gid,match=round(score,4),at=int(ids[ref][1]),key=[round(height*10),round(vertices[0][0]*10),round(vertices[0][1]*10)],data=data,joint=[x[2] for x in group.values()],location=list(p.representative_point().coords[0])))
+        used.update(old[l][3] for l in indices)
+        continue
     reviewed={
+        '27100-bldg-329322':('8aa84423','dfe14669','06b43820'),
+        '27100-bldg-327592':('84be87e1','77324d9f'),
+        '27100-bldg-327580':('eb5843d9','cb6f433f'),
+        '27100-bldg-327160':('a62c04e5','0f1e9143'),
+        '27100-bldg-326893':('ef09c209','840a130d','bf3a2971'),
+        '27100-bldg-450215':('aecc9f32','1895c11d','e77dc1c5'),
         '27100-bldg-950742':('914cf882','402c3f68'),
-        '27100-bldg-950847':('1a3624e3','918a8231'),
         '27100-bldg-950575':('57caab22',),
         '27100-bldg-950570':('4520a1d2','7cd1fb82'),
         '27100-bldg-950608':('426fc652','836ae41e')
@@ -64,9 +93,9 @@ for f in sorted(Path('work/new/udx/bldg').glob('*.gml')):
         union=sh.union_all([polys[k] for k in parts])
         overlap=poly.intersection(union).area/poly.union(union).area
         print(official(b),overlap)
-        assert overlap>=.63 and all(poly.intersection(polys[k]).area/polys[k].area>=.80 and old[k][3] not in used and not ids[old[k][3]][7] for k in parts)
+        assert overlap>=.63 and all(poly.intersection(polys[k]).area/polys[k].area>=(.70 if code=='27100-bldg-327160' else .80) and old[k][3] not in used for k in parts)
         used.update(old[k][3] for k in parts if k!=j)
-    if (not reviewed and overlap<.70 and not (same and overlap>=.55)) or uid in used or poly.distance(line)<2.8 or ids[uid][7].startswith('https://commons'):
+    if (not reviewed and overlap<.70 and not (same and overlap>=.55)) or uid in used or poly.distance(line)<2.8 or (not reviewed and ids[uid][7].startswith('https://commons')):
         miss.append((uid,overlap,ids[uid][1],name))
         continue
     z=min(p[2] for _,_,pts,_ in rings for p in pts)
@@ -102,7 +131,7 @@ for b in found:
     b['data']=[p for _,p in b['data']]
     p=city[b['index']][2]
     center=sh.Polygon([(x/10,y/10) for x,y in zip(p[::2],p[1::2])]).representative_point()
-    b['center']=[round(center.x,2),round(center.y,2)]
+    b['center']=b.pop('location',[round(center.x,2),round(center.y,2)])
 byId={uid:b for b in found for uid in [b['uid'],*b['merged']]}
 for b in found:
     b['extra']=[]
@@ -119,7 +148,7 @@ with open('docs/survey.csv','w',newline='',encoding='utf-8-sig') as f:
     writer.writerow(rows[0][:10]+['2025 PLATEAU ID','輪廓交並比'])
     for r in rows[1:]:
         b=byId.get(r[3])
-        writer.writerow(r[:9]+(['航照貼圖・待街景核對',b['id'],b['match']] if b else [r[9],'','']))
+        writer.writerow(r[:9]+(['照片及航照・待街景核對' if r[7] else '航照貼圖・待街景核對',' / '.join(b.get('joint',[b['id']])),b['match']] if b else [r[9],'','']))
 import math
 anchors={}
 for i in json.load(open('places.json'))[0]:

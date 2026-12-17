@@ -203,7 +203,7 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
     }
   }
   // Parallel eastbound span, independent of the westbound replay line.
-  const parallel = (i, s, h) => pos(1858 + i, 23 + s, h);
+  const parallel = (i, s, h) => pos(1836 + i, 24 + s, h);
   for (let i = 0; i < 150; i += 3) {
     const [a, b, c, d] = [
       parallel(i, -10.5, 0),
@@ -216,6 +216,10 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
       const top = (k) =>
         parallel(k, side, 1.2 + 15.1 * (1 - ((k - 75) / 75) ** 2));
       beam(top(i), top(i + 3), 1.2, 0.9, 0xd6dfe3);
+      if (i % 15 === 0 && i >= 30 && i <= 120 && side > 0) {
+        const other = parallel(i, -side, top(i).y);
+        beam(top(i), other, 0.32, 0.32, 0xe3e8eb);
+      }
       if (i % 6 === 0)
         beam(parallel(i, side, 0), top(i), 0.075, 0.075, 0x738698);
       beam(

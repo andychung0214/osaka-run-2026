@@ -113,11 +113,43 @@ const assert = require("node:assert/strict"),
       ["roofList", "roofRoad", "roofs"],
     ]) {
       await page.click("#photos");
+      const records = require("./" + data + ".json");
+      const verified = await page.evaluate(
+        ({ list, links }) => {
+          const el = document.getElementById(list);
+          const anchor = document.getElementById(
+            list === "building" ? "streetLink" : "roofLink",
+          );
+          return [...el.options].every((o, i) => {
+            el.selectedIndex = i;
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+            return (
+              o.selected &&
+              o.value === String(i) &&
+              anchor.getAttribute("href") === links[i]
+            );
+          });
+        },
+        { list, links: records.map((b) => b.street) },
+      );
+      assert.ok(verified);
+      console.log(records.length, list, "links passed");
       const id = (await values(list)).at(-1);
       await page.selectOption("#" + list, id);
       await page.click("#" + btn);
       await check(require("./" + data + ".json")[id].at);
     }
+    for (const [i, at] of [
+      0,
+      ...require("./photos.json").map((r) => r.at),
+    ].entries()) {
+      await page.click("#photos");
+      await page.locator("#photoList button").nth(i).click();
+      await check(at);
+      await page.click("#hideRef");
+      assert.ok(await page.isHidden("#reference"));
+    }
+    console.log("photo buttons passed");
     await page.selectOption("#landmark", "716");
     await check(716);
     await page.selectOption("#landmark", "642");
@@ -141,4 +173,3 @@ const assert = require("node:assert/strict"),
     await browser.close();
   }
 })();
-

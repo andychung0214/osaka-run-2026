@@ -9,13 +9,14 @@ for row in json.load(open('work/playable.json')):
 indices={r[3]:i for i,r in enumerate(sum(list(groups.values()),[])) if r[1]}
 city=json.load(open('city.json'))
 rows=list(csv.reader(open('docs/survey.csv',encoding='utf-8-sig')))
-items=[];tiles=set()
+items=[];tiles=set();seen=set()
 def tile(x,y):
  lat=34.68629437+y/1112000
  lon=135.52055064+x/914000
  return ((lon+180)/360*2**18,(1-math.asinh(math.tan(math.radians(lat)))/math.pi)*2**17)
 for r in rows[1:]:
- if r[0]!='1' or r[9]!='待街景核對':continue
+ if r[0] not in ['1','2'] or r[9]!='待街景核對' or r[3] in seen:continue
+ seen.add(r[3])
  if r[3] not in indices:print('missing',r[1]);continue
  i=indices[r[3]]
  name,h,p,tri=city[i]

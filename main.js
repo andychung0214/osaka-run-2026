@@ -230,7 +230,7 @@ function start() {
       ])
       .join(" ") +
     ' 1000,40"/>';
-  let inspection;
+  let inspection, dragYaw;
   let stable = matchMedia("(prefers-reduced-motion: reduce)").matches,
     watch = false,
     lift = 0,
@@ -488,6 +488,7 @@ function start() {
   $("prev").onclick = () => navigate(m - 50);
   $("next").onclick = () => navigate(m + 50);
   $("eye").onclick = () => {
+    inspection = null;
     $("reference").hidden = true;
     resetWatch();
     yaw = 0;
@@ -520,18 +521,21 @@ function start() {
   world.onpointerdown = (e) => {
     $("reference").hidden = true;
     resetWatch();
+    dragYaw = yaw;
     drag = e.clientX;
     world.setPointerCapture(e.pointerId);
   };
   world.onpointermove = (e) => {
     if (drag != null) {
-      yaw = (drag - e.clientX) * 0.005;
+      if (inspection?.index < 0) return;
+      yaw = dragYaw + (drag - e.clientX) * 0.005;
+      if (inspection) inspection.yaw = yaw;
       render();
     }
   };
   world.onpointerup = world.onpointercancel = () => {
     drag = null;
-    yaw = 0;
+    if (!inspection) yaw = dragYaw;
     render();
   };
   document.onvisibilitychange = () => {
@@ -573,4 +577,3 @@ function start() {
   render();
   requestAnimationFrame(tick);
 }
-

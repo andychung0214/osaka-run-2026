@@ -10,7 +10,7 @@ export function facade(group, refresh) {
     requestAnimationFrame(refresh),
   );
   image.colorSpace = T.SRGBColorSpace;
-  image.anisotropy = 4;
+  image.anisotropy = 8;
   const material = new T.MeshLambertMaterial({
     map: image,
     side: T.DoubleSide,
@@ -28,10 +28,10 @@ export function facade(group, refresh) {
           0,
           -Y,
           X + 0.14,
-          40.7,
+          32.03,
           -Y,
           x + 0.14,
-          40.7,
+          32.03,
           -y,
         ],
         3,
@@ -50,11 +50,11 @@ export function facade(group, refresh) {
     front.receiveShadow = true;
     group.add(front);
   }
-  panel(-45, 57.2, -40.9, 21.9, 1106, 771);
-  panel(-39.2, 22.1, -38.7, 18, 771, 722);
-  panel(-36.7, -3, -36.1, -7.5, 521, 477);
-  panel(-34.9, 18.4, -32.2, -2.4, 722, 521);
-  panel(-37.7, -7.7, -33.6, -42.8, 477, 151);
+  panel(-44.67, 56.3, -40.68, 23.01, 1106, 771);
+  panel(-40.68, 23.01, -35.61, 23.62, 771, 722);
+  panel(-35.61, 23.62, -31.84, -7.02, 722, 477);
+  panel(-31.84, -7.02, -37.35, -7.68, 477, 456);
+  panel(-37.35, -7.68, -32.73, -41.78, 456, 151);
 }
 const menus = [
   ["珈琲 ひより", "#573826"],
@@ -91,7 +91,13 @@ function storefront([text, col], i) {
   ctx.fillStyle = "#fff8e6";
   ctx.font = "bold 84px serif";
   ctx.fillText(text, 384, 98, 707);
-  if (text !== "ローソン" && i % 2)
+  if (i === 28) {
+    rect(0, 0, 768, 138, "#173137");
+    ctx.fillStyle = "#f6ead6";
+    ctx.font = "italic 72px Georgia";
+    ctx.fillText("Dans Le Ciel", 384, 92);
+  }
+  if (text !== "ローソン" && i % 2 && i !== 37)
     for (let j = 0; j < 5; j++) rect(169 + j * 87, 147, 82, 94, col);
   if (text === "ローソン") {
     rect(0, 0, 768, 140, "#0074b2");

@@ -1,3 +1,7 @@
+# V9
+
+大阪府廳東側立面使用 KishujiRapid 的 [Osaka Prefectural Government Main Building view from Osaka Castle](https://commons.wikimedia.org/wiki/File:Osaka_Prefectural_Government_Main_Building_view_from_Osaka_Castle.jpg) 原圖，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 分區取樣投影。沿用 V6 PLATEAU 與 V7 日本國土地理院影像來源。路口取樣圖磚為 229754/104112、229754/104111、229754/104109、229751/104092，橋面參考 229756–229757/104102–104103。招牌文字另參考[大阪市資料](https://www.city.osaka.lg.jp/keizaisenryaku/cmsfiles/contents/0000529/529380/kohyo_12_kyoryokukin_210831-3.pdf#page=99)，無法證實比賽當日外觀。
+
 # V8
 
 katamachi.jpg 使用 DVMG 的 [Katamachi - panoramio (4)](https://commons.wikimedia.org/wiki/File:Katamachi_-_panoramio_(4).jpg)，採 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。原圖 2010 年上傳，取樣右側局部外牆並校正透視，保留路燈遮擋。天橋階梯沿 OpenStreetMap 道路 38138409 方向估算。店面參照 [食べログ](https://tabelog.com/osaka/A2701/A270107/27089375/) 及[店家徵才資料](https://en-gage.net/sobakou/)。其他航照與模型來源沿用 V6、V7。

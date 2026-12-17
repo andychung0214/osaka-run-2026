@@ -1,9 +1,49 @@
 import * as T from "three";
-import tiles from "./roof-assets";
-import roofs from "./roofs.json";
+import allTiles from "./roof-assets";
+import buildings from "./roofs.json";
 import city from "./city.json";
 
 export function roofLayer(group, refresh) {
+  const patches = new Map();
+  const targets = buildings.map((b) => {
+    const p = city[b.index][2];
+    const lat = ((34.68629437 + p[1] / 1112000) * Math.PI) / 180;
+    const row = Math.floor(
+      ((1 - Math.asinh(Math.tan(lat)) / Math.PI) * 131072) / 8,
+    );
+    if (!patches.has(row)) patches.set(row, []);
+    const patch = patches.get(row);
+    return [row, patch.push(b) - 1];
+  });
+  const renderers = new Map();
+  for (const [row, roofs] of patches) {
+    const coords = roofs.flatMap((b) => {
+      const p = city[b.index][2],
+        pts = [];
+      for (let i = 0; i < p.length; i += 2) {
+        const lat = ((34.68629437 + p[i + 1] / 1112000) * Math.PI) / 180;
+        pts.push([
+          Math.floor(((135.52055064 + p[i] / 914000 + 180) / 360) * 262144),
+          Math.floor((1 - Math.asinh(Math.tan(lat)) / Math.PI) * 131072),
+        ]);
+      }
+      return pts;
+    });
+    const bounds = [0, 1].map((k) => {
+      const a = coords.map((p) => p[k]);
+      return [Math.min(...a), Math.max(...a)];
+    });
+    const tiles = allTiles.filter((t) =>
+      bounds.every(([lo, hi], k) => t[k] >= lo && t[k] <= hi),
+    );
+    renderers.set(row, buildPatch(group, refresh, tiles, roofs));
+  }
+  return (i, renderer, aspect) => {
+    const [row, n] = targets[i];
+    renderers.get(row)(n, renderer, aspect);
+  };
+}
+function buildPatch(group, refresh, tiles, roofs) {
   const left = Math.min(...tiles.map((t) => t[0])),
     top = Math.min(...tiles.map((t) => t[1]));
   const width = Math.max(...tiles.map((t) => t[0])) - left + 1,

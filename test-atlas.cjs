@@ -4,8 +4,8 @@ const rows = require("./city.json");
 const assets = require("fs")
   .readFileSync("atlas-assets.js", "utf8")
   .match(/atlas\/[^"]+jpg/g);
-assert.equal(buildings.length, 92);
-assert.equal(buildings.filter((b) => b.at < 2000).length, 68);
+assert.equal(buildings.length, 98);
+assert.equal(buildings.filter((b) => b.at < 2000).length, 74);
 for (const key of ["id", "uid", "index"])
   assert.equal(new Set(buildings.map((b) => b[key])).size, buildings.length);
 assert.equal(assets.length, buildings.length);
@@ -29,11 +29,12 @@ for (const [i, b] of buildings.entries()) {
       );
   }
 }
-console.log("92 textured buildings validated");
+console.log("98 textured buildings validated");
 const ids = new Set(buildings.flatMap((b) => [b.index, ...b.extra]));
-assert.equal(ids.size, 96);
+assert.equal(ids.size, 111);
 const roofs = require("./roofs.json");
-assert.equal(new Set(roofs.map((b) => b.uid)).size, 214);
+assert.equal(new Set(roofs.map((b) => b.uid)).size, 708);
+assert.equal(roofs.filter((b) => b.at < 2000).length, 202);
 for (const b of roofs) {
   assert.ok(rows[b.index][3].length && !ids.has(b.index));
 }
