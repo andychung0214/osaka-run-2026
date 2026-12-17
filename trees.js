@@ -34,6 +34,7 @@ export function canopy() {
     }
   }
   const map = new T.CanvasTexture(c);
+  map.anisotropy = 4;
   map.colorSpace = T.SRGBColorSpace;
   const geometry = mergeGeometries(
     Array.from({ length: 6 }, (_, i) =>
@@ -47,7 +48,9 @@ export function canopy() {
         ),
     ),
   );
-  const material = new T.MeshLambertMaterial({
+  const material = new T.MeshStandardMaterial({
+    roughness: 0.9,
+    alphaToCoverage: true,
     map,
     alphaTest: 0.42,
     side: T.DoubleSide,

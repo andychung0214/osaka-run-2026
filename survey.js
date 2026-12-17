@@ -1,3 +1,6 @@
+import nearby from "./nearby.json";
+import railway from "./near0.jpg";
+import nakano from "./near1.jpg";
 import * as T from "three";
 import city from "./city.json";
 import records from "./photos.json";
@@ -21,7 +24,11 @@ const hall = {
   url: "https://commons.wikimedia.org/wiki/File:Osaka_Prefectural_Government_Main_Building_view_from_Osaka_Castle.jpg",
   license: "CC BY 4.0",
 };
-const entries = [hall, ...records];
+const entries = [
+  hall,
+  ...records,
+  ...nearby.map((r, i) => ({ ...r, photo: i ? nakano : railway })),
+];
 export function survey(group, refresh, point, bearing) {
   for (const r of records) {
     const [, height, p, tri] = city.find((row) => row[0] === r.name);
@@ -197,8 +204,11 @@ export function registerPhotos(select, lo, hi, show) {
   const dialog = document.getElementById("compare"),
     refs = document.getElementById("credits");
   for (const r of entries) {
-    const link =
-      r === hall ? "https://creativecommons.org/licenses/by/4.0/" : source(r);
+    const link = r.photo
+      ? "https://creativecommons.org/licenses/by/3.0/"
+      : r === hall
+        ? "https://creativecommons.org/licenses/by/4.0/"
+        : source(r);
     const credit =
       '<a href="' +
       r.url +
@@ -220,9 +230,14 @@ export function registerPhotos(select, lo, hi, show) {
       dialog.close();
       show(r.at);
       document.getElementById("original").src =
-        r === hall ? mainHall : images[r.id];
+        r.photo || (r === hall ? mainHall : images[r.id]);
       document.getElementById("caption").innerHTML =
-        credit + (r === hall ? "" : "<br>灰色區域為未貼圖立面");
+        credit +
+        (r.photo
+          ? "<br>拍攝點距賽道約 " + r.dist + " 公尺，僅供街區對照"
+          : r === hall
+            ? ""
+            : "<br>灰色區域為未貼圖立面");
       document.getElementById("reference").hidden = false;
     };
     document.getElementById("photoList").append(button);

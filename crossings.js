@@ -336,6 +336,15 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
         const other = arch(i).add(
           pos(1881 + i, -s, 0).sub(pos(1881 + i, s, 0)),
         );
+        for (const base of [arch(i), other]) {
+          beam(
+            base.clone().addScaledVector(axis, -0.53),
+            base.clone().addScaledVector(axis, 0.53),
+            1.53,
+            1.85,
+            0x899aa5,
+          );
+        }
         beam(arch(i), other, 0.46, 0.46, steel);
         if (i < 88) {
           const next = arch(i + 8).add(

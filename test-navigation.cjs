@@ -142,10 +142,14 @@ const assert = require("node:assert/strict"),
     for (const [i, at] of [
       0,
       ...require("./photos.json").map((r) => r.at),
+      ...require("./nearby.json").map((r) => r.at),
     ].entries()) {
       await page.click("#photos");
       await page.locator("#photoList button").nth(i).click();
       await check(at);
+      await page.waitForFunction(
+        () => document.querySelector("#original").naturalWidth > 0,
+      );
       await page.click("#hideRef");
       assert.ok(await page.isHidden("#reference"));
     }

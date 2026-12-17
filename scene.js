@@ -21,7 +21,7 @@ export function scene(el, route, value, refresh) {
   renderer.shadowMap.type = T.PCFShadowMap;
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 2;
+  sun.shadow.radius = 1.4;
   Object.assign(sun.shadow.camera, {
     left: -54,
     right: 54,
@@ -152,7 +152,7 @@ export function scene(el, route, value, refresh) {
     lastWeather = weather;
     city.fog = new T.Fog([0xfff5e6, 0xd3dbe4, 0xffb790][weather], 60, 285);
     sun.intensity = [2.35, 0.46, 1.64][weather];
-    hemi.intensity = [1.67, 1.8, 1.15][weather];
+    hemi.intensity = [1.49, 1.8, 1.15][weather];
     hemi.color.set([0xe1eeff, 0xddeaff, 0xffd9ce][weather]);
     sun.color.set([0xffefcf, 0xf8ffff, 0xffa368][weather]);
     const day = ((9.9 + t / 3600 - 12) * Math.PI) / 12;
@@ -250,16 +250,20 @@ export function scene(el, route, value, refresh) {
       const x = dx * cs - dy * sn,
         f = dx * sn + dy * cs;
       if (m < 58 && v < 52 && v > 0) continue;
-      box(x, 2, f, 0.24, 4, 0.24, 0x534237);
+      const trunk = 0.18 + 0.12 * rand(u);
+      box(x, 2, f, trunk, 4, trunk, 0x534237);
+      box(x, 0.28, f, trunk * 1.34, 0.56, trunk * 1.34, 0x43352b);
       for (const side of [-1, 1]) {
         obj.rotation.z = side * 0.56;
         box(x - side * 0.44, 3.28, f, 0.127, 1.95, 0.14, 0x54483d);
+        obj.rotation.z = side * 0.93;
+        box(x - side * 0.93, 4.08, f, 0.077, 1.37, 0.086, 0x473930);
         obj.rotation.z = 0;
       }
       for (let k = -1; k <= 1; k++)
         box(
           x + k,
-          4.5 + rand(u + k),
+          4.42 + 1.6 * rand(u + k),
           f + k * 0.8,
           1.62,
           2.1,
@@ -279,6 +283,14 @@ export function scene(el, route, value, refresh) {
       [3800, 104092, 101, 154, 159, 175, 229751],
       [3800, 104092, 79, 94, 76, 136, 229751],
       [3800, 104092, 165, 132, 169, 171, 229751],
+      [1359, 104105, 148, 81, 181, 76],
+      [1359, 104105, 170, 201, 203, 194],
+      [1359, 104105, 134, 47, 146, 75],
+      [1777, 104103, 201, 14, 198, 38, 229757],
+      [2360, 104103, 31, 69, 75, 74, 229753],
+      [2360, 104103, 24, 162, 78, 168, 229753],
+      [2650, 104101, 69, 44, 105, 46, 229753],
+      [2650, 104101, 67, 82, 92, 84, 229753],
       [1200, 104106, 183, 139, 193, 161],
       [1200, 104106, 202, 116, 239, 103],
       [1607, 104103, 49, 94, 84, 88],
@@ -317,7 +329,7 @@ export function scene(el, route, value, refresh) {
       if (Math.abs(at - m) < 135)
         for (let stop of at === 692 ? [672, 710] : [at - 10])
           if (Math.abs(stop - m) < 125) {
-            if (![52, 230, 495, 1200, 1607, 3800].includes(at))
+            if (![52, 230, 495, 1200, 1359, 1607, 1777, 3800].includes(at))
               for (let j = -6; j <= 6; j++)
                 placed(stop - m, j * 0.85, 0.031, 0.48, 0.025, 3.8, 0xfff9e4);
             if (stop === 710) continue;

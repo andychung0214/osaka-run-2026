@@ -1,3 +1,15 @@
+# V13
+
+The data used in this project was obtained from [mocap.cs.cmu.edu](https://mocap.cs.cmu.edu/). The database was created with funding from NSF EIA-0196217.
+
+採用 [09_01 跑步](https://mocap.cs.cmu.edu/search.php?subjectnumber=09) 和 [141_16 揮手](https://mocap.cs.cmu.edu/search.php?subjectnumber=141)，以正向運動學換算關節座標，移除前進位移，裁段、降採樣並調整速度。原始 ASF 與 AMC 位於網站 subjects/09/ 與 subjects/141/。
+
+[片町 · 鐵道旁街景](https://commons.wikimedia.org/wiki/File:Katamachi_-_panoramio_%287%29.jpg) · DVMG · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。照片原檔僅供對照。
+
+[中野町 · 歷史街景](https://commons.wikimedia.org/wiki/File:2_Chome_Nakanoch%C5%8D,_Miyakojima-ku,_%C5%8Csaka-shi,_%C5%8Csaka-fu_534-0027,_Japan_-_panoramio.jpg) · shikabane taro · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。照片原檔僅供對照。
+
+斑馬線另參考日本國土地理院 seamlessphoto 第 18 級圖磚 229759/104105、229757/104103、229753/104103、229753/104101。銀橋接合處為示意。
+
 # V12
 
 [WebXR Input Profiles generic-hand](https://github.com/immersive-web/webxr-input-profiles/tree/main/packages/assets) © 2019 Amazon，採 [MIT](LICENSE-webxr.txt)。將 [left.glb](https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/left.glb) 置於 work/，執行 node make-hand.cjs 可重新產生轉軸、縮放與彎指後的 hand.json。右手以鏡射呈現。

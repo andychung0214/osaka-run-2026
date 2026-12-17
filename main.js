@@ -68,6 +68,8 @@ function start() {
   landmark.add(new Option("片町 · 歷史招牌（約 775 m）", 729));
   const shopViews = new Map([
     [729, 0.54],
+    [1151, 1.47],
+    [1651, -1.43],
     [716, -1.45],
     [765, 1.35],
     [792, 1.47],

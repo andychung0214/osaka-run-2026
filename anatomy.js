@@ -1,3 +1,4 @@
+import { knit } from "./fabric";
 import * as T from "three";
 // Cross sections along the local Y axis, with independent width, depth and forward offset.
 export function loft(rows, n = 20) {
@@ -65,23 +66,28 @@ export function apparel(city) {
     12,
   );
   // Woven panels around each side, vertical creases along the hem.
-  const tone = [];
+  const tone = [],
+    p = shirt.attributes.position;
   for (let i = 0; i < shirt.attributes.uv.count; i++) {
     const u = shirt.attributes.uv.getX(i),
       v = shirt.attributes.uv.getY(i);
     const ridge = Math.sin(2 * Math.PI * (u * 7 + 0.12 * Math.sin(6 * v)));
+    p.setZ(i, p.getZ(i) + ridge * 0.007 * Math.sin(v * Math.PI));
     const panel = Math.abs(Math.cos(2 * Math.PI * u)) < 0.34;
     const tint =
       (panel ? 0.53 : 1) * (0.78 + 0.21 * v + 0.12 * ridge * (1 - v));
     tone.push(tint, tint, tint);
   }
+  shirt.computeVertexNormals();
   shirt.setAttribute("color", new T.Float32BufferAttribute(tone, 3));
-  const batches = [shirt, thigh, calf, thigh, calf].map((geo, i) => {
+  const cloth = knit();
+  const batches = [shirt, thigh, calf, thigh, calf, thigh].map((geo, i) => {
     const b = new T.InstancedMesh(
       geo,
       new T.MeshStandardMaterial({
         vertexColors: i === 0,
         roughness: 0.84,
+        ...(i === 0 || i === 5 ? cloth : {}),
         side: T.DoubleSide,
       }),
       i ? 380 : 90,
@@ -106,10 +112,10 @@ export function apparel(city) {
     reset() {
       for (const b of batches) b.count = 0;
     },
-    torso(p, angle, size, c, width) {
+    torso(p, angle, size, c, width, roll, lean) {
       obj.position.copy(p);
-      obj.rotation.set(0, angle, 0);
-      obj.scale.set(size * width, size, size);
+      obj.rotation.set(lean, angle, roll, "YXZ");
+      obj.scale.set(size * width, size * 1.043, size);
       send(0, c);
     },
     limb(i, top, base, w, c) {

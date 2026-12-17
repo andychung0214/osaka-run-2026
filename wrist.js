@@ -1,3 +1,5 @@
+import { knit } from "./fabric";
+import { runningPose } from "./motion";
 import grip from "./hand.json";
 import { loft } from "./anatomy";
 import * as T from "three";
@@ -51,7 +53,8 @@ export function wrist(renderer) {
       ],
       36,
     );
-    mesh(group, sleeve, 0x18293c, 0, 0, 0);
+    Object.assign(mesh(group, sleeve, 0x223449, 0, 0, 0).material, knit());
+    group.userData.hand = hand;
     for (const y of [-0.444, -0.466])
       mesh(
         group,
@@ -189,19 +192,25 @@ export function wrist(renderer) {
     camera.right = aspect;
     camera.updateProjectionMatrix();
     update(data);
+    const pose = runningPose(phase);
     arms.forEach((arm, i) => {
       const side = i ? 1 : -1,
         f = i ? 0 : lift,
-        wave = Math.sin(phase + Math.PI * i);
-      const x = side * (aspect * 0.52 - 0.075 * scale * wave);
+        prefix = i ? "r" : "l",
+        w = pose(prefix + "wrist"),
+        elbow = pose(prefix + "humerus"),
+        wave = T.MathUtils.clamp((w[2] - 0.21) * 6, -1, 1),
+        flex = w[1] - elbow[1];
+      arm.userData.hand.rotation.x = (flex - 0.09) * 0.46 * (1 - f);
+      const x = side * (aspect * 0.52 - scale * (0.17 - Math.abs(w[0])) * 1.4);
       arm.position.set(
         x * (1 - f) - 0.025 * f,
-        (-0.575 + 0.19 * wave) * (1 - f) + 0.08 * f,
+        (-0.6 + (w[1] - 1.12) * 1.46 + 0.055 * wave) * (1 - f) + 0.08 * f,
         0.04 * wave,
       );
       arm.rotation.set(
-        (-0.47 + 0.13 * Math.cos(phase + Math.PI * i)) * (1 - f),
-        side * (0.98 + 0.16 * wave) * (1 - f),
+        (-0.58 + 0.79 * flex) * (1 - f),
+        side * (0.84 + 0.18 * wave) * (1 - f),
         -side * (0.52 + wave * 0.16) * (1 - f) - 1.29 * f,
         "ZYX",
       );
