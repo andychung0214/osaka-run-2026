@@ -9,7 +9,8 @@ body {
     14px Arial,
     "Microsoft JhengHei",
     sans-serif;
-  --red: #ff543e;
+  --forest: #126341;
+  --fern: #50d49a;
 }
 header,
 nav,
@@ -30,13 +31,13 @@ strong {
 }
 i {
   display: inline-block;
-  background: var(--red);
+  background: var(--forest);
   border-radius: 50%;
   width: 18px;
   height: 18px;
 }
 em {
-  color: var(--red);
+  color: var(--forest);
 }
 small,
 b {
@@ -118,7 +119,7 @@ svg {
 label {
   font: bold 11px Arial;
   letter-spacing: 1px;
-  color: #ffaf94;
+  color: #99e9bd;
   display: block;
   margin-bottom: 8px;
 }
@@ -150,7 +151,7 @@ output span {
   font-size: 13px;
 }
 #km {
-  color: #ff654b;
+  color: var(--fern);
 }
 nav,
 .bar {
@@ -167,11 +168,11 @@ input {
   bottom: -9px;
   width: 100%;
   margin: 0;
-  accent-color: var(--red);
+  accent-color: var(--fern);
   cursor: pointer;
 }
 #play {
-  background: var(--red);
+  background: var(--forest);
   min-width: 134px;
 }
 #done {
@@ -191,7 +192,7 @@ dialog::backdrop {
   background: #0016;
 }
 a {
-  color: #ffad90;
+  color: #99e9bd;
 }
 dialog button {
   float: right;
@@ -316,7 +317,7 @@ dialog button {
   border-radius: 13px;
 }
 button[aria-pressed="true"] {
-  background: #af3c2b;
+  background: var(--forest);
 }
 @media (max-width: 900px) {
   .wrist-tools {
@@ -456,8 +457,8 @@ main.studying #reference img {
   position: absolute;
   inset: 0 auto 0 0;
   pointer-events: none;
-  border-right: 2px solid #ff6746;
-  background: linear-gradient(90deg, #ff624214, #ff624250);
+  border-right: 2px solid var(--fern);
+  background: linear-gradient(90deg, #32af7314, #32af7350);
 }
 #profile {
   pointer-events: none;
@@ -506,13 +507,14 @@ header em {
   color: white;
 }
 header i {
+  background:#16965c;
   border-radius: 0;
   transform: skew(-25deg);
   width: 5px;
   margin-right: 14px;
   box-shadow:
     7px 0 #fff,
-    14px 0 #ff5a30;
+    14px 0 var(--fern);
 }
 .top,
 aside {
@@ -569,7 +571,7 @@ article {
     border-radius: 10px;
   }
   header #info {
-    background: #ef562f;
+    background: var(--forest);
     color: white;
   }
   .wrist-tools {

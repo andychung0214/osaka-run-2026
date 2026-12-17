@@ -125,12 +125,12 @@ export function scene(el, route, value, refresh) {
     shopView,
     inspected,
   ) => {
-    // Supersample isolated buildings, keeping a four-megapixel budget.
+    // Supersample isolated buildings, keeping a six-megapixel budget.
     const scale =
       inspected != null
         ? Math.min(
-            2,
-            Math.sqrt(4000000 / Math.max(1, el.clientWidth * el.clientHeight)),
+            3,
+            Math.sqrt(6000000 / Math.max(1, el.clientWidth * el.clientHeight)),
           )
         : Math.min(devicePixelRatio, 1.5);
     if (renderer.getPixelRatio() !== scale) renderer.setPixelRatio(scale);
@@ -163,6 +163,7 @@ export function scene(el, route, value, refresh) {
       Math.cos(az) * 89,
     );
     leaf.userData.wind.value = phase / 9;
+    leaf.material.color.set([0xfff8da, 0xcde1d6, 0xffcf88][weather]);
     cube.count = leaf.count = 0;
 
     const end = route.at(-1)[0],
@@ -252,6 +253,19 @@ export function scene(el, route, value, refresh) {
       if (m < 58 && v < 52 && v > 0) continue;
       const trunk = 0.18 + 0.12 * rand(u);
       box(x, 2, f, trunk, 4, trunk, 0x534237);
+      for (const branch of [-1, 1]) {
+        obj.rotation.x = 0;
+        box(
+          x,
+          3.84,
+          f + branch * 0.55,
+          0.083,
+          2,
+          0.08,
+          0x514336,
+          branch * 0.61,
+        );
+      }
       box(x, 0.28, f, trunk * 1.34, 0.56, trunk * 1.34, 0x43352b);
       for (const side of [-1, 1]) {
         obj.rotation.z = side * 0.56;
@@ -423,6 +437,6 @@ export function scene(el, route, value, refresh) {
     }
     renderer.render(city, camera);
     if (pov && ((m > 2 && !stable) || lift > 0))
-      arms(camera.aspect, phase, lift, metrics);
+      arms(camera.aspect, phase, lift, metrics, sun);
   };
 }

@@ -247,6 +247,7 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
           beam(at(m, 0.06), at(m, 0.32), 0.29, 0.29, 0x545a61);
           beam(at(m, 0.93), at(m, 1.02), 0.19, 0.19, 0xefbd65);
         }
+        beam(at(m, 0.12), at(n, 0.12), 0.24, 0.24, 0x899092);
         beam(at(m, 0), at(m, 1.24), 0.16, 0.16, 0x586575);
         for (let y of [0.32, 0.66, 1.13])
           beam(at(m, y), at(n, y), 0.095, 0.095, 0xc8d2d4);
@@ -330,7 +331,13 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
     const arch = (i) =>
       pos(1881 + i, s, 1.2 + 15.1 * (1 - ((i - 52) / 52) ** 2));
     for (let i = 0; i <= 104; i += 4) {
-      if (i < 104) beam(arch(i), arch(i + 4), 1.32, 1.75, steel);
+      if (i < 104) {
+        beam(arch(i), arch(i + 4), 1.32, 1.75, steel);
+        for (const delta of [-0.68, 0.68]) {
+          const flange = (n) => arch(n).addScaledVector(axis, delta);
+          beam(flange(i), flange(i + 4), 1.54, 0.12, 0x9daebd);
+        }
+      }
       beam(pos(1881 + i, s, 0), arch(i), 0.18, 0.18, 0x98a9bb);
       if (i % 8 === 0 && i >= 16 && i <= 88 && s > 0) {
         const other = arch(i).add(

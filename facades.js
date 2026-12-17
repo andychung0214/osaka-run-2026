@@ -70,9 +70,10 @@ const menus = [
 ];
 function storefront([text, col], i) {
   const c = document.createElement("canvas");
-  c.width = 768;
-  c.height = 512;
+  c.width = 1536;
+  c.height = 1024;
   const ctx = c.getContext("2d");
+  ctx.scale(2, 2);
   function rect(x, y, w, h, color) {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
@@ -116,9 +117,22 @@ function storefront([text, col], i) {
     rect(392, 299, 5, 54, "#bfc8cd");
     for (let j = 0; j < 6; j++) rect(10 + j * 126, 368, 115, 12, "#008ac7");
   }
+  const glass = ctx.createLinearGradient(0, 165, 0, 475);
+  glass.addColorStop(0, "#d6edf044");
+  glass.addColorStop(0.43, "#cbd7cd14");
+  glass.addColorStop(1, "#10152177");
+  for (let k = 0; k < 6; k++) {
+    const x = 11 + k * 126;
+    rect(x, 242, 114, 228, glass);
+    rect(x, 244, 2, 223, "#d2e5ef80");
+    rect(x, 395, 114, 4, "#e4eeec50");
+  }
+  rect(0, 139, 768, 11, "#120d0a88");
+  rect(0, 480, 768, 7, "#aba698");
+  rect(0, 490, 768, 6, "#656360");
   const map = new T.CanvasTexture(c);
   map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 4;
+  map.anisotropy = 16;
   return new T.MeshLambertMaterial({ map });
 }
 export function storefronts(group) {
@@ -152,10 +166,25 @@ export function storefronts(group) {
     new T.PlaneGeometry(17.6, 5.4),
     new T.MeshLambertMaterial({ map }),
   );
-  garage.position.set(553.34, 2.7, -1000.10);
+  garage.position.set(553.34, 2.7, -1000.1);
   garage.rotation.y = Math.atan2(17.5, -3.6);
   garage.receiveShadow = true;
   group.add(garage);
+  const trim = new T.MeshStandardMaterial({
+    color: 0xa9a399,
+    metalness: 0.27,
+    roughness: 0.48,
+  });
+  for (const x of [-8.69, -2.9, 2.9, 8.69]) {
+    const jamb = new T.Mesh(new T.BoxGeometry(0.2, 4.35, 0.26), trim);
+    jamb.position.set(x, -0.51, 0.1);
+    jamb.castShadow = jamb.receiveShadow = true;
+    garage.add(jamb);
+  }
+  const canopy = new T.Mesh(new T.BoxGeometry(17.72, 0.12, 0.73), trim);
+  canopy.position.set(0, 1.66, 0.33);
+  canopy.castShadow = canopy.receiveShadow = true;
+  garage.add(canopy);
   const cache = new Map(),
     empty = new T.MeshLambertMaterial(),
     geo = new T.PlaneGeometry(1, 1);

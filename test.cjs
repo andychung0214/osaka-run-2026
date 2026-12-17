@@ -15,6 +15,13 @@ const { chromium } = require("playwright"),
         console.log(e.text().slice(0, 300));
     });
     const errors = [];
+    page.on("console", (e) => {
+      if (
+        e.type() === "error" &&
+        /GL_INVALID|Shader Error|WebGLProgram/.test(e.text())
+      )
+        errors.push(e.text().slice(0, 160));
+    });
     page.on("pageerror", (e) => errors.push(e.message));
     await page.addInitScript(() => {
       const Audio = window.AudioContext;
@@ -35,6 +42,15 @@ const { chromium } = require("playwright"),
     await page.waitForTimeout(650);
     await page.screenshot({ path: "check.png" });
     assert(await page.locator("canvas").count());
+    assert.deepEqual(
+      await page.evaluate(() => [
+        getComputedStyle(document.querySelector("#play")).backgroundColor,
+        getComputedStyle(document.querySelector("#km")).color,
+        getComputedStyle(document.querySelector("#progress")).borderRightColor,
+        document.querySelector("#dot").getAttribute("fill"),
+      ]),
+      ["rgb(18, 99, 65)", "rgb(80, 212, 154)", "rgb(80, 212, 154)", "#1d9962"],
+    );
     assert.equal(await page.locator("#world #map").count(), 0);
     await page.click("#photos");
     assert.equal(await page.locator("#building option").count(), 99);
@@ -118,13 +134,13 @@ const { chromium } = require("playwright"),
     await page.waitForFunction(
       () => +document.querySelector("#seek").value > 2,
     );
-    await page.screenshot({ path: "work/stride13.png" });
+    await page.screenshot({ path: "work/stride14.png" });
     const strideStart = +(await page.inputValue("#seek"));
     await page.waitForFunction(
       (m) => +document.querySelector("#seek").value > m + 2,
       strideStart,
     );
-    await page.screenshot({ path: "work/stride-late13.png" });
+    await page.screenshot({ path: "work/stride-late14.png" });
     await page.click("#watch");
     const before = +(await page.inputValue("#seek"));
     await page.waitForTimeout(900);

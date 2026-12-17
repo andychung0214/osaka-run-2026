@@ -186,7 +186,7 @@ function start() {
   $("map").innerHTML =
     '<polyline fill="none" stroke="#effaff" stroke-width="125" points="' +
     points.join(" ") +
-    '"/><polyline id="trail" fill="none" stroke="#ff6044" stroke-width="145"/><circle id="dot" r="260" fill="#ff543e" stroke="white" stroke-width="92"/>';
+    '"/><polyline id="trail" fill="none" stroke="#39bd81" stroke-width="145"/><circle id="dot" r="260" fill="#1d9962" stroke="white" stroke-width="92"/>';
   const map = $("map"),
     fullBox = map.getAttribute("viewBox");
   const pathFor = (ring) =>

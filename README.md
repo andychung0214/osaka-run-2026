@@ -1,6 +1,8 @@
-# Osaka Run 2026 · V13
+# Osaka Run 2026 · V14
 
 [開啟回放](https://andychung0214.github.io/osaka-run-2026/) · [下載沿線建物比對表](https://andychung0214.github.io/osaka-run-2026/survey.csv) · [素材、授權與作者](CREDITS.md)
+
+V14 近景跑者與觀眾採用 MakeHuman 蒙皮模型。運動上衣下襬以彈簧模擬，第一人稱手腕與前臂連動。介面改用森林綠。下載[前兩公里待補外牆比對表](https://andychung0214.github.io/osaka-run-2026/facades-0-2km.csv)。單檔約 52 MB。
 
 V13 採用 CMU 真人跑步及揮手動作。按「開始回放」觀看第一人稱擺臂，「看錶」可檢視針織袖口。按「對照」開啟片町與中野町兩張街區歷史照片。單檔約 51 MB。
 

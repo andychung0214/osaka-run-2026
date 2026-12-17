@@ -1,8 +1,10 @@
+import { athletes, cheeringBones } from "./athletes";
 import { wavingPose } from "./motion";
 import { footShadows } from "./anatomy";
 import * as T from "three";
 import { spans } from "./crossings";
 export function spectators(city) {
+  const nearby = athletes(city, 10);
   const shade = footShadows(city);
   const batch = new T.InstancedMesh(
     new T.SphereGeometry(1, 12, 9),
@@ -58,9 +60,11 @@ export function spectators(city) {
   });
   const rand = (i) => Math.abs(Math.sin(i * 47.27) * 27361) % 1;
   return (m, t, local, end) => {
+    nearby.reset();
     phones.count = batch.count = 0;
     shade.reset();
-    let count = 0;
+    let count = 0,
+      detailedCount = 0;
     for (let i = Math.floor(m) - 9; i < m + 95; i++) {
       if (i < 0 || i > end || spans.some(([a, b]) => i > a - 4 && i < b + 4))
         continue;
@@ -105,64 +109,74 @@ export function spectators(city) {
         const relaxed = style === 3;
         shade.add(x, -z, 0.8, 0.61, a);
         const near = Math.abs(i - m) < 32;
-        oval(point(0, 1.12), 0.2 + rand(seed) * 0.04, 0.404, 0.161, coat);
-        oval(point(0, 1.61), 0.111, 0.139, 0.109, skin);
-        oval(point(0, 1.56, 0.021), 0.088, 0.089, 0.091, skin);
-        oval(point(0, 1.69, -0.02), 0.128, 0.106, 0.125, hair);
-        oval(point(0, 1.48), 0.083, 0.087, 0.078, skin);
-        if (near) {
-          oval(point(0, 1.31), 0.258, 0.17, 0.149, coat);
-          oval(point(0, 0.9), 0.205, 0.167, 0.148, coat);
-          for (const side of [-1, 1]) {
-            limb(
-              point(0.065 * side, 1.64, 0.099),
-              point(0.026 * side, 1.646, 0.109),
-              0.006,
-              hair,
-            );
-            limb(
-              point(0.11 * side, 1.38, 0.115),
-              point(0.039 * side, 1.29, 0.157),
-              0.015,
-              0xe9dbbd,
-            );
-            if (style === 3) {
-              oval(
-                point(0.049 * side, 1.62, 0.11),
-                0.043,
-                0.033,
-                0.012,
+        const detailed = i - m >= 2 && i - m < 13 && detailedCount < 10,
+          arms = {};
+        if (!detailed) {
+          oval(point(0, 1.12), 0.2 + rand(seed) * 0.04, 0.404, 0.161, coat);
+          oval(point(0, 1.61), 0.111, 0.139, 0.109, skin);
+          oval(point(0, 1.56, 0.021), 0.088, 0.089, 0.091, skin);
+          oval(point(0, 1.69, -0.02), 0.128, 0.106, 0.125, hair);
+          oval(point(0, 1.48), 0.083, 0.087, 0.078, skin);
+          if (near) {
+            oval(point(0, 1.31), 0.258, 0.17, 0.149, coat);
+            oval(point(0, 0.9), 0.205, 0.167, 0.148, coat);
+            for (const side of [-1, 1]) {
+              limb(
+                point(0.065 * side, 1.64, 0.099),
+                point(0.026 * side, 1.646, 0.109),
+                0.006,
+                hair,
+              );
+              limb(
+                point(0.11 * side, 1.38, 0.115),
+                point(0.039 * side, 1.29, 0.157),
+                0.015,
+                0xe9dbbd,
+              );
+              if (style === 3) {
+                oval(
+                  point(0.049 * side, 1.62, 0.11),
+                  0.043,
+                  0.033,
+                  0.012,
+                  0x302f34,
+                );
+              }
+            }
+            if (style === 3)
+              limb(
+                point(-0.035, 1.62, 0.11),
+                point(0.035, 1.62, 0.11),
+                0.006,
                 0x302f34,
               );
-            }
-          }
-          if (style === 3)
-            limb(
-              point(-0.035, 1.62, 0.11),
-              point(0.035, 1.62, 0.11),
-              0.006,
-              0x302f34,
-            );
-          if (style === 0)
-            for (let k = 0; k < 4; k++)
-              oval(point(0, 0.95 + 0.087 * k), 0.214, 0.078, 0.164, coat);
+            if (style === 0)
+              for (let k = 0; k < 4; k++)
+                oval(point(0, 0.95 + 0.087 * k), 0.214, 0.078, 0.164, coat);
 
-          for (const j of [-1, 1]) {
-            oval(point(j * 0.045, 1.626, 0.103), 0.012, 0.009, 0.009, 0x2d201b);
-            oval(point(j * 0.116, 1.6, 0.007), 0.019, 0.033, 0.024, skin);
-            if (style === 2)
-              oval(point(j * 0.1, 1.55, -0.044), 0.054, 0.159, 0.092, hair);
+            for (const j of [-1, 1]) {
+              oval(
+                point(j * 0.045, 1.626, 0.103),
+                0.012,
+                0.009,
+                0.009,
+                0x2d201b,
+              );
+              oval(point(j * 0.116, 1.6, 0.007), 0.019, 0.033, 0.024, skin);
+              if (style === 2)
+                oval(point(j * 0.1, 1.55, -0.044), 0.054, 0.159, 0.092, hair);
+            }
+            oval(point(0, 1.608, 0.106), 0.013, 0.036, 0.016, skin);
+            oval(point(0, 1.593, 0.119), 0.016, 0.013, 0.014, skin);
+            oval(point(0, 1.558, 0.105), 0.028, 0.012, 0.009, 0x783d33);
+            if (style === 1)
+              oval(point(0, 1.74, 0.045), 0.14, 0.079, 0.173, coat);
+            if (style === 3)
+              oval(point(0, 1.465, 0), 0.2, 0.056, 0.177, 0xfae1ab);
+            if (style === 4)
+              oval(point(0, 1.675, -0.15), 0.083, 0.095, 0.078, hair);
+            limb(point(0, 0.89, 0.154), point(0, 1.37, 0.154), 0.009, 0xeee7df);
           }
-          oval(point(0, 1.608, 0.106), 0.013, 0.036, 0.016, skin);
-          oval(point(0, 1.593, 0.119), 0.016, 0.013, 0.014, skin);
-          oval(point(0, 1.558, 0.105), 0.028, 0.012, 0.009, 0x783d33);
-          if (style === 1)
-            oval(point(0, 1.74, 0.045), 0.14, 0.079, 0.173, coat);
-          if (style === 3)
-            oval(point(0, 1.465, 0), 0.2, 0.056, 0.177, 0xfae1ab);
-          if (style === 4)
-            oval(point(0, 1.675, -0.15), 0.083, 0.095, 0.078, hair);
-          limb(point(0, 0.89, 0.154), point(0, 1.37, 0.154), 0.009, 0xeee7df);
         }
         const flag = i % 13 === 0 && count < signs.length;
         const filming = !flag && rand(seed + 36) < 0.21,
@@ -183,10 +197,12 @@ export function spectators(city) {
         }
         const motion = wavingPose(seed + t * (2.8 + rand(seed) * 0.9));
         for (let j of [-1, 1]) {
-          const knee = point(j * 0.123, 0.468, 0.045);
-          limb(point(0.103 * j, 0.86), knee, 0.09, 0x263343);
-          limb(knee, point(0.132 * j, 0.08), 0.071, 0x263343);
-          oval(point(0.132 * j, 0.055, 0.034), 0.096, 0.061, 0.125, 0x292632);
+          if (!detailed) {
+            const knee = point(j * 0.123, 0.468, 0.045);
+            limb(point(0.103 * j, 0.86), knee, 0.09, 0x263343);
+            limb(knee, point(0.132 * j, 0.08), 0.071, 0x263343);
+            oval(point(0.132 * j, 0.055, 0.034), 0.096, 0.061, 0.125, 0x292632);
+          }
           const prefix = j === 1 ? "r" : "l",
             base = motion(prefix + "clavicle");
           function arm(name) {
@@ -219,6 +235,15 @@ export function spectators(city) {
                 : relaxed
                   ? point(0.21 * j, 0.89, 0.16)
                   : arm("hand");
+          if (detailed) {
+            arms[j] = [elbow, hand].map((p) =>
+              new T.Vector3(p.x - x, p.y / height, p.z + z).applyAxisAngle(
+                up,
+                -a,
+              ),
+            );
+            continue;
+          }
           limb(point(0.164 * j, 1.38), elbow, 0.077, coat);
           limb(elbow, hand, 0.064, coat);
           oval(hand, 0.043, 0.065, 0.033, skin);
@@ -239,6 +264,25 @@ export function spectators(city) {
                 0.01,
                 skin,
               );
+        }
+        if (detailed) {
+          nearby.draw(
+            seed,
+            x,
+            -z,
+            a,
+            height,
+            coat,
+            0x263343,
+            0x313539,
+            cheeringBones(arms),
+            t,
+            true,
+          );
+          oval(point(0, 1.605, 0.012), 0.098, 0.092, 0.11, hair);
+          for (const j of [-1, 1])
+            oval(point(j * 0.031, 1.56, 0.108), 0.012, 0.009, 0.008, 0x211e1b);
+          detailedCount++;
         }
         if (flag) {
           const sign = signs[count++];

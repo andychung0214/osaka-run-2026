@@ -1,3 +1,4 @@
+import { forearm } from "./forearm";
 import { knit } from "./fabric";
 import { runningPose } from "./motion";
 import grip from "./hand.json";
@@ -38,10 +39,8 @@ export function wrist(renderer) {
   const arms = [-1, 1].map((side) => {
     const group = new T.Group();
     overlay.add(group);
-    const skin = 0xb97750;
-    mesh(group, armGeo, skin, 0, 0, 0);
-    const hand = mesh(group, handGeo, skin, 0, -0.018, 0.025);
-    hand.scale.x = -side;
+    const { mesh: arm, wrist: hand } = forearm(armGeo, handGeo, side);
+    group.add(arm);
     const sleeve = loft(
       [
         [-1.24, 0.19, 0.18],
@@ -125,7 +124,7 @@ export function wrist(renderer) {
       mesh(
         dial,
         new T.BoxGeometry(0.031, 0.05, 0.033),
-        s === 1 && y > 0 ? 0xff603d : 0x364049,
+        s === 1 && y > 0 ? 0x148354 : 0x364049,
         s * 0.156,
         y,
         0.003,
@@ -166,7 +165,7 @@ export function wrist(renderer) {
       ctx.font = "bold " + size + "px Arial";
       ctx.fillText(text, 256, y);
     }
-    ctx.strokeStyle = "#ff693b";
+    ctx.strokeStyle = "#20ac6b";
     ctx.lineWidth = 10;
     ctx.beginPath();
     ctx.arc(256, 256, 244, -2.75, -0.4);
@@ -180,13 +179,17 @@ export function wrist(renderer) {
     line("GARMIN", 79, 32);
     line(data[0], 156, 65);
     line("KM", 187, 23, "#87c6d2");
-    line(data[1], 278, 94, "#b7ff5f");
+    line(data[1], 278, 94, "#62eaa3");
     line("PACE  / KM", 310, 24, "#acbfcd");
     line(data[2], 386, 58);
     line("TIME", 424, 24, "#acbfcd");
     texture.needsUpdate = true;
   }
-  return (aspect, phase, lift, data) => {
+  return (aspect, phase, lift, data, sun) => {
+    key.color.copy(sun.color);
+    key.intensity = 0.55 + 0.72 * sun.intensity;
+    key.position.copy(sun.position).normalize();
+    key.position.z = Math.abs(key.position.z) + 0.35;
     const scale = Math.min(1, aspect * 1.6);
     camera.left = -aspect;
     camera.right = aspect;
@@ -201,6 +204,7 @@ export function wrist(renderer) {
         elbow = pose(prefix + "humerus"),
         wave = T.MathUtils.clamp((w[2] - 0.21) * 6, -1, 1),
         flex = w[1] - elbow[1];
+      arm.userData.hand.rotation.z = side * 0.095 * wave * (1 - f);
       arm.userData.hand.rotation.x = (flex - 0.09) * 0.46 * (1 - f);
       const x = side * (aspect * 0.52 - scale * (0.17 - Math.abs(w[0])) * 1.4);
       arm.position.set(

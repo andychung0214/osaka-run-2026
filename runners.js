@@ -1,7 +1,9 @@
+import { athletes, runningBones } from "./athletes";
 import { runningPose } from "./motion";
 import { apparel, footShadows } from "./anatomy";
 import * as T from "three";
 export function runners(city) {
+  const nearby = athletes(city, 10);
   const kit = apparel(city),
     shade = footShadows(city);
   const batch = new T.InstancedMesh(
@@ -79,6 +81,7 @@ export function runners(city) {
   );
   city.add(pace);
   return function draw(m, t, local, end, stride) {
+    nearby.reset();
     kit.reset();
     shade.reset();
     batch.count = 0;
@@ -158,6 +161,74 @@ export function runners(city) {
         right = pose("rclavicle"),
         roll = Math.atan2(right[1] - left[1], 0.35),
         lean = (0.15 - left[2] - right[2]) * 0.9;
+      if (
+        offset < 10 &&
+        nearby.draw(
+          j,
+          x,
+          -z,
+          angle + Math.PI,
+          size,
+          shirt,
+          shorts,
+          shoe,
+          runningBones(pose),
+          stride / 8.8,
+        )
+      ) {
+        const bib = bibs[j];
+        bib.position.copy(pt(-0.27 * roll, hip + 0.292, -0.138 - 0.3 * lean));
+        bib.scale.setScalar(size * 0.9);
+        bib.rotation.set(-0.09, angle + twist * 2, roll, "YXZ");
+        shade.add(x, -z, 0.71, 1.1, angle);
+        oval(0, hip + 0.074, -0.009, 0.184, 0.023, 0.151, shorts);
+        if (j % 2) oval(0, hip + 0.079, -0.14, 0.081, 0.042, 0.03, 0x222b34);
+        const [hx, hy, hz] = pose("head");
+
+        const hat = j === 46 || j % 3 === 0;
+        oval(
+          0,
+          hip + 0.744,
+          0.086,
+          0.097,
+          0.091,
+          0.111,
+          hat ? shorts : 0x281e1a,
+        );
+        if (hat) oval(0, hip + 0.765, 0.193, 0.098, 0.012, 0.092, shirt);
+        if (j % 5 === 2)
+          limb(
+            pt(hx, hy - 0.014, hz - 0.092),
+            pt(hx + 0.05 * Math.sin(phase), hy - 0.18, hz - 0.16),
+            0.034,
+            0x35201a,
+          );
+        for (const side of ["l", "r"]) {
+          const [u, h, v] = pose(side + "tibia");
+          const toe = pose(side + "toes"),
+            pitch = Math.atan2(toe[1] - h, toe[2] - v) + 0.3,
+            ax = Math.max(0.1, h + 0.026);
+          for (const [down, radius, color] of [
+            [0.033, 0.057, shoe],
+            [0.068, 0.024, 0xf2f1e3],
+            [0.087, 0.011, 0x263345],
+          ]) {
+            oval(
+              u,
+              ax - down * Math.cos(pitch) + 0.062 * Math.sin(pitch),
+              v + 0.062 * Math.cos(pitch) + down * Math.sin(pitch),
+              0.065,
+              radius,
+              0.154,
+              color,
+              pitch,
+            );
+          }
+          const f = pt(u, h, v);
+          if (h < 0.17) shade.add(f.x, f.z, 0.28, 0.5, angle);
+        }
+        continue;
+      }
       oval(0, hip, 0, 0.19, 0.144, 0.135, shorts);
       kit.torso(
         pt(0, hip, 0),

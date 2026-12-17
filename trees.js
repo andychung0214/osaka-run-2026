@@ -24,8 +24,8 @@ export function canopy() {
       ctx.ellipse(
         x + random() * 50 - 25,
         y + random() * 50 - 25,
-        2 + random() * 3,
-        1 + random() * 2,
+        2.5 + random() * 3.4,
+        1 + random() * 1.4,
         random() * Math.PI,
         0,
         Math.PI * 2,
@@ -52,7 +52,7 @@ export function canopy() {
     roughness: 0.9,
     alphaToCoverage: true,
     map,
-    alphaTest: 0.42,
+    alphaTest: 0.39,
     side: T.DoubleSide,
   });
   const batch = new T.InstancedMesh(geometry, material, 500);

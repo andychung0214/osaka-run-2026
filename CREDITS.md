@@ -1,3 +1,9 @@
+# V14
+
+近景人物取自 [MakeHuman 基礎網格](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj) 與 [預設蒙皮權重](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/rigs/default_weights.mhw)，Data Collection AB、Joel Palmius、Jonas Hauquier，CC0。外露皮膚頂點色採用 [MakeHuman Skins 02](https://static.makehumancommunity.org/assets/assetpacks/skins02.html) 的 Mindfront Aksel Skin，CC0。服裝、頭髮與鞋面配色為本專案製作。手部沿用 V12 WebXR，動作來源沿用 V13。
+
+模型重建時將 base.obj、default_weights.mhw（改名 weights.json）及 skins/mindfront_aksel_skin/Aksel_Skin_diffuse.png（改名 aksel.png）置於 work/，執行 npm install --prefix work/bake pngjs@7 與 node make-body.cjs。網站使用預先產生的 body14.json，可離線執行。
+
 # V13
 
 The data used in this project was obtained from [mocap.cs.cmu.edu](https://mocap.cs.cmu.edu/). The database was created with funding from NSF EIA-0196217.
