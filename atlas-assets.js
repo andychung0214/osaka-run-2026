@@ -18,6 +18,7 @@ export default [
   require("./atlas/osakaa0250.jpg"),
   require("./atlas/osakaa0243.jpg"),
   require("./atlas/osakaa0226.jpg"),
+  require("./atlas/osakaa0244.jpg"),
   require("./atlas/osakaa0241.jpg"),
   require("./atlas/osakaa0362.jpg"),
   require("./atlas/osakaa0238.jpg"),

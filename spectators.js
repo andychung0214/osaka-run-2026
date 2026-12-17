@@ -62,7 +62,7 @@ export function spectators(city) {
           continue;
         const [x, z, angle] = local(
           i - m,
-          side * (4.25 + rand(seed + 2) * 0.85),
+          side * ((i < 48 ? 5.98 : 4.25) + rand(seed + 2) * 0.85),
         );
         const a = angle - side * 1.13,
           c = Math.cos(a),

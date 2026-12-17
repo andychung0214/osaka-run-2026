@@ -29,15 +29,16 @@ const { chromium } = require("playwright"),
       process.argv[2] ||
         require("url").pathToFileURL(process.cwd() + "/docs/index.html").href,
     );
-    page.setDefaultTimeout(6000);
+    page.setDefaultTimeout(20000);
     await page.waitForSelector("#play");
+    await page.waitForSelector("#loading", { state: "hidden" });
     await page.waitForTimeout(650);
     await page.screenshot({ path: "check.png" });
     assert(await page.locator("canvas").count());
     assert.equal(await page.locator("#world #map").count(), 0);
     await page.click("#photos");
-    assert.equal(await page.locator("#building option").count(), 98);
-    assert.equal(await page.locator("#roofList option").count(), 708);
+    assert.equal(await page.locator("#building option").count(), 99);
+    assert.equal(await page.locator("#roofList option").count(), 707);
     await page.click("#roofView");
     await page.waitForTimeout(450);
     await page.screenshot({ path: "work/top7.png" });

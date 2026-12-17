@@ -3,7 +3,7 @@ export function runners(city) {
   const batch = new T.InstancedMesh(
     new T.SphereGeometry(1, 10, 7),
     new T.MeshStandardMaterial({ roughness: 0.84 }),
-    2700,
+    5200,
   );
   batch.castShadow = true;
   batch.receiveShadow = true;
@@ -21,7 +21,7 @@ export function runners(city) {
     batch.setMatrixAt(batch.count, temp.matrix);
     batch.setColorAt(batch.count++, color.set(c));
   }
-  const bibs = Array.from({ length: 46 }, (_, i) => {
+  const bibs = Array.from({ length: 88 }, (_, i) => {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
     canvas.height = 164;
@@ -48,15 +48,56 @@ export function runners(city) {
     city.add(bib);
     return bib;
   });
+  const flag = document.createElement("canvas");
+  flag.width = 256;
+  flag.height = 280;
+  const ctx = flag.getContext("2d");
+  ctx.fillStyle = "#0f2333";
+  ctx.fillRect(0, 0, 256, 280);
+  ctx.fillStyle = "#32e6cb";
+  ctx.fillRect(0, 66, 256, 180);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "white";
+  ctx.font = "900 48px Arial";
+  ctx.fillText("PACE", 128, 51);
+  ctx.fillStyle = "#092639";
+  ctx.font = "900 114px Arial";
+  ctx.fillText("6:30", 128, 200, 235);
+  const tex = new T.CanvasTexture(flag);
+  tex.colorSpace = T.SRGBColorSpace;
+  const pace = new T.Mesh(
+    new T.PlaneGeometry(0.48, 0.525),
+    new T.MeshBasicMaterial({ map: tex }),
+  );
+  city.add(pace);
   return function draw(m, t, local, end) {
     batch.count = 0;
-    for (let j = 0; j < 46; j++) {
-      const offset = 4 + ((j * 13.7 + t * (rand(j + 9) - 0.48) + 10000) % 78);
+    pace.visible = false;
+    for (let j = 0; j < 88; j++) {
+      if (j >= 46 && m > 100) {
+        bibs[j].visible = false;
+        continue;
+      }
+      const offset =
+        j === 46
+          ? 5.55 + t * 0.32
+          : j >= 47
+            ? 3.3 +
+              Math.floor((j - 47) / 5) * 2.72 +
+              rand(j) * 1.96 +
+              t * (0.12 + rand(j) * 0.15)
+            : 5 + ((j * 13.7 + t * (rand(j + 9) - 0.48) + 10000) % 78);
       bibs[j].visible = m + offset <= end && offset < 32;
-      if (m + offset > end) continue;
+      if (m + offset > end || offset > 84) continue;
       const [x, z, angle] = local(
           offset,
-          (j % 2 ? 1 : -1) * (0.72 + rand(j) * 1.9),
+          j === 46
+            ? -0.62
+            : j >= 47
+              ? ([-3.9, -2.02, 1.25, 2.6, 4.1][(j - 47) % 5] +
+                  (rand(j) - 0.5) * 0.66) *
+                Math.max(0.55, Math.min(1, (60 - m - offset) / 15))
+              : (j % 2 ? 1 : -1) * (0.94 + rand(j) * 1.67),
         ),
         c = Math.cos(angle),
         s = Math.sin(angle);
@@ -81,7 +122,13 @@ export function runners(city) {
         temp.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
         add(col);
       }
-      const shirt = shirts[j % shirts.length],
+      if (j === 46) {
+        pace.visible = true;
+        pace.position.copy(pt(0, 2.12, 0));
+        pace.rotation.y = angle;
+        limb(pt(0, 1.4, -0.15), pt(0, 2.0, 0), 0.012, 0x182033);
+      }
+      const shirt = j === 46 ? 0x009b89 : shirts[j % shirts.length],
         skin = [0xd6926d, 0xc28262, 0x935638, 0xe8ae89][j % 4],
         shorts = [0x182033, 0x20242c, 0x103a4a, 0x3d243e][j % 4],
         shoe = j % 2 ? 0xff622d : 0xf9f9f5;

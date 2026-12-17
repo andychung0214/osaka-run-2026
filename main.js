@@ -1,3 +1,6 @@
+import { DefaultLoadingManager } from "three";
+import water from "./water.json";
+import blocks from "./city.json";
 import roofs from "./roofs.json";
 import models from "./lod2.json";
 import places from "./places.json";
@@ -176,6 +179,21 @@ function start() {
     '"/><polyline id="trail" fill="none" stroke="#ff6044" stroke-width="145"/><circle id="dot" r="260" fill="#ff543e" stroke="white" stroke-width="92"/>';
   const map = $("map"),
     fullBox = map.getAttribute("viewBox");
+  const pathFor = (ring) =>
+    "M" +
+    ring
+      .map(
+        ([u, v]) =>
+          Math.round(points[0][0] + u) + "," + Math.round(points[0][1] - v),
+      )
+      .join("L") +
+    "Z";
+  map.insertAdjacentHTML(
+    "afterbegin",
+    '<path fill="#225371" d="' +
+      water.map(pathFor).join("") +
+      '"/><path id="blocks" fill="#607388" opacity=".38"/>',
+  );
   let detailed = true,
     lastSegment;
   function updateMap() {
@@ -190,6 +208,25 @@ function start() {
       w = Math.max(...xx) - x,
       h = Math.max(...yy) - y;
     const scale = Math.max(w, h, 500);
+    const paths = [];
+    if (detailed)
+      for (const [, height, p] of blocks) {
+        const u = points[0][0] + p[0] / 10,
+          v = points[0][1] - p[1] / 10;
+        if (
+          !height ||
+          u < x - 400 ||
+          u > x + w + 400 ||
+          v < y - 400 ||
+          v > y + h + 400
+        )
+          continue;
+        const ring = [];
+        for (let k = 0; k < p.length; k += 2)
+          ring.push([p[k] / 10, p[k + 1] / 10]);
+        paths.push(pathFor(ring));
+      }
+    $("blocks").setAttribute("d", paths.join(""));
     map
       .querySelector("polyline")
       .setAttribute("points", (detailed ? slice : points).join(" "));
@@ -265,10 +302,27 @@ function start() {
     controls();
   }
 
+  let initial = true;
+  DefaultLoadingManager.onProgress = (_, loaded, total) => {
+    if (initial)
+      $("loading").textContent = "載入 3D 材質 " + loaded + " / " + total;
+  };
+  DefaultLoadingManager.onLoad = () => {
+    if (!initial || !draw) return;
+    initial = false;
+    $("loading").textContent = "啟動 WebGL 3D 繪圖…";
+    requestAnimationFrame(() => {
+      render();
+      requestAnimationFrame(() => {
+        $("loading").hidden = true;
+      });
+    });
+  };
   try {
     draw = scene(world, route, value, render);
   } catch (e) {
     console.warn(e);
+    $("loading").textContent = "WebGL 無法啟動，顯示路線圖";
     world.style.background = "#28394c";
     world.append($("map"));
     $("map").style.height = "72%";

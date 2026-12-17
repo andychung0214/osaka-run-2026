@@ -53,7 +53,7 @@ for f in sorted(Path('work/new/udx/bldg').glob('*.gml')):
     name,h,coords,uid=old[j]
     same=official(b) and official(b)==original.get(uid)
     code=official(b)
-    pairs={'950567':('f3120e9f','a0a4f6b4'),'950847':('1a3624e3','b243e64c','918a8231')}
+    pairs={'950638':('08d540aa','7483024c'),'950567':('f3120e9f','a0a4f6b4'),'950847':('1a3624e3','b243e64c','918a8231')}
     suffix=code.split('-')[-1] if code else ''
     pair=next((start for start in pairs if suffix in (start,str(int(start)+1))),None)
     if pair:

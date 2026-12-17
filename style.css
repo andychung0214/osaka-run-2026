@@ -470,3 +470,193 @@ main.studying #reference img {
   display: block;
   overflow: hidden;
 }
+#loading {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0a182be8;
+  color: white;
+  border-radius: 12px;
+  padding: 15px 22px;
+  z-index: 5;
+  white-space: nowrap;
+}
+header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  background: linear-gradient(#06152488, transparent);
+  pointer-events: none;
+}
+header button {
+  pointer-events: auto;
+  background: #101f31ed;
+}
+main {
+  height: 100dvh;
+  min-height: 360px;
+}
+header strong {
+  font-size: clamp(20px, 2.1vw, 38px);
+  text-shadow: 0 2px 8px #19293266;
+}
+header em {
+  font-weight: 400;
+  color: white;
+}
+header i {
+  border-radius: 0;
+  transform: skew(-25deg);
+  width: 5px;
+  margin-right: 14px;
+  box-shadow:
+    7px 0 #fff,
+    14px 0 #ff5a30;
+}
+.top,
+aside {
+  top: 74px;
+  background: #09192cdb;
+}
+.top {
+  left: 1.6%;
+}
+aside {
+  right: 1.6%;
+}
+footer {
+  padding: 50px 1.65% 14px;
+  background: linear-gradient(transparent, #061426ce 37%, #05111ef7);
+}
+article div:last-child {
+  margin-left: 0;
+}
+output {
+  font-size: clamp(24px, 2.7vw, 52px);
+  font-weight: 600;
+}
+#km {
+  font-size: clamp(29px, 3.7vw, 70px);
+  font-weight: 500;
+}
+article {
+  align-items: baseline;
+  gap: 4.2vw;
+}
+.wrist-tools,
+.tools {
+  background: #09192cdd;
+}
+@media (min-width: 901px) {
+  header {
+    height: 72px;
+    padding: 0 1.6%;
+  }
+  .tools {
+    top: 14px;
+    right: 165px;
+    bottom: auto;
+    z-index: 3;
+    background: none;
+    padding: 0;
+  }
+  .tools button,
+  header #info,
+  .wrist-tools button {
+    background: #0c1b2ef0;
+    height: 44px;
+    border-radius: 10px;
+  }
+  header #info {
+    background: #ef562f;
+    color: white;
+  }
+  .wrist-tools {
+    right: 1.6%;
+    left: auto;
+    bottom: 120px;
+    background: none;
+    padding: 0;
+  }
+  aside {
+    width: clamp(155px, 14vw, 235px);
+  }
+  #map {
+    height: clamp(112px, 20vh, 220px);
+  }
+}
+@media (max-width: 900px) {
+  header {
+    height: 56px;
+  }
+  .top,
+  aside {
+    top: 59px;
+  }
+  article {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .tools {
+    bottom: 194px;
+  }
+}
+@media (max-width: 640px) {
+  output,
+  #km {
+    font-size: 19px;
+  }
+  article {
+    font-size: 10px;
+  }
+  .tools {
+    bottom: 154px;
+  }
+  .wrist-tools {
+    bottom: 198px;
+  }
+}
+@media (max-height: 520px) {
+  .tools,
+  .wrist-tools {
+    bottom: 130px;
+  }
+  #map {
+    height: 56px;
+  }
+  footer {
+    padding-bottom: 5px;
+  }
+  .top,
+  aside {
+    top: 52px;
+  }
+  header {
+    height: 50px;
+  }
+  output,
+  #km {
+    font-size: 18px;
+  }
+}
+.wrist-tools,
+.tools {
+  z-index: 3;
+}
+main #reference,
+main.studying #reference {
+  top: 78px;
+  z-index: 4;
+  max-height: 58vh;
+  overflow: auto;
+}
+#hideRef {
+  z-index: 2;
+}
+@media (max-width: 900px) {
+  main #reference,
+  main.studying #reference {
+    top: 60px;
+  }
+}

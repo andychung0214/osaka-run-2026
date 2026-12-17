@@ -1,3 +1,4 @@
+import { startZone } from "./start";
 import { wrist } from "./wrist";
 import { spectators } from "./spectators";
 import { views, junctions } from "./survey";
@@ -56,6 +57,7 @@ export function scene(el, route, value, refresh) {
     b.setMatrixAt(b.count, obj.matrix);
     b.setColorAt(b.count++, color.set(c));
   }
+  const start = startZone(city);
   const banner = document.createElement("canvas");
   banner.width = 1024;
   banner.height = 128;
@@ -78,6 +80,39 @@ export function scene(el, route, value, refresh) {
   const locate = buildCity(city, route, value, refresh),
     crowd = spectators(city),
     arms = wrist(renderer);
+  const sky = document.createElement("canvas");
+  sky.width = 1024;
+  sky.height = 512;
+  const ctxSky = sky.getContext("2d");
+  const noise = new Float32Array(1024 * 512);
+  for (let layer = 0; layer < 7; layer++) {
+    const d = 2 ** (7 - layer);
+    for (let y = 0; y < 512; y++)
+      for (let x = 0; x < 1024; x++) {
+        const a = x / d,
+          b = (y * 2) / d,
+          i = Math.floor(a),
+          j = Math.floor(b),
+          u = a - i,
+          v = b - j;
+        const n = i + j * 1741 + layer * 12345;
+        noise[y * 1024 + x] +=
+          ((rand(n) * (1 - u) + rand(n + 1) * u) * (1 - v) +
+            (rand(n + 1741) * (1 - u) + rand(n + 1742) * u) * v -
+            0.5) *
+          0.67 ** layer;
+      }
+  }
+  const pixels = ctxSky.createImageData(1024, 512);
+  for (let i = 0; i < noise.length; i++)
+    pixels.data.set(
+      [255, 252, 245, Math.min(190, Math.max(0, noise[i] * 390 + 34))],
+      4 * i,
+    );
+  ctxSky.putImageData(pixels, 0, 0);
+  const clouds =
+    "url(" + sky.toDataURL() + ") center top / 100% 58% no-repeat,";
+  let lastWeather = -1;
   let width, height;
   return (
     m,
@@ -108,11 +143,15 @@ export function scene(el, route, value, refresh) {
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
     }
-    el.style.background = [
-      "linear-gradient(#479ce8,#fff6e2 52%)",
-      "linear-gradient(#788ba2,#eef1f4 52%)",
-      "linear-gradient(#55558c,#ff9972 44%,#ffedba 55%)",
-    ][weather];
+    if (lastWeather !== weather)
+      el.style.background =
+        clouds +
+        [
+          "linear-gradient(#479ce8,#fff6e2 52%)",
+          "linear-gradient(#788ba2,#eef1f4 52%)",
+          "linear-gradient(#55558c,#ff9972 44%,#ffedba 55%)",
+        ][weather];
+    lastWeather = weather;
     city.fog = new T.Fog([0xfff5e6, 0xd3dbe4, 0xffb790][weather], 60, 285);
     sun.intensity = [2.35, 0.46, 1.64][weather];
     hemi.intensity = [1.67, 1.8, 1.15][weather];
@@ -159,11 +198,27 @@ export function scene(el, route, value, refresh) {
             obj.rotation.y = 0;
           }
         } else {
-          placed(z, side * 2.85, 0.012, 0.085, 0.02, 3.1, 0xfce8c0);
+          placed(
+            z,
+            side * (j * 3 < 48 ? 4.9 : 2.85),
+            0.012,
+            0.085,
+            0.02,
+            3.1,
+            0xfce8c0,
+          );
           if (j % 2 === 0)
-            placed(z, side * 1.35, 0.014, 0.08, 0.02, 2, 0xfffdf2);
+            placed(
+              z,
+              side * (j * 3 < 48 ? 1.8 : 1.35),
+              0.014,
+              0.08,
+              0.02,
+              2,
+              0xfffdf2,
+            );
         }
-        if (j % 4 === 0) {
+        if (j * 3 >= 48 && j % 4 === 0) {
           placed(
             z,
             side * 3.25,
@@ -275,7 +330,8 @@ export function scene(el, route, value, refresh) {
                 j === -1 ? 0x43eeaa : 0x56616c,
               );
           }
-    let arch = m < 34 ? 27 : end + 1;
+    start(m, local);
+    let arch = end + 1;
     sign.visible = arch - m < 145 && arch >= m - 3;
     if (sign.visible) {
       let z = arch - m,
@@ -299,6 +355,14 @@ export function scene(el, route, value, refresh) {
     const turn = locate.bearing(m + 8) - locate.bearing(m);
     const bank = Math.atan2(Math.sin(turn), Math.cos(turn));
     camera.fov = front ? 82 : pov && !stable ? 78 : 69;
+    if (pov && m < 42) {
+      const f = Math.min(1, Math.max(0, (m - 8) / 34));
+      camera.fov = T.MathUtils.lerp(
+        camera.aspect < 1 ? 85 : 56,
+        camera.fov,
+        f * f * (3 - 2 * f),
+      );
+    }
     camera.updateProjectionMatrix();
     camera.position.set(
       motion * 0.033 * Math.sin(phase),
@@ -335,6 +399,7 @@ export function scene(el, route, value, refresh) {
       return;
     }
     renderer.render(city, camera);
-    if (pov && (!stable || lift > 0)) arms(camera.aspect, phase, lift, metrics);
+    if (pov && ((m > 2 && !stable) || lift > 0))
+      arms(camera.aspect, phase, lift, metrics);
   };
 }
