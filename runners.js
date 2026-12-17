@@ -1,3 +1,28 @@
+// One leg per cycle. Forward travel in metres, heel lift and shoe pitch.
+const cycle = [
+  [0.24, 0, 0.08],
+  [0.015, 0, 0],
+  [-0.215, 0.015, -0.1],
+  [-0.41, 0.158, -0.95],
+  [-0.43, 0.37, -1.27],
+  [-0.22, 0.39, -1.12],
+  [0.084, 0.246, -0.67],
+  [0.29, 0.093, -0.16],
+];
+function gait(a) {
+  const u = (a * 4) / Math.PI,
+    i = Math.floor(u),
+    t = u - i;
+  return cycle[0].map((_, k) => {
+    const [p, q, r, s] = [-1, 0, 1, 2].map((n) => cycle[(i + n + 8) % 8][k]);
+    return (
+      q +
+      0.5 *
+        t *
+        (r - p + t * (2 * p - 5 * q + 4 * r - s + t * (3 * (q - r) + s - p)))
+    );
+  });
+}
 import { apparel, footShadows } from "./anatomy";
 import * as T from "three";
 export function runners(city) {
@@ -96,7 +121,8 @@ export function runners(city) {
               rand(j) * 1.96 +
               t * (0.12 + rand(j) * 0.15) +
               Math.max(0, m - 60) * 0.8
-            : 5 + ((j * 13.7 + t * (rand(j + 9) - 0.48) + 10000) % 78);
+            : (m < 45 ? 9 : 5 + 4 * Math.max(0, 1 - (m - 45) / 30)) +
+              ((j * 13.7 + t * (rand(j + 9) - 0.48) + 10000) % 78);
       bibs[j].visible = m + offset <= end && offset < 32;
       if (m + offset > end || offset > 84) continue;
       const [x, z, angle] = local(
@@ -142,8 +168,8 @@ export function runners(city) {
         skin = [0xd6926d, 0xc28262, 0x935638, 0xe8ae89][j % 4],
         shorts = [0x182033, 0x20242c, 0x103a4a, 0x3d243e][j % 4],
         shoe = j % 2 ? 0xff622d : 0xf9f9f5;
-      const hip = 0.925 + 0.034 * Math.cos(phase * 2),
-        twist = Math.sin(phase) * 0.06;
+      const hip = 0.922 - 0.036 * Math.cos(phase * 2 - 1.76),
+        twist = Math.cos(phase - 0.48) * 0.052;
       oval(0, hip, 0, 0.19, 0.144, 0.135, shorts);
       kit.torso(
         pt(0, hip, 0),
@@ -160,12 +186,6 @@ export function runners(city) {
             pt(k * 0.192, hip + 0.405, 0.05),
             0.016,
             j % 2 ? 0xeff9fa : shorts,
-          );
-          limb(
-            pt(k * 0.094, hip + 0.476, -0.025),
-            pt(k * 0.19, hip + 0.47, -0.013),
-            0.013,
-            0xf3f5f3,
           );
         }
         oval(0, hip + 0.51, 0.085, 0.105, 0.044, 0.11, shorts);
@@ -222,17 +242,20 @@ export function runners(city) {
         limb(
           pt(k * 0.17, hip + 0.43, -0.012),
           pt(k * 0.114, hip + 0.52, -0.019),
-          0.014,
+          0.008,
           0xefede4,
         );
       }
       for (const side of [-1, 1]) {
         const a = phase + (side === 1 ? 0 : Math.PI),
-          swing = Math.sin(a);
-        const u = side * 0.103,
-          front = 0.335 * Math.cos(a),
-          lift = 0.35 * Math.max(0, -swing) ** 1.5;
-        const ankle = 0.098 + lift,
+          drive = Math.cos(a - 0.48);
+        const u = side * 0.094,
+          [front, rise, pitch] = gait(a),
+          lift = Math.max(0, rise);
+        const ankle = Math.max(
+            0.098 + lift,
+            hip - Math.sqrt(0.895 ** 2 - front ** 2),
+          ),
           dy = hip - ankle,
           l = Math.hypot(dy, front);
         const bend = Math.sqrt(Math.max(0, 0.451 ** 2 - (l * l) / 4));
@@ -262,44 +285,70 @@ export function runners(city) {
           limb(cuff, cuff.clone().lerp(knee, 0.047), 0.058, shirt);
           oval(
             u,
-            ankle - 0.077,
-            front + 0.04,
+            ankle - 0.077 * Math.cos(pitch) + 0.04 * Math.sin(pitch),
+            front + 0.04 * Math.cos(pitch) + 0.077 * Math.sin(pitch),
             0.069,
             0.017,
             0.147,
             0x242c36,
-            -lift,
+            pitch,
           );
-          oval(u, ankle - 0.016, front - 0.085, 0.06, 0.049, 0.018, shirt);
+          oval(
+            u,
+            ankle - 0.016 - 0.085 * Math.sin(pitch),
+            front - 0.085 * Math.cos(pitch),
+            0.06,
+            0.049,
+            0.018,
+            shirt,
+          );
           if (lift < 0.12) shade.add(foot.x, foot.z, 0.31, 0.57, angle);
         }
         oval(
           u,
-          ankle - 0.058,
-          front + 0.049,
+          ankle - 0.058 * Math.cos(pitch) + 0.049 * Math.sin(pitch),
+          front + 0.049 * Math.cos(pitch) + 0.058 * Math.sin(pitch),
           0.073,
           0.033,
           0.155,
           0xf8f3df,
-          -lift,
+          pitch,
         );
         limb(foot, foot.clone().lerp(knee, 0.28), 0.056, 0xf4eee1);
-        oval(u, ankle - 0.023, front + 0.05, 0.07, 0.062, 0.151, shoe, -lift);
-        const shoulder = pt(side * 0.212, hip + 0.45, 0.07 + side * twist);
+        oval(u, ankle - 0.023, front + 0.05, 0.07, 0.062, 0.151, shoe, pitch);
+        const shoulder = pt(side * 0.199, hip + 0.45, 0.07 - side * twist);
         const elbow = pt(
-          side * 0.28,
-          hip + 0.2 + 0.05 * Math.abs(Math.cos(a)),
-          -0.015 - front * 0.56,
+          side * 0.251,
+          hip + 0.155 + 0.085 * drive ** 2,
+          0.014 - drive * 0.167,
         );
         const hand = pt(
-          side * 0.21,
-          hip + 0.29 - front * 0.38,
-          0.21 - front * 0.34,
+          side * (0.197 + 0.044 * drive),
+          hip + 0.282 - 0.132 * drive,
+          0.235 - 0.115 * drive,
         );
-        limb(shoulder, elbow, 0.056, skin);
-        if (j % 3 !== 1)
-          limb(shoulder, shoulder.clone().lerp(elbow, 0.54), 0.073, shirt);
-        limb(elbow, hand, 0.046, skin);
+        const sleeve = j % 7 === 2 ? shorts : skin;
+        kit.limb(3, shoulder, elbow, 0.059 * size, sleeve);
+        oval(
+          side * 0.251,
+          hip + 0.155 + 0.085 * drive ** 2,
+          0.014 - drive * 0.167,
+          0.046,
+          0.044,
+          0.045,
+          sleeve,
+        );
+        if (j % 3 !== 1) {
+          const edge = shoulder.clone().lerp(elbow, 0.5);
+          kit.limb(3, shoulder, edge, 0.079 * size, shirt);
+          limb(
+            edge,
+            edge.clone().lerp(elbow, 0.1),
+            0.068,
+            j % 2 ? shorts : 0xeeeedd,
+          );
+        }
+        kit.limb(4, elbow, hand, 0.048 * size, sleeve);
         if (side < 0)
           limb(
             elbow.clone().lerp(hand, 0.7),
@@ -308,9 +357,9 @@ export function runners(city) {
             0x22262c,
           );
         oval(
-          side * 0.21,
-          hip + 0.29 - front * 0.38,
-          0.21 - front * 0.34,
+          side * (0.197 + 0.044 * drive),
+          hip + 0.282 - 0.132 * drive,
+          0.235 - 0.115 * drive,
           0.049,
           0.069,
           0.048,

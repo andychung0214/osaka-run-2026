@@ -65,7 +65,9 @@ function start() {
   landmark.add(new Option("日本経済新聞社 · 河岸", 612));
   landmark.add(new Option("片町 · 實景外牆", 716));
   landmark.add(new Option("銀橋 · 鋼拱近景", 1860));
+  landmark.add(new Option("片町 · 歷史招牌（約 775 m）", 729));
   const shopViews = new Map([
+    [729, 0.54],
     [716, -1.45],
     [765, 1.35],
     [792, 1.47],

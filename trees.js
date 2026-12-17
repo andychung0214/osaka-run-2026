@@ -37,7 +37,7 @@ export function canopy() {
   map.colorSpace = T.SRGBColorSpace;
   const geometry = mergeGeometries(
     Array.from({ length: 6 }, (_, i) =>
-      new T.PlaneGeometry(2.15, 2.12)
+      new T.PlaneGeometry(2.15, 2.12, 3, 3)
         .rotateX((random() - 0.5) * 1.2)
         .rotateY((i * Math.PI) / 6)
         .translate(
@@ -53,5 +53,24 @@ export function canopy() {
     side: T.DoubleSide,
   });
   const batch = new T.InstancedMesh(geometry, material, 500);
+  const breeze = { value: 0 };
+  batch.userData.wind = breeze;
+  const depth = new T.MeshDepthMaterial({
+    depthPacking: T.RGBADepthPacking,
+    map,
+    alphaTest: 0.42,
+    side: T.DoubleSide,
+  });
+  batch.customDepthMaterial = depth;
+  for (const mat of [material, depth])
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.wind = breeze;
+      shader.vertexShader =
+        "uniform float wind;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\ntransformed.x += (.016+.012*position.y)*sin(wind*1.8+instanceMatrix[3].x*.35+position.y*2.);",
+        );
+    };
   return batch;
 }

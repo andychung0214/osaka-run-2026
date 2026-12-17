@@ -1,3 +1,4 @@
+import grip from "./hand.json";
 import { loft } from "./anatomy";
 import * as T from "three";
 export function wrist(renderer) {
@@ -7,7 +8,10 @@ export function wrist(renderer) {
   const key = new T.DirectionalLight(0xffefdd, 2.2);
   key.position.set(-3, 6, 5);
   overlay.add(key, new T.HemisphereLight(0xf1f6ff, 0xc69974, 1.75));
-  const sphere = new T.SphereGeometry(1, 24, 16);
+  const handGeo = new T.BufferGeometry();
+  handGeo.setAttribute("position", new T.Float32BufferAttribute(grip[0], 3));
+  handGeo.setIndex(grip[1]);
+  handGeo.computeVertexNormals();
   function mesh(group, geo, color, x, y, z) {
     const part = new T.Mesh(
       geo,
@@ -25,12 +29,7 @@ export function wrist(renderer) {
       [-0.42, 0.161, 0.145],
       [-0.21, 0.126, 0.114],
       [-0.1, 0.112, 0.101],
-      [0.021, 0.116, 0.097],
-      [0.09, 0.124, 0.099],
-      [0.15, 0.13, 0.095],
-      [0.235, 0.126, 0.086],
-      [0.283, 0.104, 0.06],
-      [0.307, 0.07, 0.042],
+      [-0.008, 0.099, 0.082],
     ],
     36,
   );
@@ -38,59 +37,30 @@ export function wrist(renderer) {
     const group = new T.Group();
     overlay.add(group);
     const skin = 0xb97750;
-    function flesh(x, y, z, w, h, d, col = skin) {
-      const part = mesh(group, sphere, col, x, y, z);
-      part.scale.set(w, h, d);
-      return part;
-    }
-    const arm = mesh(group, armGeo, skin, 0, 0, 0);
-    arm.material.roughness = 0.73;
-    const seam = (a, b, r, color) => {
-      const start = new T.Vector3(...a),
-        end = new T.Vector3(...b),
-        mid = start.clone().lerp(end, 0.5);
-      const part = flesh(
-        mid.x,
-        mid.y,
-        mid.z,
-        r,
-        start.distanceTo(end) * 0.56,
-        r,
-        color,
-      );
-      part.quaternion.setFromUnitVectors(
-        new T.Vector3(0, 1, 0),
-        end.sub(start).normalize(),
-      );
-    };
-    for (let j = 0; j < 4; j++) {
-      const x = side * (j - 1.5) * 0.058,
-        y = 0.294 - [0.006, 0, 0.014, 0.038][j];
-      const finger = flesh(x, y, 0.01, 0.033, 0.046, 0.069);
-      finger.rotation.x = -0.37;
-      flesh(x, y + 0.022, -0.056, 0.032, 0.033, 0.057, 0xb16c49).rotation.x =
-        -0.65;
-      flesh(x, y - 0.021, -0.094, 0.03, 0.047, 0.034, 0xa96644);
-      seam(
-        [x - 0.016, y + 0.016, 0.072],
-        [x + 0.012, y + 0.016, 0.072],
-        0.0017,
-        0xab6d49,
-      );
-    }
-    seam(
-      [-side * 0.092, 0.127, 0.032],
-      [-side * 0.143, 0.229, 0.023],
-      0.047,
-      skin,
+    mesh(group, armGeo, skin, 0, 0, 0);
+    const hand = mesh(group, handGeo, skin, 0, -0.018, 0.025);
+    hand.scale.x = -side;
+    const sleeve = loft(
+      [
+        [-1.24, 0.19, 0.18],
+        [-0.86, 0.199, 0.174],
+        [-0.65, 0.194, 0.176],
+        [-0.44, 0.175, 0.155],
+        [-0.415, 0.179, 0.161],
+        [-0.39, 0.166, 0.151],
+      ],
+      36,
     );
-    seam(
-      [-side * 0.143, 0.226, 0.027],
-      [-side * 0.112, 0.304, -0.025],
-      0.039,
-      skin,
-    );
-    flesh(-side * 0.135, 0.279, 0.007, 0.016, 0.024, 0.019, 0xdfa47e);
+    mesh(group, sleeve, 0x18293c, 0, 0, 0);
+    for (const y of [-0.444, -0.466])
+      mesh(
+        group,
+        new T.CylinderGeometry(0.177, 0.18, 0.009, 36),
+        0x94cacd,
+        0,
+        y,
+        0,
+      ).scale.z = 0.91;
     if (side > 0) {
       mesh(
         group,
@@ -231,8 +201,8 @@ export function wrist(renderer) {
       );
       arm.rotation.set(
         (-0.47 + 0.13 * Math.cos(phase + Math.PI * i)) * (1 - f),
-        side * 0.63 * (1 - f),
-        -side * (0.44 + wave * 0.12) * (1 - f) - 1.29 * f,
+        side * (0.98 + 0.16 * wave) * (1 - f),
+        -side * (0.52 + wave * 0.16) * (1 - f) - 1.29 * f,
         "ZYX",
       );
       arm.scale.setScalar(

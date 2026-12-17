@@ -115,6 +115,16 @@ const { chromium } = require("playwright"),
     assert.equal(await page.getAttribute("#sound", "aria-pressed"), "true");
     await page.click("#play");
     await page.waitForFunction(() => window.soundTest.state === "running");
+    await page.waitForFunction(
+      () => +document.querySelector("#seek").value > 2,
+    );
+    await page.screenshot({ path: "work/stride12.png" });
+    const strideStart = +(await page.inputValue("#seek"));
+    await page.waitForFunction(
+      (m) => +document.querySelector("#seek").value > m + 2,
+      strideStart,
+    );
+    await page.screenshot({ path: "work/stride-late12.png" });
     await page.click("#watch");
     const before = +(await page.inputValue("#seek"));
     await page.waitForTimeout(900);

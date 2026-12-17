@@ -1,5 +1,6 @@
+import { resolvePhoto } from "./resolve-photo";
 import { nikkei } from "./nikkei";
-import { streetWall } from "./katamachi";
+import { streetWall, westWall } from "./katamachi";
 import { roofLayer } from "./roofs";
 import * as T from "three";
 import models from "./lod2.json";
@@ -46,37 +47,8 @@ export function atlas(group, refresh) {
       geometry(b.data),
       new T.MeshBasicMaterial({ color: 0xbbb7ac, side: T.DoubleSide }),
     );
-    mesh.material.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <map_fragment>",
-        `
- #include <map_fragment>
- #ifdef USE_MAP
- vec2 texel = 1.0 / vec2(textureSize(map,0));
- vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
- float zoom=1.0-smoothstep(.6,1.5,max(length(dFdx(vMapUv)/texel),length(dFdy(vMapUv)/texel)));
- if(zoom>0.0){
- // Catmull-Rom reconstruction with nine bilinear samples.
- vec2 p=vMapUv/texel-.5;
- vec2 f=fract(p),base=(floor(p)+.5)*texel;
- vec2 w0=f*(-.5+f*(1.-.5*f));
- vec2 w3=.5*f*f*(f-1.);
- vec2 w2=f*(.5+f*(2.-1.5*f));
- vec2 mid=1.-w0-w3;
- vec2 c=base+texel*w2/mid;
- vec3 sum=vec3(0.);
- for(int i=0;i<3;i++){
- float y=i==0?base.y-texel.y:(i==1?c.y:base.y+2.*texel.y);
- float wy=i==0?w0.y:(i==1?mid.y:w3.y);
- sum+=wy*(w0.x*textureLod(map,vec2(base.x-texel.x,y),0.).rgb+
- mid.x*textureLod(map,vec2(c.x,y),0.).rgb+
- w3.x*textureLod(map,vec2(base.x+2.*texel.x,y),0.).rgb);
- }
- diffuseColor.rgb+=zoom*clamp(sum-diffuseColor.rgb,vec3(-.04),vec3(.04));
- }
- #endif`,
-      );
-    };
+    resolvePhoto(mesh.material);
+    if (b.uid.startsWith("bldg_6038b689")) westWall(mesh, refresh);
     if (b.uid.startsWith("bldg_7d04391d")) nikkei(mesh, refresh);
     if (b.uid.startsWith("bldg_cbd471b1")) streetWall(mesh, refresh);
     mesh.castShadow = true;
@@ -98,7 +70,7 @@ export function atlas(group, refresh) {
         mat.map = loader.load(assets[i], (texture) => {
           if (texture !== mat.map) return;
           texture.colorSpace = T.SRGBColorSpace;
-          texture.anisotropy = 8;
+          texture.anisotropy = 16;
           mat.color.set(0xffffff);
           if (!frame)
             frame = requestAnimationFrame(() => {

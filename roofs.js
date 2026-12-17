@@ -1,3 +1,4 @@
+import { resolvePhoto } from "./resolve-photo";
 import * as T from "three";
 import allTiles from "./roof-assets";
 import buildings from "./roofs.json";
@@ -56,7 +57,7 @@ function buildPatch(group, refresh, tiles, roofs) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 8;
+  map.anisotropy = 16;
   Promise.all(
     tiles.map(async ([x, y, uri]) => {
       const img = new Image();
@@ -69,6 +70,7 @@ function buildPatch(group, refresh, tiles, roofs) {
     refresh();
   });
   const material = new T.MeshBasicMaterial({ map, side: T.DoubleSide });
+  resolvePhoto(material);
   const positions = [],
     uv = [],
     indices = [];

@@ -28,3 +28,32 @@ export function streetWall(mesh, refresh) {
     new T.Mesh(geo, new T.MeshBasicMaterial({ map, side: T.DoubleSide })),
   );
 }
+
+// Estimated west elevation. Retain PLATEAU below the visible five floors.
+export function westWall(mesh, refresh) {
+  const map = new T.TextureLoader().load(image, () =>
+    requestAnimationFrame(refresh),
+  );
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 16;
+  const geo = new T.PlaneGeometry(1, 1, 1, 1);
+  const { position, uv } = geo.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i),
+      v = uv.getY(i);
+    position.setXYZ(
+      i,
+      200.87 + 8.99 * u,
+      12.12 + 15.14 * v,
+      -639.58 + 17.91 * u,
+    );
+    uv.setXY(
+      i,
+      (290 + 288 * u + v * (8 - 6 * u)) / 1600,
+      1 - (718 + u * 2 - v * (227 + 8 * u)) / 1200,
+    );
+  }
+  mesh.add(
+    new T.Mesh(geo, new T.MeshBasicMaterial({ map, side: T.DoubleSide })),
+  );
+}

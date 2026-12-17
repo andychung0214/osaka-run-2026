@@ -28,7 +28,7 @@ export function survey(group, refresh, point, bearing) {
     const h = height / 10;
     const map = loader.load(images[r.id], () => requestAnimationFrame(refresh));
     map.colorSpace = T.SRGBColorSpace;
-    map.anisotropy = 4;
+    map.anisotropy = 16;
     const mat = new T.MeshLambertMaterial({ map, side: T.DoubleSide });
     const display = new T.Scene();
     const fill = new T.HemisphereLight(0xfffaff, 0xd9d5cd, 2.15),

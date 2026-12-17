@@ -177,12 +177,63 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
     0.85,
     0x8a958f,
   );
+  // Pair of signs visible from the footbridge in Katamachi. Approximate placement.
+  const post = 742;
+  beam(pos(post, -7.7, 0), pos(post, -7.7, 3.8), 0.11, 0.11, 0x616367);
+  beam(pos(post, -7.7, 3.62), pos(post, -6.8, 3.62), 0.08, 0.08, 0x747777);
+  for (const limit of [false, true]) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#c33134";
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.beginPath();
+    ctx.arc(128, 128, 105, 0, 2 * Math.PI);
+    ctx.fillStyle = limit ? "#fdfbf1" : "#12408b";
+    ctx.fill();
+    if (limit) {
+      ctx.fillStyle = "#113d72";
+      ctx.font = "bold 124px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("50", 128, 170);
+    } else {
+      ctx.lineWidth = 22;
+      ctx.strokeStyle = "#c33134";
+      ctx.beginPath();
+      ctx.moveTo(44, 44);
+      ctx.lineTo(212, 212);
+      ctx.stroke();
+    }
+    const map = new T.CanvasTexture(canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    const disc = new T.Mesh(
+      new T.CircleGeometry(0.39, 48),
+      new T.MeshStandardMaterial({ map, roughness: 0.62 }),
+    );
+    disc.position.copy(pos(post - 0.1, limit ? -6.82 : -7.7, 3.62));
+    disc.rotation.y = -bearing(post);
+    disc.castShadow = true;
+    group.add(disc);
+  }
   const deck = [];
   for (const [start, end] of spans) {
     const silver = start === 1790,
       width = silver ? 11.5 : start === 566 ? 9.5 : 5.8;
     for (let m = start; m < end; m += 4) {
       const n = Math.min(end, m + 4);
+      if (m === start || n === end) {
+        const seam = m === start ? start + 0.45 : end - 0.45;
+        for (const gap of [-0.09, 0, 0.09]) {
+          const u = seam + gap;
+          beam(
+            pos(u, -width, 0.012),
+            pos(u, width, 0.012),
+            0.046,
+            0.046,
+            gap ? 0x999c9c : 0x272d35,
+          );
+        }
+      }
       const [a, b, c, d] = [
         pos(m, -width, -0.015),
         pos(m, width, -0.015),
@@ -192,6 +243,10 @@ diffuseColor.rgb+=vec3(.17,.28,.32)*smoothstep(1.2,2.,wave);`.replace(
       for (const pt of [a, b, c, a, c, d]) deck.push(...pt.toArray());
       for (const s of [-width, width]) {
         const at = (u, h) => pos(u, s, h);
+        if ((m - start) % 12 === 0) {
+          beam(at(m, 0.06), at(m, 0.32), 0.29, 0.29, 0x545a61);
+          beam(at(m, 0.93), at(m, 1.02), 0.19, 0.19, 0xefbd65);
+        }
         beam(at(m, 0), at(m, 1.24), 0.16, 0.16, 0x586575);
         for (let y of [0.32, 0.66, 1.13])
           beam(at(m, y), at(n, y), 0.095, 0.095, 0xc8d2d4);

@@ -1,3 +1,9 @@
+# V12
+
+[WebXR Input Profiles generic-hand](https://github.com/immersive-web/webxr-input-profiles/tree/main/packages/assets) © 2019 Amazon，採 [MIT](LICENSE-webxr.txt)。將 [left.glb](https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/left.glb) 置於 work/，執行 node make-hand.cjs 可重新產生轉軸、縮放與彎指後的 hand.json。右手以鏡射呈現。
+
+片町西牆採用下列 V8 的 DVMG 照片左側局部投影，沿用 CC BY 3.0。photos/ 的 0、1、2、3、4、6、10 改用下列 V5 相同作者與授權的原圖，保留既有取樣比例。
+
 # V11
 
 tenmabashi.jpg 採用 DVMG 的 [Tenmabashi - panoramio](https://commons.wikimedia.org/wiki/File:Tenmabashi_-_panoramio.jpg)，依 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 取樣、調亮與透視投影。2010 年上傳，僅供歷史立面及寝屋川橋路燈、欄杆參考。東野田出張所名稱參照[大阪市消防局](https://www.city.osaka.lg.jp/shobo/page/0000018935.html)，門面為示意。

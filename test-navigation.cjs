@@ -152,6 +152,9 @@ const assert = require("node:assert/strict"),
     console.log("photo buttons passed");
     await page.selectOption("#landmark", "716");
     await check(716);
+    await page.selectOption("#landmark", "729");
+    await check(729);
+    await page.screenshot({ path: "work/kat12.png" });
     await page.selectOption("#landmark", "642");
     await check(642);
     await page.screenshot({ path: "work/bridge8.png" });

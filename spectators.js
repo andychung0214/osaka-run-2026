@@ -6,7 +6,7 @@ export function spectators(city) {
   const batch = new T.InstancedMesh(
     new T.SphereGeometry(1, 8, 6),
     new T.MeshLambertMaterial(),
-    7400,
+    10500,
   );
   batch.frustumCulled = false;
   batch.castShadow = true;
@@ -43,6 +43,13 @@ export function spectators(city) {
     map.colorSpace = T.SRGBColorSpace;
     return new T.MeshBasicMaterial({ map, side: T.DoubleSide });
   });
+  const phones = new T.InstancedMesh(
+    new T.BoxGeometry(0.165, 0.083, 0.015),
+    new T.MeshStandardMaterial({ color: 0x171f27 }),
+    100,
+  );
+  phones.frustumCulled = false;
+  city.add(phones);
   const signs = Array.from({ length: 18 }, () => {
     const sign = new T.Mesh(new T.PlaneGeometry(1.46, 0.41), banners[0]);
     city.add(sign);
@@ -50,7 +57,7 @@ export function spectators(city) {
   });
   const rand = (i) => Math.abs(Math.sin(i * 47.27) * 27361) % 1;
   return (m, t, local, end) => {
-    batch.count = 0;
+    phones.count = batch.count = 0;
     shade.reset();
     let count = 0;
     for (let i = Math.floor(m) - 9; i < m + 95; i++) {
@@ -155,31 +162,68 @@ export function spectators(city) {
           limb(point(0, 0.89, 0.154), point(0, 1.37, 0.154), 0.009, 0xeee7df);
         }
         const flag = i % 13 === 0 && count < signs.length;
+        const filming = !flag && rand(seed + 36) < 0.21,
+          level = 1.57 + 0.018 * Math.sin(seed + t * 2);
+        if (filming) {
+          obj.position.copy(point(0, level, 0.36));
+          obj.rotation.set(0, a, 0);
+          obj.scale.setScalar(1);
+          obj.updateMatrix();
+          phones.setMatrixAt(phones.count++, obj.matrix);
+          oval(
+            point(0.053, level + 0.017, 0.369),
+            0.012,
+            0.012,
+            0.004,
+            0x637991,
+          );
+        }
         for (let j of [-1, 1]) {
           limb(point(0.113 * j, 0.86), point(0.132 * j, 0.08), 0.09, 0x263343);
           oval(point(0.132 * j, 0.055, 0.034), 0.096, 0.061, 0.125, 0x292632);
           const wave = Math.sin((3.2 + rand(seed) * 2.2) * t + seed + j);
-          const elbow = flag
-            ? point(0.31 * j, 1.63, 0.12)
-            : clap
-              ? point(0.25 * j, 1.15, 0.19)
-              : relaxed
-                ? point(0.26 * j, 1.09, 0.05)
-                : point(0.33 * j, 1.37 + 0.13 * wave, 0.11);
-          const hand = flag
-            ? point(j * 0.4, 1.96, 0.21)
-            : clap
-              ? point(
-                  j * (0.043 + 0.115 * Math.abs(Math.sin(t * 6 + seed))),
-                  1.343,
-                  0.36,
-                )
-              : relaxed
-                ? point(0.21 * j, 0.89, 0.16)
-                : point(j * (0.36 + 0.17 * wave), 1.69 + 0.13 * wave, 0.19);
+          const elbow = filming
+            ? point(0.224 * j, 1.315, 0.235)
+            : flag
+              ? point(0.31 * j, 1.63, 0.12)
+              : clap
+                ? point(0.25 * j, 1.15, 0.19)
+                : relaxed
+                  ? point(0.26 * j, 1.09, 0.05)
+                  : point(0.33 * j, 1.37 + 0.13 * wave, 0.11);
+          const hand = filming
+            ? point(0.084 * j, level, 0.36)
+            : flag
+              ? point(j * 0.4, 1.96, 0.21)
+              : clap
+                ? point(
+                    j * (0.043 + 0.115 * Math.abs(Math.sin(t * 6 + seed))),
+                    1.343,
+                    0.36,
+                  )
+                : relaxed
+                  ? point(0.21 * j, 0.89, 0.16)
+                  : point(j * (0.36 + 0.17 * wave), 1.69 + 0.13 * wave, 0.19);
           limb(point(0.164 * j, 1.38), elbow, 0.077, coat);
           limb(elbow, hand, 0.064, coat);
-          oval(hand, 0.052, 0.082, 0.042, skin);
+          oval(hand, 0.043, 0.065, 0.033, skin);
+          if (i - m < 22 && !filming && !clap && !relaxed && !flag)
+            for (let n = -1; n <= 2; n++)
+              oval(
+                hand
+                  .clone()
+                  .add(
+                    new T.Vector3(
+                      c * (n - 0.5) * 0.018,
+                      0.066,
+                      -s * (n - 0.5) * 0.018,
+                    ),
+                  ),
+                0.009,
+                0.043 - 0.005 * Math.abs(n),
+                0.01,
+                skin,
+              );
         }
         if (flag) {
           const sign = signs[count++];
@@ -191,6 +235,7 @@ export function spectators(city) {
       }
     }
     for (; count < signs.length; count++) signs[count].visible = false;
+    phones.instanceMatrix.needsUpdate = true;
     shade.finish();
     batch.instanceMatrix.needsUpdate = true;
     if (batch.instanceColor) batch.instanceColor.needsUpdate = true;

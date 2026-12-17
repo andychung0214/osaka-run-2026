@@ -162,6 +162,7 @@ export function scene(el, route, value, refresh) {
       weather === 2 ? 30 : 84 - Math.abs(day) * 30,
       Math.cos(az) * 89,
     );
+    leaf.userData.wind.value = phase / 9;
     cube.count = leaf.count = 0;
 
     const end = route.at(-1)[0],
@@ -385,7 +386,9 @@ export function scene(el, route, value, refresh) {
         : high
           ? -0.55
           : shopView
-            ? -0.03
+            ? m === 729
+              ? 0.42
+              : -0.03
             : m === 1381 && yaw === 0.866
               ? 0.12
               : m === 612 && yaw === -1.74
