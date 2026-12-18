@@ -211,7 +211,20 @@ export function runners(city) {
           0.111,
           hat ? shorts : 0x281e1a,
         );
-        if (hat) oval(0, hip + 0.765, 0.193, 0.098, 0.012, 0.092, shirt);
+        if (hat) {
+          oval(0, hip + 0.724, 0.189, 0.098, 0.011, 0.092, shirt);
+          oval(0, hip + 0.725, 0.08, 0.101, 0.012, 0.12, shirt);
+          oval(0, hip + 0.833, 0.086, 0.012, 0.006, 0.012, shirt);
+        } else if (j % 4 === 1)
+          oval(0, hip + 0.726, 0.084, 0.101, 0.018, 0.117, shirt);
+        const wrist = pt(...pose("lwrist")),
+          elbow = pt(...pose("lhumerus"));
+        limb(
+          wrist.clone().lerp(elbow, 0.08),
+          wrist.clone().lerp(elbow, 0.19),
+          0.042,
+          0x19242c,
+        );
         if (j % 5 === 2)
           limb(
             pt(hx, hy - 0.014, hz - 0.092),

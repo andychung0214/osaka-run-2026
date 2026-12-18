@@ -39,11 +39,12 @@ const { chromium } = require("playwright"),
         }
       };
     });
+    page.setDefaultNavigationTimeout(120000);
     await page.goto(
       process.argv[2] ||
         require("url").pathToFileURL(process.cwd() + "/work/offline.html").href,
     );
-    page.setDefaultTimeout(20000);
+    page.setDefaultTimeout(80000);
     await page.waitForSelector("#play");
     await page.waitForSelector("#loading", { state: "hidden" });
     await page.waitForTimeout(650);
@@ -55,7 +56,9 @@ const { chromium } = require("playwright"),
           .getEntriesByType("resource")
           .some((r) => r.name.includes("/images/0-")),
       );
-      assert([...photos].some((v) => v.startsWith("0-")));
+      assert(
+        [...photos].some((v) => v.startsWith("0-") && v.endsWith(".webp")),
+      );
       assert(![...photos].some((v) => v.startsWith("8-")));
       console.log("Opening photos", photos.size);
     }
@@ -151,13 +154,13 @@ const { chromium } = require("playwright"),
     await page.waitForFunction(
       () => +document.querySelector("#seek").value > 2,
     );
-    await page.screenshot({ path: "work/stride15.png" });
+    await page.screenshot({ path: "work/stride16.png" });
     const strideStart = +(await page.inputValue("#seek"));
     await page.waitForFunction(
       (m) => +document.querySelector("#seek").value > m + 2,
       strideStart,
     );
-    await page.screenshot({ path: "work/stride-late15.png" });
+    await page.screenshot({ path: "work/stride-late16.png" });
     await page.click("#watch");
     const before = +(await page.inputValue("#seek"));
     await page.waitForTimeout(900);

@@ -1,3 +1,7 @@
+## V16
+
+大阪市役所與 JR 難波駅改用下列 CC0 原始照片，線上預覽由 sharp 轉為 WebP。大阪府廳主圖另製成 WebP。布料、跑者與觀眾沿用原有模型及動作來源。試貼的本機照片只保留在當次頁面，不包含在網站發布內容中。
+
 # V14
 
 近景人物取自 [MakeHuman 基礎網格](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj) 與 [預設蒙皮權重](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/rigs/default_weights.mhw)，Data Collection AB、Joel Palmius、Jonas Hauquier，CC0。外露皮膚頂點色採用 [MakeHuman Skins 02](https://static.makehumancommunity.org/assets/assetpacks/skins02.html) 的 Mindfront Aksel Skin，CC0。服裝、頭髮與鞋面配色為本專案製作。手部沿用 V12 WebXR，動作來源沿用 V13。

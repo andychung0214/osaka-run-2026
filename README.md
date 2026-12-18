@@ -1,6 +1,8 @@
-# Osaka Run 2026 · V15
+# Osaka Run 2026 · V16
 
 [開啟回放](https://andychung0214.github.io/osaka-run-2026/) · [下載沿線建物比對表](https://andychung0214.github.io/osaka-run-2026/survey.csv) · [素材、授權與作者](CREDITS.md)
+
+V16 近景跑者和觀眾的上衣、短褲加入即時碰撞，改善手腕轉動與拍手姿勢。按「對照」可檢視照片預覽與高解析度原圖。在「屋頂航照」選擇建築，展開「試貼自己的外牆照片」，選取正面照片即可跳到賽道預覽。切換建築或重新整理會清除照片。
 
 V15 上衣從下襬到胸口增加連動，近景跑鞋分成鞋面、中底、外底與後跟。網頁依里程讀取照片。執行 node build.cjs 可同時建立網站 docs/ 與全程單檔 work/offline.html。離線使用請開啟後者。執行 python segments.py 可另產生 22 個獨立離線賽段。
 

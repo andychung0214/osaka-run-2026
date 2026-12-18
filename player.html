@@ -7,7 +7,7 @@
   <div id="world"></div>
   <div id="loading" role="status">載入 3D 模型與材質…</div>
   <div class="top">
-    <label>●　V15　/　PLATEAU</label
+    <label>●　V16　/　PLATEAU</label
     ><select id="section" aria-label="跳至賽段"></select>
     <select id="landmark" aria-label="地標與轉彎">
       <option value="">沿途地標 ↗</option>
@@ -41,6 +41,9 @@
     <button id="hideRef" aria-label="關閉照片">×</button
     ><img id="original" alt="建築參考照片" />
     <div id="caption"></div>
+    <a hidden id="fullPhoto" target="_blank" rel="noopener"
+      >開啟高解析度原圖 ↗</a
+    >
   </div>
   <footer>
     <article>
@@ -187,6 +190,20 @@
       >開啟街景 ↗</a
     >
     <p>日本國土地理院航照，北方朝上。這些建築的外牆仍為模擬。</p>
+    <details id="localWall">
+      <summary>試貼自己的外牆照片</summary>
+      <p>
+        請選擇已裁切的正面照片。預設依賽道方向估算牆面，可改選其他方向。照片僅在本機預覽，切換建築或重新整理即清除。
+      </p>
+      <select id="wallFace" aria-label="外牆方向"></select
+      ><input
+        type="file"
+        id="wallFile"
+        aria-label="選取外牆照片"
+        accept="image/png,image/jpeg,image/webp"
+      /><button id="wallClear" disabled>清除照片</button>
+      <p id="wallState" role="status"></p>
+    </details>
   </section>
   <div id="photoList"></div>
   <a href="./survey.csv" target="_blank" download id="inventory"

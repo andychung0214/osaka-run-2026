@@ -20,10 +20,34 @@ export function forearm(shaft, grip, side) {
     const w = T.MathUtils.smoothstep(y, -0.069, 0.12);
     weights.push(1 - w, w, 0, 0);
     indices.push(0, 1, 0, 0);
-    const shadow = 1 - 0.23 * Math.exp(-((y + 0.048) ** 2) / 0.007);
-    colors.push(shadow, shadow * (0.97 + 0.06 * z), shadow * (0.92 + 0.18 * z));
+    const dorsal = Math.max(0, z / 0.14),
+      u = x * side + 0.032 * y;
+    const vein =
+      Math.exp(-((u - 0.052 - 0.012 * Math.sin(y * 12)) ** 2) / 0.00026) *
+      dorsal;
+    if (i < shaft.attributes.position.count) {
+      const ridge =
+        Math.exp(-((u + 0.03) ** 2) / 0.00038) +
+        0.6 * Math.exp(-((u - 0.017) ** 2) / 0.00016);
+      p.setZ(
+        i,
+        z +
+          0.006 * ridge * dorsal * Math.exp(-((y + 0.25) ** 2) / 0.104) +
+          0.002 * vein,
+      );
+    }
+    const shadow =
+      1 -
+      0.09 * vein -
+      (side < 0 ? 0.29 : 0.09) * Math.exp(-((y + 0.048) ** 2) / 0.007);
+    colors.push(
+      shadow,
+      shadow * (0.97 + 0.066 * vein + 0.06 * z),
+      shadow * (0.92 + 0.18 * z),
+    );
     uv.push(Math.atan2(x, z) / Math.PI, y * 2);
   }
+  geo.computeVertexNormals();
   geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   geo.setAttribute("skinIndex", new T.Uint16BufferAttribute(indices, 4));
@@ -36,6 +60,8 @@ export function forearm(shaft, grip, side) {
   }
   const pores = new T.DataTexture(pixels, 256, 256, T.RedFormat);
   pores.wrapS = pores.wrapT = T.RepeatWrapping;
+  pores.generateMipmaps = true;
+  pores.minFilter = T.LinearMipmapLinearFilter;
   pores.magFilter = T.LinearFilter;
   pores.needsUpdate = true;
   const mesh = new T.SkinnedMesh(

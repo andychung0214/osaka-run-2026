@@ -1,4 +1,4 @@
-import { jersey } from "./jersey.mjs";
+import { jersey, pattern } from "./jersey.mjs";
 import * as T from "three";
 import data from "./body14.json";
 import { knit } from "./fabric";
@@ -42,7 +42,7 @@ for (let i = 0; i < data.zone.length; i++) {
   }
   positions.splice(i * 3, 3, x, y, z);
   uv.push(a / 6.283, y);
-  cloth.push(mid && data.zone[i] === 1 ? clamp((0.55 - y) * 6, 0, 1) : 0);
+  cloth.push([1, 2].includes(data.zone[i]) ? 1 : 0);
 }
 geometry.setIndex(data.indices);
 geometry.setAttribute("position", attribute(positions, 3));
@@ -71,6 +71,7 @@ keys.forEach((k, i) => {
   const v = smooth.get(k).normalize();
   normals.setXYZ(i, v.x, v.y, v.z);
 });
+const cut = pattern(positions, data, normals.array);
 const fabric = knit();
 const basis = rest.map((p, i) => {
   let target = rest[i + 1];
@@ -87,7 +88,9 @@ function make(city) {
   geo.setIndex(geometry.index);
   const colors = attribute(new Float32Array(positions.length), 3);
   geo.setAttribute("color", colors);
-  const clothSim = jersey(),
+  const shift = attribute(new Float32Array(positions.length), 3);
+  geo.setAttribute("clothShift", shift);
+  const clothSim = jersey(cut),
     kit = { value: new T.Color() },
     bottom = { value: new T.Color() },
     variant = { value: 0 };
@@ -99,23 +102,18 @@ function make(city) {
   const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
   for (const m of [mat, depth])
     m.onBeforeCompile = (s) => {
-      s.uniforms.hem = { value: clothSim.offset };
       s.vertexShader =
-        "attribute float drape; uniform float hem[36]; varying vec3 textile; varying vec3 localBody;\n" +
+        "attribute float drape; attribute vec3 clothShift; varying vec3 textile; varying vec3 localBody;\n" +
         s.vertexShader.replace(
           "#include <begin_vertex>",
           `
  #include <begin_vertex>
- float sector=fract(atan(position.x,position.z)/6.2831853)*12.;
- int k=int(floor(sector))%12;
- float level=clamp((position.y-.115)*5.8,0.,2.);
- int row=min(1,int(level))*12;
- int left=row+k,right=row+(k+1)%12;
- float ripple=mix(mix(hem[left],hem[right],fract(sector)),mix(hem[left+12],hem[right+12],fract(sector)),level-float(row)/12.);
- transformed.xz+=normalize(position.xz+vec2(.00001))*drape*(.007+ripple+.005*sin(sector*6.283+position.y*18.));
- transformed.y+=drape*ripple*.5;
  localBody=position; textile=vec3(uv,drape);`,
         );
+      s.vertexShader = s.vertexShader.replace(
+        "#include <skinning_vertex>",
+        "#include <skinning_vertex>\ntransformed += clothShift;",
+      );
       if (m === mat) {
         s.uniforms.topColor = kit;
         s.uniforms.shortsColor = bottom;
@@ -209,7 +207,6 @@ function make(city) {
     colors.needsUpdate = true;
   }
   function pose(points, t) {
-    clothSim.step(t, points[0].y, points[9].z - points[3].z);
     for (let i = 0; i < bones.length; i++) {
       const b = bones[i],
         p = points[i],
@@ -236,6 +233,7 @@ function make(city) {
           Math.atan2(points[9].z - points[3].z, points[3].x - points[9].x),
         );
     }
+    if (clothSim.step(t, bones, shift.array)) shift.needsUpdate = true;
   }
   return { body, pose, tint };
 }
@@ -304,7 +302,7 @@ export function runningBones(pose) {
 export function cheeringBones(arms) {
   const p = [V(0, 0.87, 0), V(0, 1.412, 0), V(0, 1.53, 0)],
     tips = [];
-  for (const j of [-1, 1]) {
+  for (const j of [1, -1]) {
     const [elbow, hand] = arms[j];
     p.push(
       V(0.168 * j, 1.36, 0),

@@ -1,51 +1,208 @@
-// Three coupled rings. Anchor the upper edge near the shoulders.
-export function jersey() {
-  const offset = new Float32Array(36),
-    speed = new Float32Array(36),
-    force = new Float32Array(36);
-  let time, height, turn;
-  function reset() {
-    time = undefined;
-    offset.fill(0);
-    speed.fill(0);
+import { Vector3 } from "three";
+const v = () => new Vector3();
+// Cluster the garment mesh and weld material boundaries to the same particles.
+export function pattern(positions, data, normals) {
+  const groups = new Map(),
+    ids = new Map(),
+    nodes = [],
+    edges = [],
+    seen = new Set();
+  const keys = data.zone.map((_, i) =>
+    positions.slice(3 * i, 3 * i + 3).join(","),
+  );
+  data.zone.forEach((z, i) => {
+    if (z !== 1 && z !== 2) return;
+    const p = v().fromArray(positions, 3 * i);
+    const key = [z, ...p.toArray().map((x) => Math.round(x / 0.035))].join(",");
+    if (!groups.has(key)) {
+      groups.set(key, nodes.length);
+      nodes.push({
+        rest: v(),
+        normal: v(),
+        weights: new Map(),
+        indices: [],
+        count: 0,
+        zone: z,
+      });
+    }
+    const id = groups.get(key),
+      n = nodes[id];
+    ids.set(keys[i], id);
+    n.rest.add(p);
+    n.normal.add(v().fromArray(normals, 3 * i));
+    n.count++;
+    for (let j = i * 4; j < i * 4 + 4; j++) {
+      const b = data.joints[j],
+        w = data.weights[j];
+      if (w) n.weights.set(b, (n.weights.get(b) || 0) + w);
+    }
+  });
+  keys.forEach((k, i) => {
+    if (ids.has(k)) nodes[ids.get(k)].indices.push(i * 3);
+  });
+  for (const n of nodes) {
+    n.rest.divideScalar(n.count);
+    n.normal.normalize();
+    const total = [...n.weights.values()].reduce((a, b) => a + b);
+    n.bind = [...n.weights].map(([b, w]) => [
+      b,
+      w / total,
+      n.rest.clone().sub(v().fromArray(data.rest[b])),
+    ]);
   }
-  function step(t, y, angle) {
-    if (time === undefined || t < time || t - time > 0.3) reset();
-    let dt = time === undefined ? 0 : t - time;
-    const kick = dt ? Math.max(-1.2, Math.min(1.2, (y - height) / dt)) : 0;
-    const twist = dt ? Math.max(-3, Math.min(3, (angle - turn) / dt)) : 0;
-    time = t;
-    height = y;
-    turn = angle;
-    while (dt > 0) {
-      const h = Math.min(dt, 1 / 120);
-      dt -= h;
-      for (let i = 0; i < 36; i++) {
-        const sector = i % 12,
-          row = i - sector,
-          phi = (sector * Math.PI) / 6;
-        const q = offset[i],
-          below = i >= 12 ? offset[i - 12] : q,
-          above = i < 24 ? offset[i + 12] : 0;
-        const bend =
-          offset[row + ((sector + 11) % 12)] +
-          offset[row + ((sector + 1) % 12)] -
-          2 * q;
-        force[i] =
-          91 * bend +
-          124 * (below + above - 2 * q) -
-          145 * q -
-          10 * speed[i] +
-          (1 - row / 40) *
-            (kick * 2 * Math.cos(phi) +
-              twist * 0.42 * Math.sin(2 * phi) +
-              0.48 * Math.sin(2 * sector + t * 8));
-      }
-      for (let i = 0; i < 36; i++) {
-        speed[i] += force[i] * h;
-        offset[i] = Math.min(0.022, Math.max(-0.006, offset[i] + speed[i] * h));
-      }
+  for (let i = 0; i < data.indices.length; i++) {
+    const a = ids.get(keys[data.indices[i]]),
+      b = ids.get(keys[data.indices[i % 3 === 2 ? i - 2 : i + 1]]);
+    if (a == null || b == null || a === b) continue;
+    const k = Math.min(a, b) * nodes.length + Math.max(a, b);
+    if (!seen.has(k)) {
+      seen.add(k);
+      edges.push([a, b]);
     }
   }
-  return { offset, reset, step };
+  return { nodes, edges };
+}
+export function jersey({ nodes, edges }) {
+  const particles = nodes.map((node) => ({
+    node,
+    x: v(),
+    old: v(),
+    target: v(),
+    normal: v(),
+    delta: v(),
+  }));
+  const links = edges.map(([a, b]) => ({
+    a: particles[a],
+    b: particles[b],
+    length: 0,
+  }));
+  const capsules = [3, 4, 9, 10, 6, 12].map((id, i) => ({
+    id,
+    axis: v(),
+    r: i >= 4 ? 0.078 : i % 2 ? 0.043 : 0.054,
+  }));
+  const d = v(),
+    grid = new Int32Array(4096),
+    next = new Int32Array(nodes.length);
+  const hash = (i, j, k) =>
+    ((i * 73856093) ^ (j * 19349663) ^ (k * 83492791)) & 4095;
+  let last;
+  function step(t, bones, out) {
+    if (t === last) return false;
+    const dt = t - last,
+      reset = !(dt > 0 && dt < 0.24);
+    last = t;
+    const h = reset ? 1 / 60 : Math.min(dt, 0.033);
+    for (const c of capsules) {
+      c.start = bones[c.id].position;
+      c.axis.subVectors(bones[c.id + 1].position, c.start);
+      c.len = Math.max(c.axis.lengthSq(), 1e-9);
+    }
+    grid.fill(-1);
+    let index = 0;
+    for (const p of particles) {
+      const { node, x, old, target, normal } = p;
+      target.setScalar(0);
+      normal.setScalar(0);
+      for (const [id, w, local] of node.bind) {
+        const b = bones[id];
+        target.addScaledVector(
+          d.copy(local).applyQuaternion(b.quaternion).add(b.position),
+          w,
+        );
+        normal.addScaledVector(
+          d.copy(node.normal).applyQuaternion(b.quaternion),
+          w,
+        );
+      }
+      normal.normalize();
+      if (reset) {
+        x.copy(target).addScaledVector(normal, 0.005);
+        old.copy(x);
+      } else {
+        d.subVectors(x, old).multiplyScalar(Math.exp(-14 * h));
+        old.copy(x);
+        x.add(d);
+        x.lerp(target, 1 - Math.exp(-19 * h));
+        x.y -= 9.81 * h * h;
+        x.addScaledVector(
+          normal,
+          h *
+            h *
+            (14 + 8 * Math.sin(12 * t + 17 * node.rest.x + 23 * node.rest.y)),
+        );
+      }
+      // Sweep overlapping cells for contacts between nonadjacent folds.
+      const gx = Math.floor(x.x * 50),
+        gy = Math.floor(x.y * 50),
+        gz = Math.floor(x.z * 50);
+      for (let i = gx - 1; i <= gx + 1; i++)
+        for (let j = gy - 1; j <= gy + 1; j++)
+          for (let k = gz - 1; k <= gz + 1; k++) {
+            for (
+              let other = grid[hash(i, j, k)];
+              other !== -1;
+              other = next[other]
+            ) {
+              const first = particles[other],
+                l2 = x.distanceToSquared(first.x);
+              if (
+                l2 >= 0.019 ** 2 ||
+                first.node.rest.distanceToSquared(node.rest) <= 0.0025
+              )
+                continue;
+              if (l2 === 0)
+                d.subVectors(node.rest, first.node.rest).setLength(0.0095);
+              else
+                d.subVectors(x, first.x).multiplyScalar(
+                  0.5 * (0.019 / Math.sqrt(l2) - 1),
+                );
+              x.add(d);
+              first.x.sub(d);
+            }
+          }
+      const key = hash(gx, gy, gz);
+      next[index] = grid[key];
+      grid[key] = index++;
+    }
+    for (const e of links) e.length = e.a.target.distanceTo(e.b.target);
+    for (let pass = 0; pass < 3; pass++) {
+      for (const { a, b, length } of links) {
+        d.subVectors(a.x, b.x);
+        const l = d.length();
+        if (l > 1e-7) {
+          d.multiplyScalar((0.36 * (l - length)) / l);
+          a.x.sub(d);
+          b.x.add(d);
+        }
+      }
+      for (const { x, target, normal, node, delta } of particles) {
+        for (const c of capsules) {
+          if (node.weights.has(c.id)) continue;
+          d.subVectors(x, c.start);
+          d.addScaledVector(
+            c.axis,
+            -Math.min(1, Math.max(0, d.dot(c.axis) / c.len)),
+          );
+          const l = d.lengthSq();
+          if (l < c.r * c.r && l > 1e-9)
+            x.addScaledVector(d, c.r / Math.sqrt(l) - 1);
+        }
+        delta.subVectors(x, target);
+        const depth = delta.dot(normal);
+        delta.addScaledVector(normal, -depth).clampLength(0, 0.013);
+        delta.addScaledVector(normal, Math.max(0.002, Math.min(0.018, depth)));
+        x.copy(target).add(delta);
+      }
+    }
+    for (const { node, delta } of particles)
+      for (const i of node.indices) delta.toArray(out, i);
+    return true;
+  }
+  return {
+    step,
+    reset() {
+      last = undefined;
+    },
+  };
 }

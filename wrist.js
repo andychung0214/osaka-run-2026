@@ -29,12 +29,15 @@ export function wrist(renderer) {
       [-1.23, 0.182, 0.17],
       [-0.86, 0.191, 0.164],
       [-0.65, 0.185, 0.166],
+      [-0.54, 0.176, 0.159],
       [-0.42, 0.161, 0.145],
+      [-0.32, 0.145, 0.131],
       [-0.21, 0.126, 0.114],
+      [-0.156, 0.118, 0.109],
       [-0.1, 0.112, 0.101],
       [-0.008, 0.099, 0.082],
     ],
-    36,
+    64,
   );
   const arms = [-1, 1].map((side) => {
     const group = new T.Group();
@@ -225,6 +228,8 @@ export function wrist(renderer) {
         elbow = pose(prefix + "humerus"),
         wave = T.MathUtils.clamp((w[2] - 0.21) * 6, -1, 1),
         flex = w[1] - elbow[1];
+      arm.userData.hand.rotation.y =
+        side * (0.09 * wave + 0.041 * Math.sin(phase + 0.45)) * (1 - f);
       arm.userData.hand.rotation.z = side * 0.095 * wave * (1 - f);
       arm.userData.hand.rotation.x = (flex - 0.09) * 0.46 * (1 - f);
       const x = side * (aspect * 0.52 - scale * (0.17 - Math.abs(w[0])) * 1.4);

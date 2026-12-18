@@ -4,7 +4,7 @@ const http = require("node:http"),
   { spawn } = require("node:child_process");
 const server = http.createServer((req, res) => {
   const name = new URL(req.url, "http://localhost").pathname;
-  if (name !== "/" && !/^\/images\/[\w-]+\.jpg$/.test(name)) {
+  if (name !== "/" && !/^\/images\/[\w-]+\.(jpg|webp)$/.test(name)) {
     res.writeHead(404).end();
     return;
   }
@@ -14,7 +14,12 @@ const server = http.createServer((req, res) => {
     return;
   }
   res.writeHead(200, {
-    "Content-Type": name === "/" ? "text/html; charset=utf-8" : "image/jpeg",
+    "Content-Type":
+      name === "/"
+        ? "text/html; charset=utf-8"
+        : name.endsWith(".webp")
+          ? "image/webp"
+          : "image/jpeg",
   });
   fs.createReadStream(file).pipe(res);
 });

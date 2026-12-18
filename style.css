@@ -431,6 +431,18 @@ main.studying #reference img {
   padding: 12px;
   border-radius: 10px;
 }
+#localWall {
+  margin-top: 10px;
+  font-size: 14px;
+}
+#localWall summary {
+  cursor: pointer;
+}
+#wallFile {
+  max-width: 100%;
+  margin: 6px 0;
+}
+#wallFace,
 #roofList,
 #building {
   display: block;
@@ -507,7 +519,7 @@ header em {
   color: white;
 }
 header i {
-  background:#16965c;
+  background: #16965c;
   border-radius: 0;
   transform: skew(-25deg);
   width: 5px;

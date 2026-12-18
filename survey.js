@@ -16,6 +16,8 @@ const source = (r) =>
     : "https://creativecommons.org/licenses/by-sa/" +
       r.license.split(" ").at(-1) +
       "/";
+const preview = (src) =>
+  src.startsWith("data:") ? src : src.replace(/\.jpg$/, ".webp");
 const hall = {
   at: 0,
   id: "hall",
@@ -232,8 +234,16 @@ export function registerPhotos(select, lo, hi, show) {
     button.onclick = () => {
       dialog.close();
       show(r.at);
-      document.getElementById("original").src =
-        r.photo || (r === hall ? mainHall : images[r.id]);
+      const src = r.photo || (r === hall ? mainHall : images[r.id]);
+      const photo = document.getElementById("original");
+      photo.onerror = () => {
+        photo.onerror = null;
+        photo.src = src;
+      };
+      photo.src = preview(src);
+      const full = document.getElementById("fullPhoto");
+      full.hidden = src === preview(src);
+      full.href = src;
       document.getElementById("caption").innerHTML =
         credit +
         (r.photo
@@ -272,24 +282,29 @@ function updateSurface(surface, m, refresh) {
   if (d > 280 || mat.map || surface.pending) return;
   const token = {};
   surface.pending = token;
-  loader.load(
-    src,
-    (texture) => {
-      if (surface.pending !== token) {
-        texture.dispose();
-        return;
-      }
-      surface.pending = null;
-      texture.colorSpace = T.SRGBColorSpace;
-      texture.anisotropy = 16;
-      mat.color.set(0xffffff);
-      mat.map = texture;
-      mat.needsUpdate = true;
-      requestAnimationFrame(refresh);
-    },
-    undefined,
-    () => {
-      if (surface.pending === token) surface.pending = null;
-    },
-  );
+  function load(url) {
+    loader.load(
+      url,
+      (texture) => {
+        if (surface.pending !== token) {
+          texture.dispose();
+          return;
+        }
+        surface.pending = null;
+        texture.colorSpace = T.SRGBColorSpace;
+        texture.anisotropy = 16;
+        mat.color.set(0xffffff);
+        mat.map = texture;
+        mat.needsUpdate = true;
+        requestAnimationFrame(refresh);
+      },
+      undefined,
+      () => {
+        if (surface.pending !== token) return;
+        if (url !== src) load(src);
+        else surface.pending = null;
+      },
+    );
+  }
+  load(preview(src));
 }

@@ -1,3 +1,4 @@
+import { wallPreview } from "./wall-preview";
 import { resolvePhoto } from "./resolve-photo";
 import * as T from "three";
 import allTiles from "./roof-assets";
@@ -5,6 +6,7 @@ import buildings from "./roofs.json";
 import city from "./city.json";
 
 export function roofLayer(group, refresh) {
+  wallPreview(group, refresh);
   const patches = new Map();
   const targets = buildings.map((b) => {
     const p = city[b.index][2];
@@ -112,10 +114,10 @@ function buildPatch(group, refresh, tiles, roofs) {
       );
     const center = box.getCenter(new T.Vector3()),
       size = box.getSize(v);
-    const span = Math.max(size.x / aspect, size.z) * 0.87;
+    const span = Math.max(size.x / aspect, size.z) * 0.74;
     camera.position.copy(center);
     camera.position.y += 500;
-    camera.position.z += span * 0.18;
+    camera.position.z += span * 0.12;
     camera.rotation.x = -Math.PI / 2;
     camera.left = -span * aspect;
     camera.right = span * aspect;

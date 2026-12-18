@@ -85,11 +85,15 @@ export function spectators(city) {
           height = 0.89 + 0.18 * rand(seed + 5),
           coat = palette[Math.floor(rand(seed + 4) * palette.length)];
         const point = (u, h, v = 0) =>
-          new T.Vector3(x + u * c + v * s, h * height, -z - u * s + v * c);
+          new T.Vector3(
+            x + height * (u * c + v * s),
+            h * height,
+            -z + height * (-u * s + v * c),
+          );
         function oval(p, w, h, d, col) {
           obj.position.copy(p);
           obj.rotation.set(0, a, 0);
-          obj.scale.set(w, h * height, d);
+          obj.scale.set(w * height, h * height, d * height);
           fill(col);
         }
         function limb(a, b, r, col) {
@@ -237,10 +241,11 @@ export function spectators(city) {
                   : arm("hand");
           if (detailed) {
             arms[j] = [elbow, hand].map((p) =>
-              new T.Vector3(p.x - x, p.y / height, p.z + z).applyAxisAngle(
-                up,
-                -a,
-              ),
+              new T.Vector3(
+                (p.x - x) / height,
+                p.y / height,
+                (p.z + z) / height,
+              ).applyAxisAngle(up, -a),
             );
             continue;
           }
@@ -282,6 +287,39 @@ export function spectators(city) {
           oval(point(0, 1.605, 0.012), 0.098, 0.092, 0.11, hair);
           for (const j of [-1, 1])
             oval(point(j * 0.031, 1.56, 0.108), 0.012, 0.009, 0.008, 0x211e1b);
+          for (const j of [-1, 1]) {
+            oval(point(j * 0.034, 1.58, 0.102), 0.021, 0.004, 0.006, hair);
+            if (style === 2)
+              oval(point(j * 0.079, 1.532, -0.029), 0.033, 0.119, 0.072, hair);
+            if (style === 4)
+              oval(
+                point(j * 0.036, 1.56, 0.114),
+                0.032,
+                0.022,
+                0.009,
+                0x28333b,
+              );
+          }
+          oval(
+            point(0, 1.498, 0.104),
+            0.022,
+            0.005 + 0.006 * Math.max(0, Math.sin(t * 5 + seed)),
+            0.007,
+            0x813e37,
+          );
+          if (style === 1) {
+            oval(point(0, 1.644, 0.015), 0.108, 0.074, 0.128, coat);
+            oval(point(0, 1.615, 0.119), 0.094, 0.009, 0.092, coat);
+          }
+          if (style === 3 || style === 4) {
+            oval(point(0, 1.436, 0.014), 0.126, 0.048, 0.121, 0xe5cba1);
+            limb(
+              point(0.05, 1.432, 0.111),
+              point(0.095, 1.177, 0.153),
+              0.036,
+              0xcaa26c,
+            );
+          }
           detailedCount++;
         }
         if (flag) {

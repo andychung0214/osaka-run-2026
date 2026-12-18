@@ -1,3 +1,4 @@
+const sharp = require("sharp");
 const fs = require("node:fs"),
   path = require("node:path"),
   esbuild = require("esbuild");
@@ -5,6 +6,20 @@ const read = (f) => fs.readFileSync(f, "utf8");
 const splitPhotos = {
   name: "route-photos",
   setup(build) {
+    build.onLoad({ filter: /[\\/]main-hall\.jpg$/ }, async ({ path }) => ({
+      contents:
+        "export default " +
+        JSON.stringify(
+          "data:image/webp;base64," +
+            (
+              await sharp(path)
+                .resize({ width: 2560, withoutEnlargement: true })
+                .webp({ quality: 91 })
+                .toBuffer()
+            ).toString("base64"),
+        ),
+      loader: "js",
+    }));
     build.onLoad({ filter: /[\\/](photos[\\/]\d+|near\d+)\.jpg$/ }, (args) => ({
       contents: fs.readFileSync(args.path),
       loader: "file",
@@ -42,6 +57,16 @@ async function build(offline) {
     } else {
       fs.mkdirSync(path.dirname(file.path), { recursive: true });
       fs.writeFileSync(file.path, file.contents);
+      if (file.path.endsWith(".jpg"))
+        await sharp(file.contents)
+          .resize({
+            width: 1440,
+            height: 1440,
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+          .webp({ quality: 85 })
+          .toFile(file.path.replace(/\.jpg$/, ".webp"));
     }
   }
 }

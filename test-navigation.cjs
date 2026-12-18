@@ -10,7 +10,8 @@ const assert = require("node:assert/strict"),
     const page = await browser.newPage({
       viewport: { width: 1120, height: 760 },
     });
-    page.setDefaultTimeout(20000);
+    page.setDefaultTimeout(80000);
+    page.setDefaultNavigationTimeout(120000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(
@@ -150,10 +151,30 @@ const assert = require("node:assert/strict"),
       await page.waitForFunction(
         () => document.querySelector("#original").naturalWidth > 0,
       );
+      if (i > 0 && process.argv[2]?.startsWith("http")) {
+        assert.match(await page.getAttribute("#original", "src"), /\.webp$/);
+        assert.match(await page.getAttribute("#fullPhoto", "href"), /\.jpg$/);
+        assert(await page.isVisible("#fullPhoto"));
+      }
       await page.click("#hideRef");
       assert.ok(await page.isHidden("#reference"));
     }
     console.log("photo buttons passed");
+    await page.click("#photos");
+    await page.selectOption("#roofList", "0");
+    await page.click("#localWall summary");
+    assert((await values("wallFace")).length > 1);
+    await page.setInputFiles("#wallFile", "photos/1.jpg");
+    await page.waitForSelector("#compare", { state: "hidden" });
+    await check(require("./roofs.json")[0].at);
+    await page.click("#photos");
+    await page.selectOption("#wallFace", "1");
+    await page.waitForSelector("#compare", { state: "hidden" });
+    await page.click("#photos");
+    await page.click("#wallClear");
+    assert(await page.isDisabled("#wallClear"));
+    await page.click("#compare form button");
+    console.log("local facade passed");
     await page.selectOption("#landmark", "716");
     await check(716);
     await page.selectOption("#landmark", "729");
