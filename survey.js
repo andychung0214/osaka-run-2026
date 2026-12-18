@@ -9,7 +9,7 @@ import mainHall from "./main-hall.jpg";
 import places from "./places.json";
 export const junctions = places[1];
 export const views = new Map();
-const loader = new T.TextureLoader();
+const loader = new T.TextureLoader(new T.LoadingManager());
 const source = (r) =>
   r.license === "CC0"
     ? "https://creativecommons.org/publicdomain/zero/1.0/"
@@ -30,13 +30,15 @@ const entries = [
   ...nearby.map((r, i) => ({ ...r, photo: i ? nakano : railway })),
 ];
 export function survey(group, refresh, point, bearing) {
+  const surfaces = [];
   for (const r of records) {
     const [, height, p, tri] = city.find((row) => row[0] === r.name);
     const h = height / 10;
-    const map = loader.load(images[r.id], () => requestAnimationFrame(refresh));
-    map.colorSpace = T.SRGBColorSpace;
-    map.anisotropy = 16;
-    const mat = new T.MeshLambertMaterial({ map, side: T.DoubleSide });
+    const mat = new T.MeshLambertMaterial({
+      color: 0xb1b4b4,
+      side: T.DoubleSide,
+    });
+    surfaces.push({ at: r.at, src: images[r.id], mat });
     const display = new T.Scene();
     const fill = new T.HemisphereLight(0xfffaff, 0xd9d5cd, 2.15),
       key = new T.DirectionalLight(0xffeed5, 1.38);
@@ -168,6 +170,7 @@ export function survey(group, refresh, point, bearing) {
     const cell = Math.floor(m / 25);
     if (cell === lastCell) return;
     lastCell = cell;
+    for (const surface of surfaces) updateSurface(surface, m, refresh);
     let count = 0;
     for (const [at, name] of junctions) {
       if (at < m - 45 || at > m + 170 || count === signs.length) continue;
@@ -250,4 +253,43 @@ export function registerPhotos(select, lo, hi, show) {
     document.getElementById("reference").hidden = true;
     document.getElementById("seek").dispatchEvent(new Event("input"));
   };
+}
+
+// Keep a wider eviction range so short seeks don't churn textures.
+function updateSurface(surface, m, refresh) {
+  const { at, src, mat } = surface;
+  const d = Math.abs(m - at);
+  if (d > 650) {
+    surface.pending = null;
+    if (mat.map) {
+      mat.map.dispose();
+      mat.map = null;
+      mat.color.set(0xb1b4b4);
+      mat.needsUpdate = true;
+    }
+    return;
+  }
+  if (d > 280 || mat.map || surface.pending) return;
+  const token = {};
+  surface.pending = token;
+  loader.load(
+    src,
+    (texture) => {
+      if (surface.pending !== token) {
+        texture.dispose();
+        return;
+      }
+      surface.pending = null;
+      texture.colorSpace = T.SRGBColorSpace;
+      texture.anisotropy = 16;
+      mat.color.set(0xffffff);
+      mat.map = texture;
+      mat.needsUpdate = true;
+      requestAnimationFrame(refresh);
+    },
+    undefined,
+    () => {
+      if (surface.pending === token) surface.pending = null;
+    },
+  );
 }

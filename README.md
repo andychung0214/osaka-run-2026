@@ -1,6 +1,8 @@
-# Osaka Run 2026 · V14
+# Osaka Run 2026 · V15
 
 [開啟回放](https://andychung0214.github.io/osaka-run-2026/) · [下載沿線建物比對表](https://andychung0214.github.io/osaka-run-2026/survey.csv) · [素材、授權與作者](CREDITS.md)
+
+V15 上衣從下襬到胸口增加連動，近景跑鞋分成鞋面、中底、外底與後跟。網頁依里程讀取照片。執行 node build.cjs 可同時建立網站 docs/ 與全程單檔 work/offline.html。離線使用請開啟後者。執行 python segments.py 可另產生 22 個獨立離線賽段。
 
 V14 近景跑者與觀眾採用 MakeHuman 蒙皮模型。運動上衣下襬以彈簧模擬，第一人稱手腕與前臂連動。介面改用森林綠。下載[前兩公里待補外牆比對表](https://andychung0214.github.io/osaka-run-2026/facades-0-2km.csv)。單檔約 52 MB。
 

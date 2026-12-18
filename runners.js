@@ -1,8 +1,10 @@
+import { footwear } from "./footwear";
 import { athletes, runningBones } from "./athletes";
 import { runningPose } from "./motion";
 import { apparel, footShadows } from "./anatomy";
 import * as T from "three";
 export function runners(city) {
+  const footwearPool = footwear(city);
   const nearby = athletes(city, 10);
   const kit = apparel(city),
     shade = footShadows(city);
@@ -27,6 +29,13 @@ export function runners(city) {
     batch.setMatrixAt(batch.count, temp.matrix);
     batch.setColorAt(batch.count++, color.set(c));
   }
+  const bibSurface = new T.PlaneGeometry(0.236, 0.152, 12, 3);
+  const surface = bibSurface.attributes.position;
+  for (let i = 0; i < surface.count; i++) {
+    const u = surface.getX(i);
+    surface.setZ(i, -1.32 * u * u);
+  }
+  bibSurface.computeVertexNormals();
   const bibs = Array.from({ length: 88 }, (_, i) => {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
@@ -47,13 +56,19 @@ export function runners(city) {
       128,
       116,
     );
-    g.fillRect(12, 133, 232, 7);
+    g.fillRect(12, 133, 232, 4);
+    g.font = "bold 16px Arial";
+    g.fillText("OSAKA   •   2026", 128, 156);
+    for (const x of [9, 247])
+      for (const y of [9, 155]) {
+        g.beginPath();
+        g.arc(x, y, 4, 0, Math.PI * 2);
+        g.fillStyle = "#999";
+        g.fill();
+      }
     const map = new T.CanvasTexture(canvas);
     map.colorSpace = T.SRGBColorSpace;
-    const bib = new T.Mesh(
-      new T.PlaneGeometry(0.236, 0.152),
-      new T.MeshLambertMaterial({ map }),
-    );
+    const bib = new T.Mesh(bibSurface, new T.MeshLambertMaterial({ map }));
     bib.receiveShadow = true;
     city.add(bib);
     return bib;
@@ -82,6 +97,7 @@ export function runners(city) {
   city.add(pace);
   return function draw(m, t, local, end, stride) {
     nearby.reset();
+    footwearPool.reset();
     kit.reset();
     shade.reset();
     batch.count = 0;
@@ -208,23 +224,12 @@ export function runners(city) {
           const toe = pose(side + "toes"),
             pitch = Math.atan2(toe[1] - h, toe[2] - v) + 0.3,
             ax = Math.max(0.1, h + 0.026);
-          for (const [down, radius, color] of [
-            [0.033, 0.057, shoe],
-            [0.068, 0.024, 0xf2f1e3],
-            [0.087, 0.011, 0x263345],
-          ]) {
-            oval(
-              u,
-              ax - down * Math.cos(pitch) + 0.062 * Math.sin(pitch),
-              v + 0.062 * Math.cos(pitch) + down * Math.sin(pitch),
-              0.065,
-              radius,
-              0.154,
-              color,
-              pitch,
-            );
-          }
-          const f = pt(u, h, v);
+          const f = pt(
+            u,
+            Math.max(ax, 0.097 * Math.cos(pitch) - 0.18 * Math.sin(pitch)),
+            v,
+          );
+          footwearPool.add(f, angle, pitch, size, shoe, shirt);
           if (h < 0.17) shade.add(f.x, f.z, 0.28, 0.5, angle);
         }
         continue;
@@ -404,6 +409,7 @@ export function runners(city) {
         oval(...joint("hand"), 0.049, 0.069, 0.048, skin);
       }
     }
+    footwearPool.finish();
     kit.finish();
     shade.finish();
     batch.instanceMatrix.needsUpdate = true;

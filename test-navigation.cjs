@@ -15,7 +15,7 @@ const assert = require("node:assert/strict"),
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(
       process.argv[2] ||
-        require("url").pathToFileURL(process.cwd() + "/docs/index.html").href,
+        require("url").pathToFileURL(process.cwd() + "/work/offline.html").href,
     );
     await page.waitForSelector("#play");
     const total = route.at(-1)[0];

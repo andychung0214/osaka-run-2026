@@ -123,12 +123,33 @@ export function wrist(renderer) {
     for (const y of [-0.075, 0.075])
       mesh(
         dial,
-        new T.BoxGeometry(0.031, 0.05, 0.033),
+        new T.CylinderGeometry(0.018, 0.018, 0.031, 24).rotateZ(Math.PI / 2),
         s === 1 && y > 0 ? 0x148354 : 0x364049,
         s * 0.156,
         y,
         0.003,
       );
+  const rim = mesh(
+    dial,
+    new T.TorusGeometry(0.158, 0.004, 10, 80),
+    0x8c969f,
+    0,
+    0,
+    0.037,
+  );
+  rim.material.metalness = 0.42;
+  rim.material.roughness = 0.29;
+  for (const side of [-1, 1]) {
+    const lug = mesh(
+      dial,
+      new T.BoxGeometry(0.086, 0.055, 0.044),
+      0x20262a,
+      0,
+      side * 0.155,
+      -0.024,
+    );
+    lug.rotation.x = -side * 0.42;
+  }
   for (let j = 0; j < 60; j++) {
     const angle = (j * Math.PI) / 30;
     const marker = mesh(

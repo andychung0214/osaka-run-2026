@@ -14,7 +14,14 @@ const { chromium } = require("playwright"),
       if (["error", "warning"].includes(e.type()))
         console.log(e.text().slice(0, 300));
     });
-    const errors = [];
+    const errors = [],
+      photos = new Set();
+    page.on("response", (response) => {
+      const url = response.url();
+      if (!url.includes("/images/") || !url.startsWith("http")) return;
+      if (!response.ok()) errors.push(url);
+      photos.add(url.split("/").pop());
+    });
     page.on("console", (e) => {
       if (
         e.type() === "error" &&
@@ -34,7 +41,7 @@ const { chromium } = require("playwright"),
     });
     await page.goto(
       process.argv[2] ||
-        require("url").pathToFileURL(process.cwd() + "/docs/index.html").href,
+        require("url").pathToFileURL(process.cwd() + "/work/offline.html").href,
     );
     page.setDefaultTimeout(20000);
     await page.waitForSelector("#play");
@@ -42,6 +49,16 @@ const { chromium } = require("playwright"),
     await page.waitForTimeout(650);
     await page.screenshot({ path: "check.png" });
     assert(await page.locator("canvas").count());
+    if (process.argv[2]?.startsWith("http")) {
+      await page.waitForFunction(() =>
+        performance
+          .getEntriesByType("resource")
+          .some((r) => r.name.includes("/images/0-")),
+      );
+      assert([...photos].some((v) => v.startsWith("0-")));
+      assert(![...photos].some((v) => v.startsWith("8-")));
+      console.log("Opening photos", photos.size);
+    }
     assert.deepEqual(
       await page.evaluate(() => [
         getComputedStyle(document.querySelector("#play")).backgroundColor,
@@ -134,13 +151,13 @@ const { chromium } = require("playwright"),
     await page.waitForFunction(
       () => +document.querySelector("#seek").value > 2,
     );
-    await page.screenshot({ path: "work/stride14.png" });
+    await page.screenshot({ path: "work/stride15.png" });
     const strideStart = +(await page.inputValue("#seek"));
     await page.waitForFunction(
       (m) => +document.querySelector("#seek").value > m + 2,
       strideStart,
     );
-    await page.screenshot({ path: "work/stride-late14.png" });
+    await page.screenshot({ path: "work/stride-late15.png" });
     await page.click("#watch");
     const before = +(await page.inputValue("#seek"));
     await page.waitForTimeout(900);

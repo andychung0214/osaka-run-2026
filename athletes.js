@@ -1,3 +1,4 @@
+import { jersey } from "./jersey.mjs";
 import * as T from "three";
 import data from "./body14.json";
 import { knit } from "./fabric";
@@ -41,7 +42,7 @@ for (let i = 0; i < data.zone.length; i++) {
   }
   positions.splice(i * 3, 3, x, y, z);
   uv.push(a / 6.283, y);
-  cloth.push(mid ? clamp(1 - Math.abs(y - 0.16) * 4, 0, 1) : 0);
+  cloth.push(mid && data.zone[i] === 1 ? clamp((0.55 - y) * 6, 0, 1) : 0);
 }
 geometry.setIndex(data.indices);
 geometry.setAttribute("position", attribute(positions, 3));
@@ -56,6 +57,20 @@ geometry.setAttribute(
   ),
 );
 geometry.computeVertexNormals();
+// Weld shading across duplicated vertices at clothing colour boundaries.
+const normals = geometry.attributes.normal,
+  smooth = new Map(),
+  keys = [];
+for (let i = 0; i < normals.count; i++) {
+  const k = positions.slice(i * 3, i * 3 + 3).join(",");
+  keys.push(k);
+  if (!smooth.has(k)) smooth.set(k, V());
+  smooth.get(k).add(V().fromBufferAttribute(normals, i));
+}
+keys.forEach((k, i) => {
+  const v = smooth.get(k).normalize();
+  normals.setXYZ(i, v.x, v.y, v.z);
+});
 const fabric = knit();
 const basis = rest.map((p, i) => {
   let target = rest[i + 1];
@@ -72,9 +87,10 @@ function make(city) {
   geo.setIndex(geometry.index);
   const colors = attribute(new Float32Array(positions.length), 3);
   geo.setAttribute("color", colors);
-  const displacement = new Float32Array(12),
-    speed = new Float32Array(12),
-    force = new Float32Array(12);
+  const clothSim = jersey(),
+    kit = { value: new T.Color() },
+    bottom = { value: new T.Color() },
+    variant = { value: 0 };
   const mat = new T.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.76,
@@ -83,28 +99,51 @@ function make(city) {
   const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
   for (const m of [mat, depth])
     m.onBeforeCompile = (s) => {
-      s.uniforms.hem = { value: displacement };
+      s.uniforms.hem = { value: clothSim.offset };
       s.vertexShader =
-        "attribute float drape; uniform float hem[12]; varying vec3 textile;\n" +
+        "attribute float drape; uniform float hem[36]; varying vec3 textile; varying vec3 localBody;\n" +
         s.vertexShader.replace(
           "#include <begin_vertex>",
           `
  #include <begin_vertex>
  float sector=fract(atan(position.x,position.z)/6.2831853)*12.;
  int k=int(floor(sector))%12;
- float ripple=mix(hem[k],hem[(k+1)%12],fract(sector));
+ float level=clamp((position.y-.115)*5.8,0.,2.);
+ int row=min(1,int(level))*12;
+ int left=row+k,right=row+(k+1)%12;
+ float ripple=mix(mix(hem[left],hem[right],fract(sector)),mix(hem[left+12],hem[right+12],fract(sector)),level-float(row)/12.);
  transformed.xz+=normalize(position.xz+vec2(.00001))*drape*(.007+ripple+.005*sin(sector*6.283+position.y*18.));
  transformed.y+=drape*ripple*.5;
- textile=vec3(uv,drape);`,
+ localBody=position; textile=vec3(uv,drape);`,
         );
       if (m === mat) {
+        s.uniforms.topColor = kit;
+        s.uniforms.shortsColor = bottom;
+        s.uniforms.variant = variant;
         s.uniforms.weave = { value: fabric.map };
         s.fragmentShader =
-          "uniform sampler2D weave; varying vec3 textile;\n" +
+          "uniform sampler2D weave; uniform vec3 topColor; uniform vec3 shortsColor; uniform float variant; varying vec3 textile; varying vec3 localBody;\n" +
           s.fragmentShader.replace(
             "#include <color_fragment>",
             `
  #include <color_fragment>
+ float x=abs(localBody.x),y=localBody.y;
+ if(variant>=0.){
+   if(y<.096 && y>-.182){
+     diffuseColor.rgb=shortsColor*(1.+.68*smoothstep(.143,.168,x));
+     if(abs(y+.163)<.005)diffuseColor.rgb=mix(shortsColor,topColor,.68);
+   }
+   if(y>.096 && y<.57 && (x<.191||y>.366)){
+     float seam=abs(x-.136-.023*sin(8.*y));
+     float edge=abs(y-.413-.24*x);
+     vec3 dye=topColor*(1.-.38*smoothstep(.145,.167,x));
+     if(variant==1.&&y>.38+.34*x)dye*=.56;
+     if(variant==2.&&y>.405)dye*=.80+.18*sin(105.*y);
+     if((seam<.005&&y>.11&&y<.41)||(edge<.006&&x>.05))dye=mix(dye,vec3(.81,.89,.83),.88);
+     if(abs(y-.556)<.008)dye*=.43;
+     diffuseColor.rgb=dye;
+   }
+ }
  diffuseColor.rgb*=mix(1.,texture2D(weave,textile.xy*vec2(8.,7.)).r*1.12,textile.z);
  `,
           );
@@ -126,15 +165,14 @@ function make(city) {
   body.castShadow = body.receiveShadow = true;
   body.frustumCulled = false;
   city.add(body);
-  let previous,
-    identity,
-    prevY = 0;
+  let identity;
   function tint(id, shirt, shorts, shoe, coat) {
     if (identity === id) return;
     identity = id;
-    previous = undefined;
-    speed.fill(0);
-    displacement.fill(0);
+    kit.value.set(shirt);
+    bottom.value.set(shorts);
+    variant.value = coat ? -1 : id % 3;
+    clothSim.reset();
     const palette = [
       0xffffff,
       shirt,
@@ -164,36 +202,14 @@ function make(city) {
         if (Math.abs(x) > 0.18 && y > 0.488 && y < 0.505) c.set(0xf3f2e8);
       }
       if (z === 4 && y < 0.677) c.copy(palette[0]).multiplyScalar(0.36);
+      if (z === 5 && y > -0.728) c.copy(palette[3]);
       if (z === 5 && y < -0.795) c.set(0xf2f4ed);
       colors.setXYZ(i, c.r, c.g, c.b);
     }
     colors.needsUpdate = true;
   }
   function pose(points, t) {
-    const y = points[0].y;
-    // A closed row of damped spring masses coupled along the jersey hem.
-    let dt = previous === undefined ? 0 : clamp(t - previous, 0, 0.09);
-    const kick = dt > 0 ? clamp((y - prevY) / dt, -1.2, 1.2) : 0;
-    previous = t;
-    prevY = y;
-    while (dt > 0) {
-      const h = Math.min(dt, 1 / 120);
-      dt -= h;
-      for (let i = 0; i < 12; i++)
-        force[i] =
-          95 *
-            (displacement[(i + 11) % 12] +
-              displacement[(i + 1) % 12] -
-              2 * displacement[i]) -
-          175 * displacement[i] -
-          9 * speed[i] +
-          kick * 2 * Math.cos(i * 0.524) +
-          0.51 * Math.sin(i * 2 + t * 8);
-      for (let i = 0; i < 12; i++) {
-        speed[i] += force[i] * h;
-        displacement[i] = clamp(displacement[i] + speed[i] * h, -0.008, 0.023);
-      }
-    }
+    clothSim.step(t, points[0].y, points[9].z - points[3].z);
     for (let i = 0; i < bones.length; i++) {
       const b = bones[i],
         p = points[i],
@@ -225,15 +241,28 @@ function make(city) {
 }
 export function athletes(city, limit) {
   const pool = [];
-  let used = 0;
+  let used = 0,
+    epoch = 0;
   return {
     reset() {
       used = 0;
+      epoch++;
       for (const a of pool) a.body.visible = false;
     },
     draw(id, x, z, yaw, size, shirt, shorts, shoes, points, t, coat = false) {
       if (used >= limit) return false;
-      const actor = (pool[used++] ??= make(city));
+      used++;
+      let actor = pool.find((a) => a.id === id);
+      if (!actor && pool.length < limit) {
+        actor = make(city);
+        pool.push(actor);
+      }
+      if (!actor)
+        actor = pool
+          .filter((a) => a.epoch !== epoch)
+          .sort((a, b) => a.epoch - b.epoch)[0];
+      actor.epoch = epoch;
+      actor.id = id;
       actor.body.visible = true;
       actor.body.position.set(x, 0, z);
       actor.body.rotation.y = yaw;
