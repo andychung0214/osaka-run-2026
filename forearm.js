@@ -18,8 +18,9 @@ export function forearm(shaft, grip, side) {
       x = p.getX(i),
       z = p.getZ(i);
     const w = T.MathUtils.smoothstep(y, -0.069, 0.12);
-    weights.push(1 - w, w, 0, 0);
-    indices.push(0, 1, 0, 0);
+    const finger = w * T.MathUtils.smoothstep(y, 0.17, 0.296);
+    weights.push(1 - w, w - finger, finger, 0);
+    indices.push(0, 1, 2, 0);
     const dorsal = Math.max(0, z / 0.14),
       u = x * side + 0.032 * y;
     const vein =
@@ -48,6 +49,30 @@ export function forearm(shaft, grip, side) {
     uv.push(Math.atan2(x, z) / Math.PI, y * 2);
   }
   geo.computeVertexNormals();
+  // Estimate occlusion in the grip using nearby surface samples in the outward hemisphere.
+  const first = shaft.attributes.position.count,
+    normal = geo.attributes.normal;
+  for (let i = first; i < p.count; i++) {
+    let shadow = 0;
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    for (let j = first; j < p.count; j++) {
+      const dx = p.getX(j) - x,
+        dy = p.getY(j) - y,
+        dz = p.getZ(j) - z,
+        l = dx * dx + dy * dy + dz * dz;
+      if (l > 0.009 || l < 0.000001) continue;
+      const horizon =
+        dx * normal.getX(i) + dy * normal.getY(i) + dz * normal.getZ(i);
+      if (horizon > 0) shadow += (horizon / Math.sqrt(l)) * (1 - l / 0.009);
+    }
+    const occlusion = Math.max(0.48, Math.exp(-shadow * 0.032));
+    const flush = Math.max(0, Math.min(1, (y - 0.19) * 6));
+    colors[3 * i] *= occlusion;
+    colors[3 * i + 1] *= occlusion * (1 - 0.106 * flush);
+    colors[3 * i + 2] *= occlusion * (1 - 0.082 * flush);
+  }
   geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   geo.setAttribute("skinIndex", new T.Uint16BufferAttribute(indices, 4));
@@ -76,11 +101,40 @@ export function forearm(shaft, grip, side) {
       sheenColor: 0xffb78c,
     }),
   );
+  // Position-based micro detail avoids a visible seam around the wrist.
+  mesh.material.onBeforeCompile = (s) => {
+    s.vertexShader =
+      "varying vec3 dermis;\n" +
+      s.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n dermis=position;",
+      );
+    s.fragmentShader =
+      "varying vec3 dermis;\n" +
+      s.fragmentShader.replace(
+        "#include <color_fragment>",
+        `
+ #include <color_fragment>
+ vec2 p=dermis.xy+dermis.z*vec2(.17,.35);
+ vec2 cell=floor(p*67.);
+ float h=fract(sin(dot(cell,vec2(41.31,17.79)))*21831.);
+ float spot=(1.-smoothstep(.02,.114,length(fract(p*67.)-vec2(.25+.5*h,.5))))*step(.935,h);
+ float fine=texture2D(bumpMap,p*1.4).r;
+ float red=texture2D(bumpMap,p*.042).r;
+ float crease=1.-smoothstep(.0002,.0018,abs(dermis.y+.023+.009*sin(19.*dermis.x)));
+ diffuseColor.rgb*=vec3(1.02,.99,.975)*(1.+.075*(fine-.5)-spot*.24-crease*.1);
+ diffuseColor.gb*=.95+.085*red;
+ `,
+      );
+  };
   const elbow = new T.Bone(),
     wrist = new T.Bone();
+  const knuckles = new T.Bone();
+  knuckles.position.set(0, 0.218, -0.025);
+  wrist.add(knuckles);
   elbow.add(wrist);
   mesh.add(elbow);
-  mesh.bind(new T.Skeleton([elbow, wrist]));
+  mesh.bind(new T.Skeleton([elbow, wrist, knuckles]));
   mesh.frustumCulled = false;
-  return { mesh, wrist };
+  return { mesh, wrist, knuckles };
 }

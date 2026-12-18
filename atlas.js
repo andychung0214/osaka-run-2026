@@ -61,24 +61,48 @@ export function atlas(group, refresh) {
       const distance = Math.hypot(a - x, b - y);
       mesh.visible = distance < 410;
       const mat = mesh.material;
+      if (distance > 520) mesh.userData.request = null;
       if (distance > 520 && mat.map) {
         mat.map.dispose();
         mat.map = null;
+        mat.color.set(0xbbb7ac);
         mat.needsUpdate = true;
       }
-      if (mesh.visible && !mat.map) {
-        mat.map = loader.load(assets[i], (texture) => {
-          if (texture !== mat.map) return;
-          texture.colorSpace = T.SRGBColorSpace;
-          texture.anisotropy = 16;
-          mat.color.set(0xffffff);
-          if (!frame)
-            frame = requestAnimationFrame(() => {
-              frame = 0;
-              refresh();
-            });
-        });
-        mat.needsUpdate = true;
+      if (
+        mesh.visible &&
+        !mat.map &&
+        !mesh.userData.request &&
+        !(performance.now() < mesh.userData.retry)
+      ) {
+        const token = {};
+        mesh.userData.request = token;
+        loader.load(
+          assets[i],
+          (texture) => {
+            if (mesh.userData.request !== token) {
+              texture.dispose();
+              return;
+            }
+            mesh.userData.request = null;
+            mat.map = texture;
+            mat.needsUpdate = true;
+            texture.colorSpace = T.SRGBColorSpace;
+            texture.anisotropy = 16;
+            mat.color.set(0xffffff);
+            if (!frame)
+              frame = requestAnimationFrame(() => {
+                frame = 0;
+                refresh();
+              });
+          },
+          undefined,
+          () => {
+            if (mesh.userData.request === token) {
+              mesh.userData.request = null;
+              mesh.userData.retry = performance.now() + 4000;
+            }
+          },
+        );
       }
     });
   const studio = new T.Scene();

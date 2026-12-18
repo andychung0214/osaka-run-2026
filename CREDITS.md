@@ -1,3 +1,7 @@
+## V17
+
+near2.jpg 為 Anonymous897234 於 2026 年 10 月 22 日拍攝的 [Panoramax 照片](https://panoramax.openstreetmap.fr/#pic=b0daaa96-e999-44f7-9229-599b7bacb64d)，[原始中繼資料](https://api.panoramax.xyz/api/collections/46611628-e072-4234-be27-2f356f41c82d/items/b0daaa96-e999-44f7-9229-599b7bacb64d)。原圖與縮小轉檔的 WebP 預覽同採 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。拍攝日期晚於賽事，僅供街景對照。其餘素材沿用下列來源。
+
 ## V16
 
 大阪市役所與 JR 難波駅改用下列 CC0 原始照片，線上預覽由 sharp 轉為 WebP。大阪府廳主圖另製成 WebP。布料、跑者與觀眾沿用原有模型及動作來源。試貼的本機照片只保留在當次頁面，不包含在網站發布內容中。

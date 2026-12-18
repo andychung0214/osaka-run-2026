@@ -59,7 +59,8 @@ export function spectators(city) {
     return sign;
   });
   const rand = (i) => Math.abs(Math.sin(i * 47.27) * 27361) % 1;
-  return (m, t, local, end) => {
+  return (m, t, local, end, contacts) => {
+    const entries = [];
     nearby.reset();
     phones.count = batch.count = 0;
     shade.reset();
@@ -75,14 +76,25 @@ export function spectators(city) {
           (i % 100 < 12 && i > 90)
         )
           continue;
-        const [x, z, angle] = local(
+        const origin = local(
           i - m,
           side * ((i < 48 ? 5.98 : 4.25) + rand(seed + 2) * 0.85),
         );
-        const a = angle - side * 1.13,
+        const height = 0.89 + 0.18 * rand(seed + 5);
+        entries.push({
+          i,
+          side,
+          seed,
+          actor: contacts.add(origin, height, true),
+        });
+      }
+    }
+    return () => {
+      for (const { i, side, seed, actor } of entries) {
+        const { x, z, yaw: angle, size: height } = actor;
+        const a = angle - side * 1.13 + 0.11 * Math.sin(t * 1.4 + seed),
           c = Math.cos(a),
           s = Math.sin(a),
-          height = 0.89 + 0.18 * rand(seed + 5),
           coat = palette[Math.floor(rand(seed + 4) * palette.length)];
         const point = (u, h, v = 0) =>
           new T.Vector3(
@@ -283,10 +295,17 @@ export function spectators(city) {
             cheeringBones(arms),
             t,
             true,
+            actor,
           );
           oval(point(0, 1.605, 0.012), 0.098, 0.092, 0.11, hair);
           for (const j of [-1, 1])
-            oval(point(j * 0.031, 1.56, 0.108), 0.012, 0.009, 0.008, 0x211e1b);
+            oval(
+              point(j * 0.031, 1.56, 0.108),
+              0.011,
+              (t + rand(seed) * 4) % 4 < 0.105 ? 0.001 : 0.005,
+              0.006,
+              0x211e1b,
+            );
           for (const j of [-1, 1]) {
             oval(point(j * 0.034, 1.58, 0.102), 0.021, 0.004, 0.006, hair);
             if (style === 2)
@@ -320,6 +339,15 @@ export function spectators(city) {
               0xcaa26c,
             );
           }
+          if (style === 4)
+            limb(
+              point(-0.014, 1.562, 0.115),
+              point(0.014, 1.562, 0.115),
+              0.003,
+              0x2a2421,
+            );
+          if (style === 0 || style === 2)
+            oval(point(0, 1.598, -0.086), 0.088, 0.103, 0.055, hair);
           detailedCount++;
         }
         if (flag) {
@@ -330,7 +358,7 @@ export function spectators(city) {
           sign.material = banners[i > end - 1100 ? 3 : i % 3];
         }
       }
-    }
+    };
     for (; count < signs.length; count++) signs[count].visible = false;
     phones.instanceMatrix.needsUpdate = true;
     shade.finish();

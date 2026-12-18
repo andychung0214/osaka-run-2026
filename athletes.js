@@ -81,6 +81,10 @@ const basis = rest.map((p, i) => {
   if (i === 11 || i === 14) target.x *= -1;
   return target.clone().sub(p);
 });
+const garmentIndex = new T.Uint16BufferAttribute(
+  data.indices.filter((i) => data.zone[i] === 1 || data.zone[i] === 2),
+  1,
+);
 function make(city) {
   const geo = new T.BufferGeometry();
   for (const [name, attr] of Object.entries(geometry.attributes))
@@ -89,7 +93,8 @@ function make(city) {
   const colors = attribute(new Float32Array(positions.length), 3);
   geo.setAttribute("color", colors);
   const shift = attribute(new Float32Array(positions.length), 3);
-  geo.setAttribute("clothShift", shift);
+  const lining = attribute(new Float32Array(positions.length), 3);
+  geo.setAttribute("clothShift", lining);
   const clothSim = jersey(cut),
     kit = { value: new T.Color() },
     bottom = { value: new T.Color() },
@@ -142,6 +147,15 @@ function make(city) {
      diffuseColor.rgb=dye;
    }
  }
+ if(textile.z>.5){
+ float crease=sin(y*123.+4.*sin(16.*localBody.x)+localBody.z*15.)*.07+sin(y*65.-x*42.)*.05;
+ diffuseColor.rgb*=1.+crease*(1.-smoothstep(.12,.32,abs(y-.13)));
+ if(variant<0.&&y>.10&&y<.51){
+ float quilt=fract(y*13.+.26*x);
+ diffuseColor.rgb*=.72+.28*sin(3.14159*quilt);
+ if(x<.005&&localBody.z>.07)diffuseColor.rgb=vec3(.47,.49,.51);
+ }
+ }
  diffuseColor.rgb*=mix(1.,texture2D(weave,textile.xy*vec2(8.,7.)).r*1.12,textile.z);
  `,
           );
@@ -162,6 +176,18 @@ function make(city) {
   body.customDepthMaterial = depth;
   body.castShadow = body.receiveShadow = true;
   body.frustumCulled = false;
+  // Both visible shells follow the same bones but have independent vertex positions.
+  const shell = new T.BufferGeometry();
+  for (const [name, attr] of Object.entries(geo.attributes))
+    shell.setAttribute(name, attr);
+  shell.setIndex(garmentIndex);
+  shell.setAttribute("clothShift", shift);
+  const outer = new T.SkinnedMesh(shell, mat);
+  outer.bind(body.skeleton, body.bindMatrix);
+  outer.customDepthMaterial = depth;
+  outer.castShadow = outer.receiveShadow = true;
+  outer.frustumCulled = false;
+  body.add(outer);
   city.add(body);
   let identity;
   function tint(id, shirt, shorts, shoe, coat) {
@@ -206,7 +232,7 @@ function make(city) {
     }
     colors.needsUpdate = true;
   }
-  function pose(points, t) {
+  function pose(points, t, contact) {
     for (let i = 0; i < bones.length; i++) {
       const b = bones[i],
         p = points[i],
@@ -233,7 +259,53 @@ function make(city) {
           Math.atan2(points[9].z - points[3].z, points[3].x - points[9].x),
         );
     }
-    if (clothSim.step(t, bones, shift.array)) shift.needsUpdate = true;
+    contact.joints = points;
+    contact.rotation = body.rotation.y;
+    contact.dress = () => {
+      const neighbors = [];
+      for (const other of contact.near) {
+        const ratio = other.size / contact.size,
+          up = V(0, 1, 0);
+        const origin = V(other.x - contact.x, 0, contact.z - other.z)
+          .applyAxisAngle(up, -body.rotation.y)
+          .divideScalar(contact.size);
+        const transform = (p) =>
+          p
+            .clone()
+            .applyAxisAngle(up, other.rotation - body.rotation.y)
+            .multiplyScalar(ratio)
+            .add(origin);
+        function capsule(start, end, r) {
+          const axis = end.sub(start);
+          neighbors.push({
+            start,
+            axis,
+            len: Math.max(1e-8, axis.lengthSq()),
+            radius: r * ratio,
+          });
+        }
+        if (other.joints) {
+          for (const [a, b, r] of [
+            [0, 1, 0.218],
+            [3, 4, 0.073],
+            [4, 5, 0.054],
+            [9, 10, 0.073],
+            [10, 11, 0.054],
+            [6, 7, 0.098],
+            [12, 13, 0.098],
+          ]) {
+            capsule(transform(other.joints[a]), transform(other.joints[b]), r);
+          }
+        } else
+          capsule(
+            origin.clone().setY(0.68 * ratio),
+            origin.clone().setY(1.4 * ratio),
+            0.23,
+          );
+      }
+      if (clothSim.step(t, bones, shift.array, lining.array, neighbors))
+        shift.needsUpdate = lining.needsUpdate = true;
+    };
   }
   return { body, pose, tint };
 }
@@ -247,7 +319,20 @@ export function athletes(city, limit) {
       epoch++;
       for (const a of pool) a.body.visible = false;
     },
-    draw(id, x, z, yaw, size, shirt, shorts, shoes, points, t, coat = false) {
+    draw(
+      id,
+      x,
+      z,
+      yaw,
+      size,
+      shirt,
+      shorts,
+      shoes,
+      points,
+      t,
+      coat = false,
+      contact,
+    ) {
       if (used >= limit) return false;
       used++;
       let actor = pool.find((a) => a.id === id);
@@ -266,7 +351,7 @@ export function athletes(city, limit) {
       actor.body.rotation.y = yaw;
       actor.body.scale.setScalar(size);
       actor.tint(id, shirt, shorts, shoes, coat);
-      actor.pose(points, t);
+      actor.pose(points, t, contact);
       return true;
     },
   };

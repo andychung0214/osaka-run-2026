@@ -42,7 +42,7 @@ export function wrist(renderer) {
   const arms = [-1, 1].map((side) => {
     const group = new T.Group();
     overlay.add(group);
-    const { mesh: arm, wrist: hand } = forearm(armGeo, handGeo, side);
+    const { mesh: arm, wrist: hand, knuckles } = forearm(armGeo, handGeo, side);
     group.add(arm);
     const sleeve = loft(
       [
@@ -57,6 +57,7 @@ export function wrist(renderer) {
     );
     Object.assign(mesh(group, sleeve, 0x223449, 0, 0, 0).material, knit());
     group.userData.hand = hand;
+    group.userData.knuckles = knuckles;
     for (const y of [-0.444, -0.466])
       mesh(
         group,
@@ -228,6 +229,8 @@ export function wrist(renderer) {
         elbow = pose(prefix + "humerus"),
         wave = T.MathUtils.clamp((w[2] - 0.21) * 6, -1, 1),
         flex = w[1] - elbow[1];
+      arm.userData.knuckles.rotation.x =
+        0.082 * Math.sin(phase + side * 1.57 - 0.34) * (1 - f) + 0.105 * f;
       arm.userData.hand.rotation.y =
         side * (0.09 * wave + 0.041 * Math.sin(phase + 0.45)) * (1 - f);
       arm.userData.hand.rotation.z = side * 0.095 * wave * (1 - f);

@@ -19,6 +19,7 @@ const bones = data.rest.map((p) => ({
   quaternion: new Quaternion(),
 }));
 const out = new Float32Array(positions.length);
+const base = new Float32Array(out.length);
 const cloth = jersey(cut);
 const covered = new Set(cut.nodes.flatMap((n) => n.indices));
 data.zone.forEach((z, i) => {
@@ -26,10 +27,14 @@ data.zone.forEach((z, i) => {
 });
 for (let i = 0; i < 120; i++) {
   bones[3].quaternion.setFromAxisAngle(new Vector3(1, 0, 0), Math.sin(i * 0.1));
-  cloth.step(i / 60, bones, out);
+  cloth.step(i / 60, bones, out, base);
   for (const node of cut.nodes) {
+    assert(node.indices.length > 0);
     const shift = new Vector3().fromArray(out, node.indices[0]);
     assert(shift.length() <= 0.0223);
+    const lining = new Vector3().fromArray(base, node.indices[0]);
+    assert(lining.length() <= 0.006);
+    assert(shift.distanceTo(lining) >= 0.00349);
     for (const idx of node.indices)
       assert(shift.equals(new Vector3().fromArray(out, idx)));
   }
@@ -60,3 +65,18 @@ console.log(
   cut.edges.length,
   "garment coverage, contact, seams, pause & seek passed",
 );
+
+cloth.reset();
+cloth.step(0, bones, out, base);
+const alone = out.slice();
+cloth.reset();
+cloth.step(0, bones, out, base, [
+  {
+    start: new Vector3(0, 0, 0.14),
+    axis: new Vector3(0, 1, 0),
+    len: 1,
+    radius: 0.08,
+  },
+]);
+assert.notDeepEqual(alone, out);
+console.log("layer separation and neighboring arm contact passed");

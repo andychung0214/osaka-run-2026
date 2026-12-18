@@ -11,7 +11,7 @@ export function pattern(positions, data, normals) {
     positions.slice(3 * i, 3 * i + 3).join(","),
   );
   data.zone.forEach((z, i) => {
-    if (z !== 1 && z !== 2) return;
+    if ((z !== 1 && z !== 2) || ids.has(keys[i])) return;
     const p = v().fromArray(positions, 3 * i);
     const key = [z, ...p.toArray().map((x) => Math.round(x / 0.035))].join(",");
     if (!groups.has(key)) {
@@ -67,6 +67,8 @@ export function jersey({ nodes, edges }) {
     node,
     x: v(),
     old: v(),
+    lining: v(),
+    previous: v(),
     target: v(),
     normal: v(),
     delta: v(),
@@ -87,7 +89,7 @@ export function jersey({ nodes, edges }) {
   const hash = (i, j, k) =>
     ((i * 73856093) ^ (j * 19349663) ^ (k * 83492791)) & 4095;
   let last;
-  function step(t, bones, out) {
+  function step(t, bones, out, base, neighbors = []) {
     if (t === last) return false;
     const dt = t - last,
       reset = !(dt > 0 && dt < 0.24);
@@ -116,6 +118,18 @@ export function jersey({ nodes, edges }) {
         );
       }
       normal.normalize();
+      // Compression layer in skin-relative coordinates. The loose layer uses posed coordinates.
+      const { lining, previous } = p;
+      if (reset) {
+        lining.copy(normal).multiplyScalar(0.003);
+        previous.copy(lining);
+      } else {
+        d.subVectors(lining, previous).multiplyScalar(Math.exp(-26 * h));
+        previous.copy(lining);
+        lining.add(d).multiplyScalar(Math.exp(-14 * h));
+        lining.y -= 1.6 * h * h;
+        lining.addScaledVector(normal, 0.003 * (1 - Math.exp(-14 * h)));
+      }
       if (reset) {
         x.copy(target).addScaledVector(normal, 0.005);
         old.copy(x);
@@ -168,6 +182,10 @@ export function jersey({ nodes, edges }) {
     for (const e of links) e.length = e.a.target.distanceTo(e.b.target);
     for (let pass = 0; pass < 3; pass++) {
       for (const { a, b, length } of links) {
+        // Limit relative strain of the underlayer along each connected edge.
+        d.subVectors(a.lining, b.lining).multiplyScalar(0.18);
+        a.lining.sub(d);
+        b.lining.add(d);
         d.subVectors(a.x, b.x);
         const l = d.length();
         if (l > 1e-7) {
@@ -176,7 +194,16 @@ export function jersey({ nodes, edges }) {
           b.x.add(d);
         }
       }
-      for (const { x, target, normal, node, delta } of particles) {
+      for (const {
+        x,
+        target,
+        normal,
+        node,
+        delta,
+        lining,
+        previous,
+        old,
+      } of particles) {
         for (const c of capsules) {
           if (node.weights.has(c.id)) continue;
           d.subVectors(x, c.start);
@@ -188,15 +215,49 @@ export function jersey({ nodes, edges }) {
           if (l < c.r * c.r && l > 1e-9)
             x.addScaledVector(d, c.r / Math.sqrt(l) - 1);
         }
+        for (const c of neighbors) {
+          d.subVectors(x, c.start);
+          d.addScaledVector(
+            c.axis,
+            -Math.min(1, Math.max(0, d.dot(c.axis) / c.len)),
+          );
+          const l = d.lengthSq();
+          if (l < c.radius * c.radius && l > 1e-9)
+            x.addScaledVector(d, c.radius / Math.sqrt(l) - 1);
+        }
+        const inner = lining.dot(normal);
+        lining.addScaledVector(normal, -inner).clampLength(0, 0.003);
+        lining.addScaledVector(
+          normal,
+          Math.min(0.005, Math.max(0.0015, inner)),
+        );
         delta.subVectors(x, target);
         const depth = delta.dot(normal);
         delta.addScaledVector(normal, -depth).clampLength(0, 0.013);
-        delta.addScaledVector(normal, Math.max(0.002, Math.min(0.018, depth)));
+        const contact = lining.dot(normal) + 0.0035;
+        if (depth < contact) {
+          // Friction transfers tangential motion at the interface.
+          d.subVectors(old, target).add(lining).sub(previous);
+          d.addScaledVector(normal, -d.dot(normal)).clampLength(0, 0.013);
+          delta.lerp(d, 0.18);
+          const pressure = Math.min(0.001, (contact - depth) * 0.18);
+          lining.addScaledVector(
+            normal,
+            -Math.min(pressure, lining.dot(normal) - 0.0015),
+          );
+        }
+        delta.addScaledVector(
+          normal,
+          Math.max(contact, Math.min(0.018, depth)),
+        );
         x.copy(target).add(delta);
       }
     }
-    for (const { node, delta } of particles)
-      for (const i of node.indices) delta.toArray(out, i);
+    for (const { node, delta, lining } of particles)
+      for (const i of node.indices) {
+        delta.toArray(out, i);
+        if (base) lining.toArray(base, i);
+      }
     return true;
   }
   return {

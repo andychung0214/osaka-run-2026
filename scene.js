@@ -1,3 +1,4 @@
+import { contactFrame } from "./contacts.mjs";
 import { canopy } from "./trees";
 import { startZone } from "./start";
 import { wrist } from "./wrist";
@@ -125,12 +126,12 @@ export function scene(el, route, value, refresh) {
     shopView,
     inspected,
   ) => {
-    // Supersample isolated buildings, keeping a six-megapixel budget.
+    // Supersample isolated buildings, keeping a nine-megapixel budget.
     const scale =
       inspected != null
         ? Math.min(
-            3,
-            Math.sqrt(6000000 / Math.max(1, el.clientWidth * el.clientHeight)),
+            3.5,
+            Math.sqrt(9000000 / Math.max(1, el.clientWidth * el.clientHeight)),
           )
         : Math.min(devicePixelRatio, 1.5);
     if (renderer.getPixelRatio() !== scale) renderer.setPixelRatio(scale);
@@ -371,8 +372,13 @@ export function scene(el, route, value, refresh) {
       sign.rotation.y = r;
       for (let s of [-1, 1]) placed(z, s * 6.7, 2.7, 0.66, 5.4, 0.7, 0xe33826);
     }
-    people(m, t, local, end, phase);
-    crowd(m, phase / 8.8, local, end);
+    const contacts = contactFrame();
+    const runnersReady = people(m, t, local, end, phase, contacts),
+      spectatorsReady = crowd(m, phase / 8.8, local, end, contacts);
+    contacts.solve();
+    runnersReady();
+    spectatorsReady();
+    contacts.dress();
     for (const b of [cube, leaf]) {
       b.instanceMatrix.needsUpdate = true;
       if (b.instanceColor) b.instanceColor.needsUpdate = true;

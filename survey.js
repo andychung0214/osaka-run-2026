@@ -1,3 +1,4 @@
+import brick from "./near2.jpg";
 import nearby from "./nearby.json";
 import railway from "./near0.jpg";
 import nakano from "./near1.jpg";
@@ -29,7 +30,7 @@ const hall = {
 const entries = [
   hall,
   ...records,
-  ...nearby.map((r, i) => ({ ...r, photo: i ? nakano : railway })),
+  ...nearby.map((r, i) => ({ ...r, photo: [railway, nakano, brick][i] })),
 ];
 export function survey(group, refresh, point, bearing) {
   const surfaces = [];
@@ -209,11 +210,14 @@ export function registerPhotos(select, lo, hi, show) {
   const dialog = document.getElementById("compare"),
     refs = document.getElementById("credits");
   for (const r of entries) {
-    const link = r.photo
-      ? "https://creativecommons.org/licenses/by/3.0/"
-      : r === hall
-        ? "https://creativecommons.org/licenses/by/4.0/"
-        : source(r);
+    const link =
+      r.license === "CC BY-SA 4.0"
+        ? source(r)
+        : r.photo
+          ? "https://creativecommons.org/licenses/by/3.0/"
+          : r === hall
+            ? "https://creativecommons.org/licenses/by/4.0/"
+            : source(r);
     const credit =
       '<a href="' +
       r.url +

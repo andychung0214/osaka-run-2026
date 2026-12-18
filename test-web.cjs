@@ -4,7 +4,10 @@ const http = require("node:http"),
   { spawn } = require("node:child_process");
 const server = http.createServer((req, res) => {
   const name = new URL(req.url, "http://localhost").pathname;
-  if (name !== "/" && !/^\/images\/[\w-]+\.(jpg|webp)$/.test(name)) {
+  if (
+    name !== "/" &&
+    !/^\/images\/[\w-]+(?:\.\d+-[A-Z0-9]+)?\.(jpg|webp)$/.test(name)
+  ) {
     res.writeHead(404).end();
     return;
   }
@@ -26,6 +29,15 @@ const server = http.createServer((req, res) => {
 server.listen(0, "127.0.0.1", async () => {
   const url = "http://127.0.0.1:" + server.address().port + "/";
   try {
+    const files = fs
+      .readdirSync("docs/images")
+      .filter((x) => /^(osaka|OSK_).+jpg$/.test(x));
+    require("node:assert").equal(files.length, 99);
+    for (const name of files) {
+      const r = await fetch(url + "images/" + name, { method: "HEAD" });
+      require("node:assert").equal(r.status, 200, name);
+    }
+    console.log("99 atlas files accessible");
     for (const test of ["test.cjs", "test-navigation.cjs"]) {
       const status = await new Promise((resolve) =>
         spawn(process.execPath, [test, url], { stdio: "inherit" }).on(

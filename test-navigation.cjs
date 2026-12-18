@@ -95,7 +95,13 @@ const assert = require("node:assert/strict"),
       "sound",
       "sound",
     ]) {
-      await page.click("#" + button);
+      const control = page.locator("#" + button);
+      const previous = await control.textContent();
+      await control.click();
+      await page.waitForFunction(
+        ([id, old]) => document.getElementById(id).textContent !== old,
+        [button, previous],
+      );
       assert.equal(await check(792), "792");
     }
     await page.click("#prev");

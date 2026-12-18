@@ -6,6 +6,10 @@ const read = (f) => fs.readFileSync(f, "utf8");
 const splitPhotos = {
   name: "route-photos",
   setup(build) {
+    build.onLoad({ filter: /[\\/]atlas[\\/].+\.jpg$/ }, (args) => ({
+      contents: fs.readFileSync(args.path),
+      loader: "file",
+    }));
     build.onLoad({ filter: /[\\/]main-hall\.jpg$/ }, async ({ path }) => ({
       contents:
         "export default " +
@@ -57,7 +61,10 @@ async function build(offline) {
     } else {
       fs.mkdirSync(path.dirname(file.path), { recursive: true });
       fs.writeFileSync(file.path, file.contents);
-      if (file.path.endsWith(".jpg"))
+      if (
+        file.path.endsWith(".jpg") &&
+        /^(near)?\d+-/.test(path.basename(file.path))
+      )
         await sharp(file.contents)
           .resize({
             width: 1440,

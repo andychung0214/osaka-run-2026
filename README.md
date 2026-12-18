@@ -1,4 +1,6 @@
-# Osaka Run 2026 · V16
+# Osaka Run 2026 · V17
+
+近景跑者與觀眾使用雙層衣料，所有跑者與觀眾共用避碰計算。第一人稱手部新增指節動作。按「對照」可查看 1.994 公里附近的磚造建築實景。線上版依距離載入 PLATEAU 貼圖，離線版仍包含全部圖片。
 
 [開啟回放](https://andychung0214.github.io/osaka-run-2026/) · [下載沿線建物比對表](https://andychung0214.github.io/osaka-run-2026/survey.csv) · [素材、授權與作者](CREDITS.md)
 

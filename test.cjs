@@ -60,7 +60,11 @@ const { chromium } = require("playwright"),
         [...photos].some((v) => v.startsWith("0-") && v.endsWith(".webp")),
       );
       assert(![...photos].some((v) => v.startsWith("8-")));
-      console.log("Opening photos", photos.size);
+      const requested = [...photos].filter((x) =>
+        /^(osaka|OSK_)/.test(x),
+      ).length;
+      assert(requested > 0 && requested < 99);
+      console.log("Opening atlas textures", requested);
     }
     assert.deepEqual(
       await page.evaluate(() => [
@@ -77,6 +81,12 @@ const { chromium } = require("playwright"),
     assert.equal(await page.locator("#roofList option").count(), 707);
     await page.click("#roofView");
     await page.waitForTimeout(450);
+    assert(
+      await page
+        .locator("#world canvas")
+        .first()
+        .evaluate((el) => el.width >= el.clientWidth * 3.2),
+    );
     await page.screenshot({ path: "work/top7.png" });
     await page.click("#photos");
     await page.selectOption("#building", "2");
@@ -101,7 +111,7 @@ const { chromium } = require("playwright"),
     await page.waitForTimeout(500);
     await page.screenshot({ path: "work/atlas.png" });
     await page.click("#photos");
-    assert.equal(await page.locator("#photoList button").count(), 13);
+    assert.equal(await page.locator("#photoList button").count(), 14);
     await page.locator("#photoList button").nth(1).click();
     await page.waitForSelector("#original");
     await page.screenshot({ path: "comparison.png" });
@@ -154,13 +164,13 @@ const { chromium } = require("playwright"),
     await page.waitForFunction(
       () => +document.querySelector("#seek").value > 2,
     );
-    await page.screenshot({ path: "work/stride16.png" });
+    await page.screenshot({ path: "work/stride17.png" });
     const strideStart = +(await page.inputValue("#seek"));
     await page.waitForFunction(
       (m) => +document.querySelector("#seek").value > m + 2,
       strideStart,
     );
-    await page.screenshot({ path: "work/stride-late16.png" });
+    await page.screenshot({ path: "work/stride-late17.png" });
     await page.click("#watch");
     const before = +(await page.inputValue("#seek"));
     await page.waitForTimeout(900);
