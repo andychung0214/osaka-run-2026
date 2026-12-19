@@ -1,78 +1,69 @@
 import { wallPreview } from "./wall-preview";
 import { resolvePhoto } from "./resolve-photo";
 import * as T from "three";
-import allTiles from "./roof-assets";
+import patches from "./ortho-assets";
 import buildings from "./roofs.json";
 import city from "./city.json";
 
 export function roofLayer(group, refresh) {
   wallPreview(group, refresh);
-  const patches = new Map();
-  const targets = buildings.map((b) => {
-    const p = city[b.index][2];
-    const lat = ((34.68629437 + p[1] / 1112000) * Math.PI) / 180;
-    const row = Math.floor(
-      ((1 - Math.asinh(Math.tan(lat)) / Math.PI) * 131072) / 8,
-    );
-    if (!patches.has(row)) patches.set(row, []);
-    const patch = patches.get(row);
-    return [row, patch.push(b) - 1];
-  });
-  const renderers = new Map();
-  for (const [row, roofs] of patches) {
-    const coords = roofs.flatMap((b) => {
-      const p = city[b.index][2],
-        pts = [];
-      for (let i = 0; i < p.length; i += 2) {
-        const lat = ((34.68629437 + p[i + 1] / 1112000) * Math.PI) / 180;
-        pts.push([
-          Math.floor(((135.52055064 + p[i] / 914000 + 180) / 360) * 262144),
-          Math.floor((1 - Math.asinh(Math.tan(lat)) / Math.PI) * 131072),
-        ]);
-      }
-      return pts;
+  const targets = [],
+    layers = patches.map((tile) => {
+      const rows = [];
+      buildings.forEach((b, i) => {
+        if (Math.floor(b.at / 500) === tile.k) {
+          targets[i] = [tile.k, rows.length];
+          rows.push(b);
+        }
+      });
+      return buildPatch(group, refresh, tile, rows);
     });
-    const bounds = [0, 1].map((k) => {
-      const a = coords.map((p) => p[k]);
-      return [Math.min(...a), Math.max(...a)];
-    });
-    const tiles = allTiles.filter((t) =>
-      bounds.every(([lo, hi], k) => t[k] >= lo && t[k] <= hi),
-    );
-    renderers.set(row, buildPatch(group, refresh, tiles, roofs));
-  }
-  return (i, renderer, aspect) => {
-    const [row, n] = targets[i];
-    renderers.get(row)(n, renderer, aspect);
+  const inspect = (i, renderer, aspect) => {
+    const [k, n] = targets[i];
+    layers.find((l) => l.k === k).draw(n, renderer, aspect);
   };
+  inspect.update = (x, y) => {
+    for (const layer of layers) layer.update(x, y);
+  };
+  return inspect;
 }
-function buildPatch(group, refresh, tiles, roofs) {
-  const left = Math.min(...tiles.map((t) => t[0])),
-    top = Math.min(...tiles.map((t) => t[1]));
-  const width = Math.max(...tiles.map((t) => t[0])) - left + 1,
-    height = Math.max(...tiles.map((t) => t[1])) - top + 1;
-  const canvas = document.createElement("canvas");
-  canvas.width = width * 256;
-  canvas.height = height * 256;
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#a7aaa8";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 16;
-  Promise.all(
-    tiles.map(async ([x, y, uri]) => {
-      const img = new Image();
-      img.src = uri;
-      await img.decode();
-      ctx.drawImage(img, (x - left) * 256, (y - top) * 256);
-    }),
-  ).then(() => {
-    map.needsUpdate = true;
-    refresh();
+function buildPatch(group, refresh, tile, roofs) {
+  const backdrop = new T.MeshBasicMaterial({ color: 0x73818a });
+  const material = new T.MeshBasicMaterial({
+    color: 0xa7aaa8,
+    side: T.DoubleSide,
   });
-  const material = new T.MeshBasicMaterial({ map, side: T.DoubleSide });
   resolvePhoto(material);
+  let pending = false,
+    retry = 0;
+  function load() {
+    if (pending || material.map || performance.now() < retry) return;
+    pending = true;
+    new T.TextureLoader().load(
+      tile.url,
+      (map) => {
+        pending = false;
+        backdrop.map = map;
+        backdrop.needsUpdate = true;
+        map.colorSpace = T.SRGBColorSpace;
+        map.anisotropy = 16;
+        material.map = map;
+        material.color.set(0xffffff);
+        material.needsUpdate = true;
+        refresh();
+      },
+      undefined,
+      () => {
+        pending = false;
+        retry = performance.now() + 4000;
+      },
+    );
+  }
+  function update(x, y) {
+    const dx = Math.max(tile.x - x, 0, x - tile.x - tile.dx * tile.width);
+    const dy = Math.max(y - tile.y, 0, tile.y + tile.dy * tile.height - y);
+    if (Math.hypot(dx, dy) < 430) load();
+  }
   const positions = [],
     uv = [],
     indices = [];
@@ -84,10 +75,10 @@ function buildPatch(group, refresh, tiles, roofs) {
       const x = p[i],
         y = p[i + 1];
       positions.push(x / 10, h / 10 + 0.063, -y / 10);
-      const lat = ((34.68629437 + y / 1112000) * Math.PI) / 180;
-      const u = ((135.52055064 + x / 914000 + 180) / 360) * 262144;
-      const v = (1 - Math.asinh(Math.tan(lat)) / Math.PI) * 131072;
-      uv.push((u - left) / width, 1 - (v - top) / height);
+      uv.push(
+        (x / 10 - tile.x) / (tile.dx * tile.width),
+        1 - (y / 10 - tile.y) / (tile.dy * tile.height),
+      );
     }
     for (const t of tri) indices.push(base + t);
     return [start, tri.length];
@@ -101,29 +92,68 @@ function buildPatch(group, refresh, tiles, roofs) {
   const studio = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 2000);
   const single = geometry.clone();
-  studio.add(new T.Mesh(single, material));
+  studio.background = new T.Color(0x102333);
+  const plane = new T.Mesh(
+    new T.PlaneGeometry(tile.width * tile.dx, -tile.height * tile.dy),
+    backdrop,
+  );
+  plane.rotation.x = -Math.PI / 2;
+  plane.position.set(
+    tile.x + (tile.width * tile.dx) / 2,
+    -2,
+    -tile.y - (tile.height * tile.dy) / 2,
+  );
+  studio.add(plane, new T.Mesh(single, material));
+  const outline = new T.LineLoop(
+    new T.BufferGeometry(),
+    new T.LineBasicMaterial({ color: 0x7affbf, depthTest: false }),
+  );
+  outline.renderOrder = 3;
+  studio.add(outline);
+  let focused = -1;
   const box = new T.Box3(),
     v = new T.Vector3();
-  return (i, renderer, aspect) => {
-    const [start, count] = ranges[i];
-    single.setDrawRange(start, count);
-    box.makeEmpty();
-    for (let j = start; j < start + count; j++)
-      box.expandByPoint(
-        v.fromBufferAttribute(single.attributes.position, indices[j]),
-      );
-    const center = box.getCenter(new T.Vector3()),
-      size = box.getSize(v);
-    const span = Math.max(size.x / aspect, size.z) * 0.74;
-    camera.position.copy(center);
-    camera.position.y += 500;
-    camera.position.z += span * 0.12;
-    camera.rotation.x = -Math.PI / 2;
-    camera.left = -span * aspect;
-    camera.right = span * aspect;
-    camera.top = span;
-    camera.bottom = -span;
-    camera.updateProjectionMatrix();
-    renderer.render(studio, camera);
+  return {
+    k: tile.k,
+    update,
+    draw(i, renderer, aspect) {
+      load();
+      const [start, count] = ranges[i];
+      if (focused !== i) {
+        focused = i;
+        const [, height, coords] = city[roofs[i].index];
+        outline.geometry.dispose();
+        outline.geometry = new T.BufferGeometry().setFromPoints(
+          Array.from(
+            { length: coords.length / 2 },
+            (_, j) =>
+              new T.Vector3(
+                coords[j * 2] / 10,
+                height / 10 + 0.1,
+                -coords[j * 2 + 1] / 10,
+              ),
+          ),
+        );
+      }
+      single.setDrawRange(start, count);
+      box.makeEmpty();
+      for (let j = start; j < start + count; j++)
+        box.expandByPoint(
+          v.fromBufferAttribute(single.attributes.position, indices[j]),
+        );
+      const center = box.getCenter(new T.Vector3()),
+        size = box.getSize(v);
+      const span = Math.max(18, size.x / aspect, size.z) * 0.94;
+      camera.position.copy(center);
+      camera.position.y += 500;
+      camera.position.z += span * 0.12;
+      camera.rotation.x = -Math.PI / 2;
+      camera.left = -span * aspect;
+      camera.right = span * aspect;
+      camera.top = span;
+      camera.bottom = -span;
+      camera.updateProjectionMatrix();
+      renderer.render(studio, camera);
+    },
   };
 }

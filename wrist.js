@@ -229,8 +229,14 @@ export function wrist(renderer) {
         elbow = pose(prefix + "humerus"),
         wave = T.MathUtils.clamp((w[2] - 0.21) * 6, -1, 1),
         flex = w[1] - elbow[1];
-      arm.userData.knuckles.rotation.x =
-        0.082 * Math.sin(phase + side * 1.57 - 0.34) * (1 - f) + 0.105 * f;
+      arm.userData.knuckles.forEach((joint, k) => {
+        joint.rotation.x =
+          (0.055 + 0.013 * k) *
+            Math.sin(phase + side * 1.57 - 0.34 - 0.13 * k) *
+            (1 - f) +
+          (0.086 + 0.012 * k) * f;
+        joint.rotation.z = side * (k - 1.5) * (0.009 + 0.008 * wave) * (1 - f);
+      });
       arm.userData.hand.rotation.y =
         side * (0.09 * wave + 0.041 * Math.sin(phase + 0.45)) * (1 - f);
       arm.userData.hand.rotation.z = side * 0.095 * wave * (1 - f);

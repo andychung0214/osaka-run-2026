@@ -120,6 +120,10 @@ function make(city) {
         "#include <skinning_vertex>\ntransformed += clothShift;",
       );
       if (m === mat) {
+        s.fragmentShader = s.fragmentShader.replace(
+          "#include <normal_fragment_begin>",
+          "#include <normal_fragment_begin>\n vec3 folded=cross(dFdx(vViewPosition),dFdy(vViewPosition)); if(textile.z>.5 && dot(folded,folded)>1e-15)normal=normalize(mix(normal,normalize(folded),.28));",
+        );
         s.uniforms.topColor = kit;
         s.uniforms.shortsColor = bottom;
         s.uniforms.variant = variant;
@@ -291,6 +295,8 @@ function make(city) {
             [4, 5, 0.054],
             [9, 10, 0.073],
             [10, 11, 0.054],
+            [5, 16, 0.054],
+            [11, 18, 0.054],
             [6, 7, 0.098],
             [12, 13, 0.098],
           ]) {

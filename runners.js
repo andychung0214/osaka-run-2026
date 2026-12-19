@@ -132,14 +132,22 @@ export function runners(city) {
             : (j % 2 ? 1 : -1) * (0.94 + rand(j) * 1.67),
       );
       const size = 0.9 + rand(j + 6) * 0.16;
-      entries.push({ j, offset, actor: contacts.add(origin, size) });
+      const phase = stride * (0.95 + rand(j) * 0.1) + j,
+        pose = runningPose(phase);
+      entries.push({
+        j,
+        offset,
+        pose,
+        phase,
+        actor: contacts.add(origin, size, false, offset < 22 ? pose : null),
+      });
     }
     return () => {
-      for (const { j, offset, actor } of entries) {
+      for (const { j, offset, actor, pose, phase } of entries) {
         const { x, z, yaw: angle, size } = actor,
           c = Math.cos(angle),
           s = Math.sin(angle);
-        const phase = stride * (0.95 + rand(j) * 0.1) + j;
+
         function pt(u, h, v) {
           return new T.Vector3(
             x + size * (u * c - v * s),
@@ -175,8 +183,7 @@ export function runners(city) {
           skin = [0xd6926d, 0xc28262, 0x935638, 0xe8ae89][j % 4],
           shorts = [0x182033, 0x20242c, 0x103a4a, 0x3d243e][j % 4],
           shoe = j % 2 ? 0xff622d : 0xf9f9f5;
-        const pose = runningPose(phase),
-          hip = (pose("lhipjoint")[1] + pose("rhipjoint")[1]) * 0.5 + 0.024,
+        const hip = (pose("lhipjoint")[1] + pose("rhipjoint")[1]) * 0.5 + 0.024,
           twist =
             Math.atan2(pose("rclavicle")[2] - pose("lclavicle")[2], 0.35) * 0.5;
         const left = pose("lclavicle"),

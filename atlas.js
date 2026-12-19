@@ -55,7 +55,8 @@ export function atlas(group, refresh) {
     group.add(mesh);
     return mesh;
   });
-  const update = (x, y) =>
+  const update = (x, y) => {
+    inspectRoof.update(x, y);
     meshes.forEach((mesh, i) => {
       const [a, b] = models[i].center;
       const distance = Math.hypot(a - x, b - y);
@@ -105,6 +106,7 @@ export function atlas(group, refresh) {
         );
       }
     });
+  };
   const studio = new T.Scene();
   const camera = new T.PerspectiveCamera(42, 1, 0.1, 2000);
   update.inspect = (index, renderer, aspect, bearing) => {

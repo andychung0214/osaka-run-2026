@@ -157,7 +157,7 @@ const assert = require("node:assert/strict"),
       await page.waitForFunction(
         () => document.querySelector("#original").naturalWidth > 0,
       );
-      if (i > 0 && process.argv[2]?.startsWith("http")) {
+      if (process.argv[2]?.startsWith("http")) {
         assert.match(await page.getAttribute("#original", "src"), /\.webp$/);
         assert.match(await page.getAttribute("#fullPhoto", "href"), /\.jpg$/);
         assert(await page.isVisible("#fullPhoto"));

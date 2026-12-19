@@ -92,7 +92,10 @@ export function spectators(city) {
     return () => {
       for (const { i, side, seed, actor } of entries) {
         const { x, z, yaw: angle, size: height } = actor;
-        const a = angle - side * 1.13 + 0.11 * Math.sin(t * 1.4 + seed),
+        const a =
+            angle -
+            side * (1.15 + 0.23 * Math.tanh((m - i + 3) * 0.3)) +
+            0.09 * Math.sin(t * 1.4 + seed),
           c = Math.cos(a),
           s = Math.sin(a),
           coat = palette[Math.floor(rand(seed + 4) * palette.length)];
@@ -244,9 +247,14 @@ export function spectators(city) {
               ? point(j * 0.4, 1.96, 0.21)
               : clap
                 ? point(
-                    j * (0.043 + 0.115 * Math.abs(Math.sin(t * 6 + seed))),
-                    1.343,
-                    0.36,
+                    j *
+                      (0.043 +
+                        0.115 *
+                          Math.abs(
+                            Math.sin(t * (5.1 + 1.9 * rand(seed + 9)) + seed),
+                          )),
+                    1.343 + 0.026 * Math.sin(seed + t * 2.8) + 0.009 * j,
+                    0.36 + 0.017 * Math.cos(seed + t * 3.6),
                   )
                 : relaxed
                   ? point(0.21 * j, 0.89, 0.16)
@@ -308,6 +316,14 @@ export function spectators(city) {
             );
           for (const j of [-1, 1]) {
             oval(point(j * 0.034, 1.58, 0.102), 0.021, 0.004, 0.006, hair);
+            oval(point(j * 0.086, 1.547, 0.012), 0.012, 0.02, 0.014, skin);
+            if (style === 4)
+              limb(
+                point(j * 0.066, 1.564, 0.112),
+                point(j * 0.087, 1.564, 0.013),
+                0.003,
+                0x302622,
+              );
             if (style === 2)
               oval(point(j * 0.079, 1.532, -0.029), 0.033, 0.119, 0.072, hair);
             if (style === 4)

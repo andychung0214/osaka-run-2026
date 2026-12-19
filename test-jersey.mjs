@@ -34,7 +34,20 @@ for (let i = 0; i < 120; i++) {
     assert(shift.length() <= 0.0223);
     const lining = new Vector3().fromArray(base, node.indices[0]);
     assert(lining.length() <= 0.006);
-    assert(shift.distanceTo(lining) >= 0.00349);
+    const n = new Vector3();
+    for (const [id, weight] of node.bind)
+      n.addScaledVector(
+        node.normal.clone().applyQuaternion(bones[id].quaternion),
+        weight,
+      );
+    n.normalize();
+    const gap = shift.clone().sub(lining);
+    const depth = gap.dot(n);
+    assert(depth >= (node.zone === 2 ? 0.00449 : 0.00499));
+    assert(
+      gap.addScaledVector(n, -depth).length() <=
+        (node.zone === 2 ? 0.00601 : 0.00901),
+    );
     for (const idx of node.indices)
       assert(shift.equals(new Vector3().fromArray(out, idx)));
   }

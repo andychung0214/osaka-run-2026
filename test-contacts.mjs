@@ -27,3 +27,71 @@ for (const standing of [true, false]) {
   }
 }
 console.log("runner and spectator contact tests passed");
+for (let spacing of [0.4, 0.25, 0]) {
+  const f = contactFrame(),
+    p = Array.from({ length: 36 }, (_, i) =>
+      f.add(
+        [(i % 6) * spacing, Math.floor(i / 6) * spacing, i * 0.8],
+        1,
+        i % 6 === 0,
+      ),
+    );
+  f.solve();
+  let worst = 0,
+    hits = 0;
+  for (let [i, a] of p.entries())
+    for (let b of p.slice(0, i)) {
+      const overlap = Math.max(
+        ...a.parts.flatMap((u) =>
+          b.parts.map(
+            (v) =>
+              u[2] +
+              v[2] -
+              Math.hypot(a.x + u[0] - b.x - v[0], a.z + u[1] - b.z - v[1]),
+          ),
+        ),
+      );
+      worst = Math.max(worst, overlap);
+      if (overlap > 0.001) hits++;
+    }
+  assert.equal(hits, 0);
+  console.log({ spacing, worst, hits });
+}
+// Check a moving starting group with real mocap endpoints, including shoe contacts.
+const { createRequire } = await import("node:module");
+const clip = createRequire(import.meta.url)("./run13.json");
+let maxDepth = 0;
+for (let t = 0; t < clip.samples.length; t++) {
+  const frame = contactFrame();
+  const actors = Array.from({ length: 24 }, (_, i) => {
+    const row = clip.samples[(t + i * 7) % clip.samples.length];
+    return frame.add(
+      [(i % 6) * 0.61, Math.floor(i / 6) * 0.68, 0.06 * i],
+      0.92 + 0.04 * (i % 4),
+      false,
+      (name) => {
+        const n = clip.names.indexOf(name) * 3;
+        assert(n >= 0);
+        return row.slice(n, n + 3).map((x) => x / 10000);
+      },
+    );
+  });
+  frame.solve();
+  for (const [i, a] of actors.entries())
+    for (const b of actors.slice(0, i))
+      for (const u of a.parts)
+        for (const v of b.parts) {
+          if (u[4] < v[3] || v[4] < u[3]) continue;
+          const gap =
+            Math.hypot(a.x + u[0] - b.x - v[0], a.z + u[1] - b.z - v[1]) -
+            u[2] -
+            v[2];
+          maxDepth = Math.max(maxDepth, -gap);
+        }
+}
+console.log(
+  clip.samples.length,
+  "mocap frames, worst penetration (m)",
+  maxDepth,
+);
+assert(maxDepth < 0.001);

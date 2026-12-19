@@ -19,8 +19,11 @@ export function forearm(shaft, grip, side) {
       z = p.getZ(i);
     const w = T.MathUtils.smoothstep(y, -0.069, 0.12);
     const finger = w * T.MathUtils.smoothstep(y, 0.17, 0.296);
-    weights.push(1 - w, w - finger, finger, 0);
-    indices.push(0, 1, 2, 0);
+    const band = T.MathUtils.clamp((-side * x + 0.09) / 0.06, 0, 3),
+      lo = Math.floor(band),
+      fraction = T.MathUtils.smoothstep(band - lo, 0.22, 0.78);
+    weights.push(1 - w, w - finger, finger * (1 - fraction), finger * fraction);
+    indices.push(0, 1, 2 + lo, Math.min(5, 3 + lo));
     const dorsal = Math.max(0, z / 0.14),
       u = x * side + 0.032 * y;
     const vein =
@@ -121,7 +124,7 @@ export function forearm(shaft, grip, side) {
  float spot=(1.-smoothstep(.02,.114,length(fract(p*67.)-vec2(.25+.5*h,.5))))*step(.935,h);
  float fine=texture2D(bumpMap,p*1.4).r;
  float red=texture2D(bumpMap,p*.042).r;
- float crease=1.-smoothstep(.0002,.0018,abs(dermis.y+.023+.009*sin(19.*dermis.x)));
+ float tendon=sin(94.*dermis.x+sin(14.*dermis.y)+2.8*dermis.y);float relief=smoothstep(-.015,.062,dermis.z)*(1.-smoothstep(.15,.265,dermis.y));diffuseColor.rgb*=1.+relief*(.052*tendon+.034*(red-.5));float crease=1.-smoothstep(.0002,.0018,abs(dermis.y+.023+.009*sin(19.*dermis.x)));
  diffuseColor.rgb*=vec3(1.02,.99,.975)*(1.+.075*(fine-.5)-spot*.24-crease*.1);
  diffuseColor.gb*=.95+.085*red;
  `,
@@ -129,12 +132,19 @@ export function forearm(shaft, grip, side) {
   };
   const elbow = new T.Bone(),
     wrist = new T.Bone();
-  const knuckles = new T.Bone();
-  knuckles.position.set(0, 0.218, -0.025);
-  wrist.add(knuckles);
+  const knuckles = Array.from({ length: 4 }, (_, i) => {
+    const joint = new T.Bone();
+    joint.position.set(
+      side * (0.09 - i * 0.06),
+      0.212 + 0.014 * Math.sin(i),
+      -0.025,
+    );
+    wrist.add(joint);
+    return joint;
+  });
   elbow.add(wrist);
   mesh.add(elbow);
-  mesh.bind(new T.Skeleton([elbow, wrist, knuckles]));
+  mesh.bind(new T.Skeleton([elbow, wrist, ...knuckles]));
   mesh.frustumCulled = false;
   return { mesh, wrist, knuckles };
 }

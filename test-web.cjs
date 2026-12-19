@@ -33,7 +33,11 @@ server.listen(0, "127.0.0.1", async () => {
       .readdirSync("docs/images")
       .filter((x) => /^(osaka|OSK_).+jpg$/.test(x));
     require("node:assert").equal(files.length, 99);
-    for (const name of files) {
+    const newFiles = fs
+      .readdirSync("docs/images")
+      .filter((n) => /^(roof\d-|main-hall-)/.test(n));
+    require("node:assert").equal(newFiles.length, 9);
+    for (const name of [...files, ...newFiles]) {
       const r = await fetch(url + "images/" + name, { method: "HEAD" });
       require("node:assert").equal(r.status, 200, name);
     }

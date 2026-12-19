@@ -88,13 +88,17 @@ export function jersey({ nodes, edges }) {
     next = new Int32Array(nodes.length);
   const hash = (i, j, k) =>
     ((i * 73856093) ^ (j * 19349663) ^ (k * 83492791)) & 4095;
-  let last;
+  let last, previousStep;
   function step(t, bones, out, base, neighbors = []) {
     if (t === last) return false;
     const dt = t - last,
       reset = !(dt > 0 && dt < 0.24);
     last = t;
     const h = reset ? 1 / 60 : Math.min(dt, 0.033);
+    const ratio = reset ? 1 : Math.min(1.6, h / previousStep);
+    previousStep = h;
+    const drag = Math.exp(-14 * h),
+      baseDrag = Math.exp(-26 * h);
     for (const c of capsules) {
       c.start = bones[c.id].position;
       c.axis.subVectors(bones[c.id + 1].position, c.start);
@@ -124,7 +128,7 @@ export function jersey({ nodes, edges }) {
         lining.copy(normal).multiplyScalar(0.003);
         previous.copy(lining);
       } else {
-        d.subVectors(lining, previous).multiplyScalar(Math.exp(-26 * h));
+        d.subVectors(lining, previous).multiplyScalar(baseDrag * ratio);
         previous.copy(lining);
         lining.add(d).multiplyScalar(Math.exp(-14 * h));
         lining.y -= 1.6 * h * h;
@@ -134,7 +138,9 @@ export function jersey({ nodes, edges }) {
         x.copy(target).addScaledVector(normal, 0.005);
         old.copy(x);
       } else {
-        d.subVectors(x, old).multiplyScalar(Math.exp(-14 * h));
+        d.subVectors(x, old)
+          .multiplyScalar(drag * ratio)
+          .clampLength(0, 0.055);
         old.copy(x);
         x.add(d);
         x.lerp(target, 1 - Math.exp(-19 * h));
@@ -180,7 +186,8 @@ export function jersey({ nodes, edges }) {
       grid[key] = index++;
     }
     for (const e of links) e.length = e.a.target.distanceTo(e.b.target);
-    for (let pass = 0; pass < 3; pass++) {
+    const passes = neighbors.length ? 5 : 3;
+    for (let pass = 0; pass < passes; pass++) {
       for (const { a, b, length } of links) {
         // Limit relative strain of the underlayer along each connected edge.
         d.subVectors(a.lining, b.lining).multiplyScalar(0.18);
@@ -234,12 +241,13 @@ export function jersey({ nodes, edges }) {
         delta.subVectors(x, target);
         const depth = delta.dot(normal);
         delta.addScaledVector(normal, -depth).clampLength(0, 0.013);
-        const contact = lining.dot(normal) + 0.0035;
+        const separation = node.zone === 2 ? 0.0045 : 0.005;
+        const contact = lining.dot(normal) + separation;
         if (depth < contact) {
           // Friction transfers tangential motion at the interface.
           d.subVectors(old, target).add(lining).sub(previous);
           d.addScaledVector(normal, -d.dot(normal)).clampLength(0, 0.013);
-          delta.lerp(d, 0.18);
+          delta.lerp(d, 0.26);
           const pressure = Math.min(0.001, (contact - depth) * 0.18);
           lining.addScaledVector(
             normal,
@@ -250,6 +258,17 @@ export function jersey({ nodes, edges }) {
           normal,
           Math.max(contact, Math.min(0.018, depth)),
         );
+        // Limit relative slip at seams. Preserve signed clearance even on fast swings.
+        const height = delta.dot(normal);
+        d.subVectors(delta, lining);
+        d.addScaledVector(normal, -d.dot(normal)).clampLength(
+          0,
+          node.zone === 2 ? 0.006 : 0.009,
+        );
+        delta
+          .copy(lining)
+          .add(d)
+          .addScaledVector(normal, height - lining.dot(normal));
         x.copy(target).add(delta);
       }
     }

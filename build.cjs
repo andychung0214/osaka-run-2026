@@ -6,28 +6,22 @@ const read = (f) => fs.readFileSync(f, "utf8");
 const splitPhotos = {
   name: "route-photos",
   setup(build) {
+    build.onLoad({ filter: /\.webp$/ }, (args) => ({
+      contents: fs.readFileSync(args.path),
+      loader: "file",
+    }));
     build.onLoad({ filter: /[\\/]atlas[\\/].+\.jpg$/ }, (args) => ({
       contents: fs.readFileSync(args.path),
       loader: "file",
     }));
-    build.onLoad({ filter: /[\\/]main-hall\.jpg$/ }, async ({ path }) => ({
-      contents:
-        "export default " +
-        JSON.stringify(
-          "data:image/webp;base64," +
-            (
-              await sharp(path)
-                .resize({ width: 2560, withoutEnlargement: true })
-                .webp({ quality: 91 })
-                .toBuffer()
-            ).toString("base64"),
-        ),
-      loader: "js",
-    }));
-    build.onLoad({ filter: /[\\/](photos[\\/]\d+|near\d+)\.jpg$/ }, (args) => ({
-      contents: fs.readFileSync(args.path),
-      loader: "file",
-    }));
+
+    build.onLoad(
+      { filter: /[\\/](photos[\\/]\d+|near\d+|main-hall)\.jpg$/ },
+      (args) => ({
+        contents: fs.readFileSync(args.path),
+        loader: "file",
+      }),
+    );
   },
 };
 async function build(offline) {
@@ -37,7 +31,7 @@ async function build(offline) {
     bundle: true,
     minify: true,
     write: false,
-    loader: { ".html": "text", ".jpg": "dataurl" },
+    loader: { ".html": "text", ".jpg": "dataurl", ".webp": "dataurl" },
     plugins: offline ? [] : [splitPhotos],
     outdir: dir,
     assetNames: "images/[name]-[hash]",
@@ -61,7 +55,12 @@ async function build(offline) {
     } else {
       fs.mkdirSync(path.dirname(file.path), { recursive: true });
       fs.writeFileSync(file.path, file.contents);
-      if (
+      if (path.basename(file.path).startsWith("main-hall-"))
+        await sharp(file.contents)
+          .resize({ width: 2560, withoutEnlargement: true })
+          .webp({ quality: 91 })
+          .toFile(file.path.replace(/\.jpg$/, ".webp"));
+      else if (
         file.path.endsWith(".jpg") &&
         /^(near)?\d+-/.test(path.basename(file.path))
       )

@@ -1,3 +1,7 @@
+## V18
+
+屋頂影像使用國土交通省 [3D 都市模型 Project PLATEAU 大阪市 2022 年度](https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2022) 的 GeoTIFF v2 正射影像，製作單位為國際航業株式會社。資料集涵蓋 2021、2022 年 1 月拍攝的影像，公開版標稱解析度為 40 公分。採用 R2 的 52350421、52350422、52350431、52350432、52350441、52350451 圖幅。依 JGD2011 世界檔取樣、裁切賽道周邊並轉為 WebP，未放大像素。將上述 .tif 與 .tfw 放入 work/ortho 後執行 node build-ortho.cjs 可重建 ortho 及 ortho-assets.js。大阪府廳原圖沿用 KishujiRapid 的 CC BY 4.0 照片。
+
 ## V17
 
 near2.jpg 為 Anonymous897234 於 2026 年 10 月 22 日拍攝的 [Panoramax 照片](https://panoramax.openstreetmap.fr/#pic=b0daaa96-e999-44f7-9229-599b7bacb64d)，[原始中繼資料](https://api.panoramax.xyz/api/collections/46611628-e072-4234-be27-2f356f41c82d/items/b0daaa96-e999-44f7-9229-599b7bacb64d)。原圖與縮小轉檔的 WebP 預覽同採 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。拍攝日期晚於賽事，僅供街景對照。其餘素材沿用下列來源。

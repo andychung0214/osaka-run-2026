@@ -80,6 +80,12 @@ const { chromium } = require("playwright"),
     assert.equal(await page.locator("#building option").count(), 99);
     assert.equal(await page.locator("#roofList option").count(), 707);
     await page.click("#roofView");
+    if (process.argv[2]?.startsWith("http"))
+      await page.waitForFunction(() =>
+        performance
+          .getEntriesByType("resource")
+          .some((e) => e.name.includes("/images/roof1-") && e.responseEnd > 0),
+      );
     await page.waitForTimeout(450);
     assert(
       await page
@@ -164,13 +170,13 @@ const { chromium } = require("playwright"),
     await page.waitForFunction(
       () => +document.querySelector("#seek").value > 2,
     );
-    await page.screenshot({ path: "work/stride17.png" });
+    await page.screenshot({ path: "work/stride18.png" });
     const strideStart = +(await page.inputValue("#seek"));
     await page.waitForFunction(
       (m) => +document.querySelector("#seek").value > m + 2,
       strideStart,
     );
-    await page.screenshot({ path: "work/stride-late17.png" });
+    await page.screenshot({ path: "work/stride-late18.png" });
     await page.click("#watch");
     const before = +(await page.inputValue("#seek"));
     await page.waitForTimeout(900);

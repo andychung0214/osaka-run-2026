@@ -6,9 +6,19 @@ import shops from "./shops.json";
 
 // KishujiRapid, CC BY 4.0. The three UV regions follow the stepped east elevation.
 export function facade(group, refresh) {
-  const image = new T.TextureLoader().load(photo, () =>
-    requestAnimationFrame(refresh),
-  );
+  const image = new T.Texture();
+  const loader = new T.ImageLoader();
+  const url = photo.startsWith("data:")
+    ? photo
+    : photo.replace(/\.jpg$/, ".webp");
+  const loaded = (bitmap) => {
+    image.image = bitmap;
+    image.needsUpdate = true;
+    requestAnimationFrame(refresh);
+  };
+  loader.load(url, loaded, undefined, () => {
+    if (url !== photo) loader.load(photo, loaded);
+  });
   image.colorSpace = T.SRGBColorSpace;
   image.anisotropy = 8;
   const material = new T.MeshLambertMaterial({
