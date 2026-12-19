@@ -140,7 +140,13 @@ export function spectators(city) {
 
           arms[j] = [elbow, hand];
           if (i - m < 22)
-            for (const p of [elbow, hand, elbow.clone().lerp(hand, 0.5)])
+            for (const p of [
+              elbow,
+              hand,
+              elbow.clone().lerp(hand, 0.33),
+              elbow.clone().lerp(hand, 0.67),
+              elbow.clone().lerp(localPoint(0.168 * j, 1.36, 0), 0.5),
+            ])
               volumes.push([p.x, -p.z, 0.072, p.y - 0.074, p.y + 0.074]);
         }
         entries.push({
@@ -339,7 +345,22 @@ export function spectators(city) {
             true,
             actor,
           );
-          oval(point(0, 1.605, 0.012), 0.098, 0.092, 0.11, hair);
+          oval(point(0, 1.618, -0.002), 0.098, 0.084, 0.11, hair);
+          // Offset the fringe and temples to break the symmetric silhouette.
+          const part = seed % 2 ? -1 : 1;
+          oval(point(0.039 * part, 1.624, 0.061), 0.057, 0.035, 0.049, hair);
+          oval(point(0, 1.534, 0.111), 0.011, 0.019, 0.012, skin);
+          for (const j of [-1, 1]) {
+            oval(point(j * 0.078, 1.581, 0.032), 0.016, 0.033, 0.039, hair);
+            if (style !== 4 && (t + rand(seed) * 4) % 4 >= 0.105)
+              oval(
+                point(j * 0.031 + 0.002, 1.561, 0.114),
+                0.0016,
+                0.0016,
+                0.0015,
+                0xf7ede5,
+              );
+          }
           for (const j of [-1, 1])
             oval(
               point(j * 0.031, 1.56, 0.108),

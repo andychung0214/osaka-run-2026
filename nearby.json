@@ -82,5 +82,34 @@
     "url": "https://commons.wikimedia.org/wiki/File:Fujita_museum_(Osaka_Miyakojima-ku)_Museum_hdsr_fm04.jpg",
     "author": "Hyppolyte de Saint-Rambert",
     "license": "CC BY 4.0"
+  },
+  {
+    "at": 1201,
+    "name": "片町 · 和研招牌（2014 年推定立面）",
+    "uid": "bldg_f8ddf922-4023-4faf-aa53-eee804047cfb",
+    "size": [
+      1280,
+      960
+    ],
+    "edges": [
+      [
+        1,
+        [
+          285,
+          48,
+          356,
+          92,
+          358,
+          458,
+          288,
+          462
+        ]
+      ]
+    ],
+    "bottom": 3.65,
+    "top": 14.4,
+    "url": "https://commons.wikimedia.org/wiki/File:Katamachi.jpg",
+    "author": "Mc681",
+    "license": "CC BY-SA 3.0"
   }
 ]

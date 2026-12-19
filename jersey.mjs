@@ -118,9 +118,42 @@ export function jersey({ nodes, edges, bends }) {
     next = new Int32Array(nodes.length);
   const hash = (i, j, k) =>
     ((i * 73856093) ^ (j * 19349663) ^ (k * 83492791)) & 4095;
-  let last, previousStep;
+  let last, previousStep, snapshot, sample;
   function step(t, bones, out, base, neighbors = []) {
     if (t === last) return false;
+    const start = last,
+      span = t - start;
+    if (!snapshot) {
+      const capture = (b) => ({
+        position: b.position.clone(),
+        quaternion: b.quaternion.clone(),
+      });
+      snapshot = bones.map(capture);
+      sample = bones.map(capture);
+    }
+    // Bound catch-up cost for dense fields. Interpolate the skeleton in pose
+    // space so a long frame doesn't apply a single impulse to both layers.
+    const steps =
+      span > 0 && span < 0.24 ? Math.min(3, Math.ceil(span * 30 - 1e-6)) : 1;
+    for (let j = 1; j < steps; j++) {
+      const f = j / steps;
+      sample.forEach((b, i) => {
+        b.position.lerpVectors(snapshot[i].position, bones[i].position, f);
+        b.quaternion.slerpQuaternions(
+          snapshot[i].quaternion,
+          bones[i].quaternion,
+          f,
+        );
+      });
+      integrate(start + span * f, sample, null, null, neighbors);
+    }
+    snapshot.forEach((b, i) => {
+      b.position.copy(bones[i].position);
+      b.quaternion.copy(bones[i].quaternion);
+    });
+    return integrate(t, bones, out, base, neighbors);
+  }
+  function integrate(t, bones, out, base, neighbors) {
     const dt = t - last,
       reset = !(dt > 0 && dt < 0.24);
     last = t;
@@ -303,8 +336,14 @@ export function jersey({ nodes, edges, bends }) {
           .add(d)
           .addScaledVector(normal, height - lining.dot(normal));
         x.copy(target).add(delta);
+        if (pass === passes - 1 && depth < contact && !reset) {
+          // Remove velocity into the lining to prevent rebound on release.
+          const vn = d.subVectors(x, old).dot(normal);
+          if (vn < 0) old.addScaledVector(normal, vn);
+        }
       }
     }
+    if (!out) return true;
     for (const { node, delta, lining } of particles)
       for (const i of node.indices) {
         delta.toArray(out, i);

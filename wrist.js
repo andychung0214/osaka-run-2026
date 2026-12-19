@@ -24,8 +24,16 @@ export function wrist(renderer) {
     group.add(part);
     return part;
   }
+  const profile = (rows) =>
+    rows.flatMap((row, i) =>
+      i === 0
+        ? [row]
+        : Array.from({ length: 6 }, (_, j) =>
+            row.map((v, k) => T.MathUtils.lerp(rows[i - 1][k], v, (j + 1) / 6)),
+          ),
+    );
   const armGeo = loft(
-    [
+    profile([
       [-1.23, 0.182, 0.17],
       [-0.86, 0.191, 0.164],
       [-0.65, 0.185, 0.166],
@@ -36,7 +44,7 @@ export function wrist(renderer) {
       [-0.156, 0.118, 0.109],
       [-0.1, 0.112, 0.101],
       [-0.008, 0.099, 0.082],
-    ],
+    ]),
     64,
   );
   const arms = [-1, 1].map((side) => {
@@ -266,22 +274,23 @@ export function wrist(renderer) {
       });
       arm.userData.hand.rotation.y =
         side * (0.09 * wave + 0.041 * Math.sin(phase + 0.45)) * (1 - f);
-      arm.userData.hand.rotation.z = side * 0.095 * wave * (1 - f);
+      arm.userData.hand.rotation.z =
+        side * (0.07 * wave + 0.08 * (w[0] - elbow[0])) * (1 - f);
       arm.userData.hand.rotation.x = (flex - 0.09) * 0.46 * (1 - f);
-      const x = side * (aspect * 0.52 - scale * (0.17 - Math.abs(w[0])) * 1.4);
+      const x = side * (aspect * 0.6 - scale * (0.17 - Math.abs(w[0])) * 1.4);
       arm.position.set(
         x * (1 - f) - 0.025 * f,
-        (-0.6 + (w[1] - 1.12) * 1.46 + 0.055 * wave) * (1 - f) + 0.08 * f,
+        (-0.585 + (w[1] - 1.1) * 1.12 + 0.124 * wave) * (1 - f) + 0.08 * f,
         0.04 * wave,
       );
       arm.rotation.set(
         (-0.58 + 0.79 * flex) * (1 - f),
-        side * (0.84 + 0.18 * wave) * (1 - f),
+        side * (0.64 + 0.22 * wave) * (1 - f),
         -side * (0.52 + wave * 0.16) * (1 - f) - 1.29 * f,
         "ZYX",
       );
       arm.scale.setScalar(
-        scale * (0.76 + 0.08 * wave) * (1 - f) +
+        scale * (0.86 + 0.115 * wave) * (1 - f) +
           Math.min(1.65, aspect * 3.1) * f,
       );
     });

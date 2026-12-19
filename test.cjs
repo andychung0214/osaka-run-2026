@@ -117,7 +117,7 @@ const { chromium } = require("playwright"),
     await page.waitForTimeout(500);
     await page.screenshot({ path: "work/atlas.png" });
     await page.click("#photos");
-    assert.equal(await page.locator("#photoList button").count(), 17);
+    assert.equal(await page.locator("#photoList button").count(), 18);
     await page.locator("#photoList button").nth(1).click();
     await page.waitForSelector("#original");
     await page.screenshot({ path: "comparison.png" });
@@ -170,13 +170,13 @@ const { chromium } = require("playwright"),
     await page.waitForFunction(
       () => +document.querySelector("#seek").value > 2,
     );
-    await page.screenshot({ path: "work/stride19.png" });
+    await page.screenshot({ path: "work/stride20.png" });
     const strideStart = +(await page.inputValue("#seek"));
     await page.waitForFunction(
       (m) => +document.querySelector("#seek").value > m + 2,
       strideStart,
     );
-    await page.screenshot({ path: "work/stride-late19.png" });
+    await page.screenshot({ path: "work/stride-late20.png" });
     await page.click("#watch");
     const before = +(await page.inputValue("#seek"));
     await page.waitForTimeout(900);

@@ -48,7 +48,11 @@ server.listen(0, "127.0.0.1", async () => {
       require("node:assert").equal(r.status, 200, name);
     }
     console.log("99 atlas files accessible");
-    for (const test of ["test.cjs", "test-navigation.cjs"]) {
+    for (const test of [
+      "test.cjs",
+      "test-navigation.cjs",
+      "test-mobile-photos.cjs",
+    ]) {
       const status = await new Promise((resolve) =>
         spawn(process.execPath, [test, url], { stdio: "inherit" }).on(
           "exit",

@@ -62,7 +62,25 @@ async function build(offline) {
     if (file.path.endsWith(".js")) {
       let js = file.text;
       for (const [from, to] of redirects) js = js.replaceAll(from, to);
+      const first = result.outputFiles.find((f) =>
+        /^0-.*\.jpg$/.test(path.basename(f.path)),
+      );
+      const preload =
+        offline || !first
+          ? ""
+          : ["", "mobile-"]
+              .map(
+                (prefix) =>
+                  '<link rel="preload" as="image" crossorigin="anonymous" href="images/' +
+                  prefix +
+                  path.basename(first.path, ".jpg") +
+                  '.webp" media="(' +
+                  (prefix ? "max-width:760px" : "min-width:761px") +
+                  ')">',
+              )
+              .join("");
       const html = read("index.html")
+        .replace("<head>", "<head>" + preload)
         .replace(
           "<script>",
           () =>
@@ -77,6 +95,22 @@ async function build(offline) {
     } else {
       fs.mkdirSync(path.dirname(file.path), { recursive: true });
       fs.writeFileSync(file.path, file.contents);
+      if (/^(main-hall|(?:near)?\d+)-.*\.jpg$/.test(path.basename(file.path))) {
+        await sharp(file.contents)
+          .resize({
+            width: 800,
+            height: 800,
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+          .webp({ quality: 84 })
+          .toFile(
+            path.join(
+              path.dirname(file.path),
+              "mobile-" + path.basename(file.path, ".jpg") + ".webp",
+            ),
+          );
+      }
       if (path.basename(file.path).startsWith("main-hall-"))
         await sharp(file.contents)
           .resize({ width: 2560, withoutEnlargement: true })

@@ -20,19 +20,39 @@ export function crowdMotion() {
 export function contactFrame(history = new Map(), next = new Map(), dt = 0) {
   const agents = [];
   function add([x, z, yaw], size, standing = false, pose, id, arms = []) {
-    const parts = [[0, 0, standing ? 0.295 : 0.36, 0.28, 1.55]];
+    const parts = [
+      [0, 0, standing ? 0.295 : 0.36, 0.28, 1.55],
+      [-0.205, 0, 0.138, 1.18, 1.49],
+      [0.205, 0, 0.138, 1.18, 1.49],
+    ];
+    // Only the first three volumes are static. Keep dynamic joints contiguous.
+    const [hx, hy, hz] = pose ? pose("head") : [0, 1.61, 0];
+    parts.push([hx, hz, 0.124, hy - 0.14, hy + 0.14]);
     for (const side of [-1, 1]) {
-      parts.push([side * 0.205, 0, 0.138, 1.18, 1.49]);
       if (pose) {
         const prefix = side < 0 ? "l" : "r";
         for (const [joint, r] of [
           ["wrist", 0.082],
+          ["fingers", 0.062],
+          ["femur", 0.098],
           ["humerus", 0.082],
           ["tibia", 0.105],
           ["toes", 0.095],
         ]) {
           const [u, y, v] = pose(prefix + joint);
           parts.push([u, v, r, y - r, y + r]);
+        }
+        for (const [a, b, r] of [
+          ["humerus", "wrist", 0.079],
+          ["tibia", "toes", 0.098],
+          ["femur", "tibia", 0.084],
+        ]) {
+          const start = pose(prefix + a),
+            end = pose(prefix + b);
+          for (const f of [0.333, 0.667]) {
+            const [u, y, v] = start.map((n, i) => n + (end[i] - n) * f);
+            parts.push([u, v, r, y - r, y + r]);
+          }
         }
       }
     }
@@ -123,8 +143,23 @@ export function contactFrame(history = new Map(), next = new Map(), dt = 0) {
                 dx /= dist;
                 dz /= dist;
               }
+              // When a wrist has already crossed the other arm, the nearest
+              // exit can push the two torsos together and trap the solver.
+              // In that case resolve along the pair's centre separation.
+              const cx = a.x - b.x,
+                cz = a.z - b.z;
+              let correction = radius - dist;
+              if (cx * dx + cz * dz < 0 && cx * cx + cz * cz > 1e-8) {
+                const length = Math.hypot(cx, cz);
+                dx = cx / length;
+                dz = cz / length;
+                const along = (cx + p[0] - q[0]) * dx + (cz + p[1] - q[1]) * dz;
+                correction =
+                  Math.sqrt(Math.max(0, radius * radius - d2 + along * along)) -
+                  along;
+              }
               worst = Math.max(worst, radius - dist);
-              const step = (radius - dist + 0.00008) / (a.weight + b.weight);
+              const step = (correction + 0.00008) / (a.weight + b.weight);
               a.x += dx * step * a.weight;
               a.z += dz * step * a.weight;
               b.x -= dx * step * b.weight;

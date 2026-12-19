@@ -116,3 +116,21 @@ const paused = crossing(0.06, 0.1, 0.67);
 assert(Math.abs(paused[0] - between[0]) < 0.0001);
 assert.deepEqual(crossing(240, 900, 0.67), [0, 0.94]);
 console.log("intermediate contact, pause and seek passed");
+
+const sweep = crowdMotion();
+function wristTest(t, u) {
+  const f = sweep(t, t);
+  const a = f.add(
+    [0, 0, 0],
+    1,
+    false,
+    (n) => (n === "lwrist" ? [u, 2, 0] : [0, 1, 0]),
+    "runner",
+  );
+  f.add([1, 0, 0], 1, true, null, "fan", [[-0.5, 0, 0.066, 1.94, 2.06]]);
+  f.solve();
+  return a;
+}
+wristTest(0, 0.24);
+assert(Math.abs(wristTest(0.05, 0.76).x) > 0.01);
+console.log("left wrist sweep passed");

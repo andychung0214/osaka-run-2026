@@ -31,9 +31,11 @@ if(cityPos.y<.001){
  float level=.45+.7*smoothstep(-.26,.44,reflected.y);
  float blinds=step(.72,fract(sin(dot(floor(uvWall/vec2(2.2,3.7)),vec2(12.31,61.64)))*4375.2));
  diffuseColor.rgb=diffuseColor.rgb*level+vec3(.1,.13,.15)*blinds;
- float frame=step(.967,fract(uvWall.x/1.4));
- float rail=step(.965,fract(uvWall.y*.82));
- float louver=step(.58,fract(uvWall.y*8.))*blinds;
+ float frame=(1.-smoothstep(.006,.023+fwidth(uvWall.x)*.18,abs(fract(uvWall.x/1.4+.5)-.5)))*(1.-smoothstep(.06,.45,fwidth(uvWall.x)));
+ float rail=(1.-smoothstep(.006,.026,abs(fract(uvWall.y*.82+.5)-.5)))*(1.-smoothstep(.06,.45,fwidth(uvWall.y)));
+ float louver=(.5+.5*cos(uvWall.y*50.265))*(1.-smoothstep(.014,.063,fwidth(uvWall.y)))*blinds;
+ float horizon=1.-smoothstep(.025,.09,abs(reflected.y-.085-.05*sin(uvWall.x*.83)));
+ diffuseColor.rgb*=1.-.16*horizon*distFade;
  diffuseColor.rgb+=vec3(.14)*max(frame,rail)*distFade+vec3(.035)*louver*distFade;
  diffuseColor.rgb+=vec3(.04,.063,.082)*smoothstep(.1,.9,abs(reflected.y));
  diffuseColor.rgb*=.68+.32*smoothstep(0.,6.,cityPos.y);

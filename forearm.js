@@ -37,12 +37,17 @@ export function forearm(shaft, grip, side) {
         i,
         z +
           0.006 * ridge * dorsal * Math.exp(-((y + 0.25) ** 2) / 0.104) +
-          0.002 * vein,
+          0.002 * vein +
+          0.0035 *
+            dorsal *
+            Math.exp(-((u - 0.04 + 0.04 * Math.sin(y * 6)) ** 2) / 0.0018) *
+            Math.exp(-((y + 0.33) ** 2) / 0.028),
       );
     }
     const shadow =
       1 -
       0.09 * vein -
+      0.17 * Math.exp(-((y + 0.39) ** 2) / 0.00072) -
       (side < 0 ? 0.29 : 0.09) * Math.exp(-((y + 0.048) ** 2) / 0.007);
     colors.push(
       shadow,
@@ -136,8 +141,25 @@ export function forearm(shaft, grip, side) {
  float tendon=sin(94.*dermis.x+sin(14.*dermis.y)+2.8*dermis.y);float relief=smoothstep(-.015,.062,dermis.z)*(1.-smoothstep(.15,.265,dermis.y));diffuseColor.rgb*=1.+relief*(.052*tendon+.034*(red-.5));float crease=1.-smoothstep(.0002,.0018,abs(dermis.y+.023+.009*sin(19.*dermis.x)));
  diffuseColor.rgb*=vec3(1.02,.99,.975)*(1.+.075*(fine-.5)-spot*.24-crease*.1);
  diffuseColor.gb*=.95+.085*red;
+ // Finger extensor tendons converge toward the wrist. Vary the
+ // highlight across the hand independently of base pigmentation.
+ float handMask=smoothstep(.02,.10,dermis.y)*(1.-smoothstep(.205,.25,dermis.y))*smoothstep(.018,.06,dermis.z);
+ float cord=dermis.x/(.63+1.7*clamp(dermis.y,0.,.25));
+ float line=abs(fract(cord/.061)-.5);
+ diffuseColor.rgb*=1.+handMask*(.106*exp(-line*line*32.)-.045);
+ float strapShade=1.-smoothstep(.065,.123,abs(dermis.y+.02));
+ diffuseColor.rgb*=1.-.18*strapShade*smoothstep(.02,.085,dermis.z);
+
  `,
       );
+    s.fragmentShader = s.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `
+ #include <roughnessmap_fragment>
+ float moisture=texture2D(bumpMap,dermis.xy*.128+dermis.z*.032).r;
+ roughnessFactor=clamp(.61-.18*moisture+.038*(fine-.5),.38,.68);
+ `,
+    );
   };
   const elbow = new T.Bone(),
     wrist = new T.Bone();

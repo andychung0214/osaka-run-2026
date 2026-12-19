@@ -176,7 +176,13 @@ export function scene(el, route, value, refresh) {
       .set(sunEast * 108, up * 108, -sunNorth * 108)
       .applyAxisAngle(new T.Vector3(0, 1, 0), bearingHere)
       .add(sun.target.position);
-    sun.shadow.radius = [1.5, 3, 2.2][weather];
+    const elevation = T.MathUtils.smoothstep(up, 0.08, 0.68);
+    if (weather === 0) {
+      sun.color.set(0xffc08b).lerp(new T.Color(0xfff5df), elevation);
+      sun.intensity *= 0.64 + 0.43 * elevation;
+      hemi.intensity *= 0.88 + 0.15 * elevation;
+    }
+    sun.shadow.radius = [1.5, 3, 2.2][weather] + 0.65 * (1 - elevation);
     sun.shadow.intensity = [0.91, 0.36, 0.78][weather];
     hemi.groundColor.set([0xbfa997, 0xb8b5b2, 0xb18776][weather]);
     leaf.userData.wind.value = phase / 9;

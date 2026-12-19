@@ -1,3 +1,9 @@
+## V20
+
+[Katamachi.jpg](https://commons.wikimedia.org/wiki/File:Katamachi.jpg) · Mc681 · 2014-05-03 · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。near6.jpg 為原圖，縮圖、上層立面裁切及透視校正沿用同一授權。其餘手機預覽照片的作者及授權與各自原圖相同。
+
+依照片上的「和研」招牌、[公司門牌](https://cnavi.g-search.or.jp/detail/3120001008985.html)與[國土地理院地址搜尋](https://msearch.gsi.go.jp/address-search/AddressSearch?q=大阪市都島区片町一丁目2番13号)推定位置。地址點 34.693554, 135.527527 位於最近輪廓外約 1.4 公尺，無法確認現況或界址。
+
 ## V19
 
 - near3.jpg · [相生町 · 舊町名碑](https://commons.wikimedia.org/wiki/File:%E7%9B%B8%E7%94%9F%E7%94%BA_-_panoramio.jpg) · Voltack Wave · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)

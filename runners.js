@@ -5,7 +5,7 @@ import { apparel, footShadows } from "./anatomy";
 import * as T from "three";
 export function runners(city) {
   const footwearPool = footwear(city);
-  const nearby = athletes(city, 10);
+  const nearby = athletes(city, 14);
   const kit = apparel(city),
     shade = footShadows(city);
   const batch = new T.InstancedMesh(
@@ -143,6 +143,7 @@ export function runners(city) {
       });
     }
     return () => {
+      entries.sort((a, b) => a.offset - b.offset);
       for (const { j, offset, actor, pose, phase } of entries) {
         const { x, z, yaw: angle, size } = actor,
           c = Math.cos(angle),
@@ -191,7 +192,7 @@ export function runners(city) {
           roll = Math.atan2(right[1] - left[1], 0.35),
           lean = (0.15 - left[2] - right[2]) * 0.9;
         if (
-          offset < 10 &&
+          offset < 14 &&
           nearby.draw(
             j,
             x,

@@ -97,3 +97,16 @@ cloth.step(0, bones, out, base, [
 ]);
 assert.notDeepEqual(alone, out);
 console.log("layer separation and neighboring arm contact passed");
+
+const reference = jersey(cut),
+  sampled = jersey(cut);
+const expected = out.slice();
+bones[4].position.x = 0.08;
+for (const sim of [reference, sampled]) sim.step(0, bones, out, base);
+for (let j = 1; j <= 3; j++) {
+  bones[4].position.x = 0.08 + 0.03 * j;
+  reference.step(j / 30, bones, expected, base);
+}
+sampled.step(0.1, bones, out, base);
+assert(out.every((x, i) => Math.abs(x - expected[i]) < 1e-6));
+console.log("100ms skipped frame matches three 30Hz steps");

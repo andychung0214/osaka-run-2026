@@ -1,4 +1,6 @@
 import { markerView } from "./markers";
+import roofs from "./roofs.json";
+import katamachi from "./near6.jpg";
 import aioi from "./near3.jpg";
 import noda from "./near4.jpg";
 import fujita from "./near5.jpg";
@@ -21,8 +23,13 @@ const source = (r) =>
     : "https://creativecommons.org/licenses/by-sa/" +
       r.license.split(" ").at(-1) +
       "/";
-const preview = (src) =>
-  src.startsWith("data:") ? src : src.replace(/\.jpg$/, ".webp");
+function preview(src) {
+  if (src.startsWith("data:")) return src;
+  const full = src.replace(/\.jpg$/, ".webp");
+  return window.matchMedia("(max-width: 760px)").matches
+    ? full.replace("images/", "images/mobile-")
+    : full;
+}
 const hall = {
   at: 0,
   id: "hall",
@@ -36,21 +43,27 @@ const entries = [
   ...records,
   ...nearby.map((r, i) => ({
     ...r,
-    photo: [railway, nakano, brick, aioi, noda, fujita][i],
+    photo: [railway, nakano, brick, aioi, noda, fujita, katamachi][i],
   })),
 ];
 export function survey(group, refresh, point, bearing) {
   const surfaces = [];
   for (const r of entries)
     if (r.plate) markerView(r, r.photo, preview, refresh, views);
-  for (const r of records) {
-    const [, height, p, tri] = city.find((row) => row[0] === r.name);
+  for (const r of [
+    ...records,
+    ...entries.filter((e) => e.uid && e.edges && e.photo),
+  ]) {
+    const [, height, p, tri] =
+      r.uid && r.photo
+        ? city[roofs.find((b) => b.uid === r.uid).index]
+        : city.find((row) => row[0] === r.name);
     const h = height / 10;
     const mat = new T.MeshLambertMaterial({
       color: 0xb1b4b4,
       side: T.DoubleSide,
     });
-    surfaces.push({ at: r.at, src: images[r.id], mat });
+    surfaces.push({ at: r.at, src: r.photo || images[r.id], mat });
     const display = new T.Scene();
     const fill = new T.HemisphereLight(0xfffaff, 0xd9d5cd, 2.15),
       key = new T.DirectionalLight(0xffeed5, 1.38);
@@ -117,7 +130,7 @@ export function survey(group, refresh, point, bearing) {
         pos.setXYZ(
           n,
           x + (X - x) * t + nx * 0.19,
-          h * v,
+          T.MathUtils.lerp(r.bottom ?? 0, r.top ?? h, v),
           -y - (Y - y) * t - ny * 0.19,
         );
         uv.setXY(
@@ -241,10 +254,21 @@ export function registerPhotos(select, lo, hi, show) {
     if (r !== hall) select.add(new Option("相片 · " + r.name, r.at));
     const button = document.createElement("button");
     button.textContent = (r.at / 1000).toFixed(3) + " km　" + r.name;
+    const src = r.photo || (r === hall ? mainHall : images[r.id]);
+    let warmed = false;
+    const warm = () => {
+      if (warmed || src.startsWith("data:") || navigator.connection?.saveData)
+        return;
+      warmed = true;
+      const img = new Image();
+      img.decoding = "async";
+      img.src = preview(src);
+    };
+    button.addEventListener("pointerenter", warm);
+    button.addEventListener("focus", warm);
     button.onclick = () => {
       dialog.close();
       show(r.at);
-      const src = r.photo || (r === hall ? mainHall : images[r.id]);
       const photo = document.getElementById("original");
       photo.onerror = () => {
         photo.onerror = null;
@@ -256,13 +280,15 @@ export function registerPhotos(select, lo, hi, show) {
       full.href = src;
       document.getElementById("caption").innerHTML =
         credit +
-        (r.photo
-          ? "<br>拍攝點距賽道約 " +
-            r.dist +
-            (r.plate ? " 公尺，碑體尺寸依照片估算" : " 公尺，僅供街區對照")
-          : r === hall
-            ? ""
-            : "<br>灰色區域為未貼圖立面");
+        (r.uid && r.photo
+          ? "<br>依 2014 年照片與門牌推定，僅投影上層，灰色區域尚待核對"
+          : r.photo
+            ? "<br>拍攝點距賽道約 " +
+              r.dist +
+              (r.plate ? " 公尺，碑體尺寸依照片估算" : " 公尺，僅供街區對照")
+            : r === hall
+              ? ""
+              : "<br>灰色區域為未貼圖立面");
       document.getElementById("reference").hidden = false;
     };
     document.getElementById("photoList").append(button);

@@ -45,13 +45,18 @@ export function atlas(group, refresh) {
   const meshes = models.map((b) => {
     const mesh = new T.Mesh(
       geometry(b.data),
-      new T.MeshBasicMaterial({ color: 0xbbb7ac, side: T.DoubleSide }),
+      new T.MeshLambertMaterial({
+        color: 0xbbb7ac,
+        side: T.DoubleSide,
+        flatShading: true,
+        emissive: 0x141718,
+      }),
     );
     resolvePhoto(mesh.material);
     if (b.uid.startsWith("bldg_6038b689")) westWall(mesh, refresh);
     if (b.uid.startsWith("bldg_7d04391d")) nikkei(mesh, refresh);
     if (b.uid.startsWith("bldg_cbd471b1")) streetWall(mesh, refresh);
-    mesh.castShadow = true;
+    mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
     return mesh;
   });
@@ -113,7 +118,13 @@ export function atlas(group, refresh) {
     if (index < 0) return inspectRoof(-index - 1, renderer, aspect);
     const mesh = meshes[index];
     studio.clear();
-    studio.add(mesh.clone());
+    const key = new T.DirectionalLight(0xfff6e5, 1.1);
+    key.position.set(-Math.sin(bearing), 0.45, Math.cos(bearing));
+    studio.add(
+      mesh.clone(),
+      new T.HemisphereLight(0xffffff, 0xf3f2ee, 2.65),
+      key,
+    );
     mesh.geometry.computeBoundingSphere();
     const { center, radius } = mesh.geometry.boundingSphere;
     camera.aspect = aspect;

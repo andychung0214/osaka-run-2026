@@ -116,12 +116,12 @@ function make(city) {
   for (const m of [mat, depth])
     m.onBeforeCompile = (s) => {
       s.vertexShader =
-        "attribute float visibility;varying float ambientFactor;attribute float drape; attribute vec3 clothShift; varying vec3 textile; varying vec3 localBody;\n" +
+        "varying vec3 shiftAmount; attribute float visibility;varying float ambientFactor;attribute float drape; attribute vec3 clothShift; varying vec3 textile; varying vec3 localBody;\n" +
         s.vertexShader.replace(
           "#include <begin_vertex>",
           `
  #include <begin_vertex>
- ambientFactor=visibility;localBody=position; textile=vec3(uv,drape);`,
+ shiftAmount=clothShift;ambientFactor=visibility;localBody=position; textile=vec3(uv,drape);`,
         );
       s.vertexShader = s.vertexShader.replace(
         "#include <skinning_vertex>",
@@ -137,12 +137,16 @@ function make(city) {
         s.uniforms.variant = variant;
         s.uniforms.weave = { value: fabric.map };
         s.fragmentShader =
-          "varying float ambientFactor;uniform sampler2D weave; uniform vec3 topColor; uniform vec3 shortsColor; uniform float variant; varying vec3 textile; varying vec3 localBody;\n" +
+          "varying vec3 shiftAmount; varying float ambientFactor;uniform sampler2D weave; uniform vec3 topColor; uniform vec3 shortsColor; uniform float variant; varying vec3 textile; varying vec3 localBody;\n" +
           s.fragmentShader.replace(
             "#include <color_fragment>",
             `
  #include <color_fragment>
  float x=abs(localBody.x),y=localBody.y;
+ float drapeAmount=length(shiftAmount);
+ float sideShade=smoothstep(.105,.19,x);
+ float hem=1.-smoothstep(.001,.006,abs(y-.117));
+
  if(variant>=0.){
    if(y<.096 && y>-.182){
      diffuseColor.rgb=shortsColor*(1.+.68*smoothstep(.143,.168,x));
@@ -162,11 +166,25 @@ function make(city) {
  if(textile.z>.5){
  float crease=sin(y*123.+4.*sin(16.*localBody.x)+localBody.z*15.)*.07+sin(y*65.-x*42.)*.05;
  diffuseColor.rgb*=1.+crease*(1.-smoothstep(.12,.32,abs(y-.13)));
+ float raised=sin(82.*x+32.*y+3.*sin(19.*y)+drapeAmount*230.);
+ float stretch=smoothstep(.005,.018,drapeAmount);
+ diffuseColor.rgb*=1.+.11*raised*stretch-.09*sideShade-.23*hem;
+ if(variant>=0. && y>.125 && y<.425){
+   float stitch=abs(x-.147+.012*sin(20.*y));
+   diffuseColor.rgb*=1.-.21*(1.-smoothstep(.0008,.0035,stitch));
+   float damp=(1.-smoothstep(.018,.108,x)) * smoothstep(.2,.38,y);
+   diffuseColor.rgb*=1.-.19*damp;
+ }
  if(variant<0.&&y>.10&&y<.51){
  float quilt=fract(y*13.+.26*x);
  diffuseColor.rgb*=.72+.28*sin(3.14159*quilt);
  if(x<.005&&localBody.z>.07)diffuseColor.rgb=vec3(.47,.49,.51);
  }
+ }
+ if(textile.z<.5 && y>-.69 && diffuseColor.r>diffuseColor.b*1.35){
+    float blush=exp(-pow(abs(y-.678)*26.,2.))+exp(-pow(abs(y+.39)*23.,2.));
+    diffuseColor.gb*=1.-.115*blush;
+    diffuseColor.rgb+=vec3(.043,.013,.006)*pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.);
  }
  diffuseColor.rgb*=ambientFactor;diffuseColor.rgb*=mix(1.,texture2D(weave,textile.xy*vec2(8.,7.)).r*1.12,textile.z);
  `,
