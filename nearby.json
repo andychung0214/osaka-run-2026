@@ -22,5 +22,65 @@
     "at": 1994,
     "dist": 8,
     "url": "https://panoramax.openstreetmap.fr/#pic=b0daaa96-e999-44f7-9229-599b7bacb64d"
+  },
+  {
+    "at": 1212,
+    "dist": 27,
+    "name": "相生町 · 舊町名碑",
+    "plate": [
+      [
+        180,
+        198
+      ],
+      [
+        389,
+        200
+      ],
+      [
+        181,
+        340
+      ],
+      [
+        390,
+        344
+      ]
+    ],
+    "url": "https://commons.wikimedia.org/wiki/File:%E7%9B%B8%E7%94%9F%E7%94%BA_-_panoramio.jpg",
+    "author": "Voltack Wave",
+    "license": "CC BY-SA 3.0"
+  },
+  {
+    "at": 1266,
+    "dist": 73,
+    "name": "野田町 · 舊町名碑",
+    "plate": [
+      [
+        166,
+        195
+      ],
+      [
+        388,
+        190
+      ],
+      [
+        168,
+        333
+      ],
+      [
+        390,
+        338
+      ]
+    ],
+    "url": "https://commons.wikimedia.org/wiki/File:%E9%87%8E%E7%94%B0%E7%94%BA_-_panoramio.jpg",
+    "author": "Voltack Wave",
+    "license": "CC BY-SA 3.0"
+  },
+  {
+    "at": 1416,
+    "dist": 142,
+    "name": "藤田美術館 · 正面外觀",
+    "url": "https://commons.wikimedia.org/wiki/File:Fujita_museum_(Osaka_Miyakojima-ku)_Museum_hdsr_fm04.jpg",
+    "author": "Hyppolyte de Saint-Rambert",
+    "license": "CC BY 4.0"
   }
 ]

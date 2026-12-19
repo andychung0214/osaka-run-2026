@@ -1,3 +1,7 @@
+import { markerView } from "./markers";
+import aioi from "./near3.jpg";
+import noda from "./near4.jpg";
+import fujita from "./near5.jpg";
 import brick from "./near2.jpg";
 import nearby from "./nearby.json";
 import railway from "./near0.jpg";
@@ -30,10 +34,15 @@ const hall = {
 const entries = [
   hall,
   ...records,
-  ...nearby.map((r, i) => ({ ...r, photo: [railway, nakano, brick][i] })),
+  ...nearby.map((r, i) => ({
+    ...r,
+    photo: [railway, nakano, brick, aioi, noda, fujita][i],
+  })),
 ];
 export function survey(group, refresh, point, bearing) {
   const surfaces = [];
+  for (const r of entries)
+    if (r.plate) markerView(r, r.photo, preview, refresh, views);
   for (const r of records) {
     const [, height, p, tri] = city.find((row) => row[0] === r.name);
     const h = height / 10;
@@ -210,14 +219,11 @@ export function registerPhotos(select, lo, hi, show) {
   const dialog = document.getElementById("compare"),
     refs = document.getElementById("credits");
   for (const r of entries) {
-    const link =
-      r.license === "CC BY-SA 4.0"
-        ? source(r)
-        : r.photo
-          ? "https://creativecommons.org/licenses/by/3.0/"
-          : r === hall
-            ? "https://creativecommons.org/licenses/by/4.0/"
-            : source(r);
+    const link = r.license.startsWith("CC BY ")
+      ? "https://creativecommons.org/licenses/by/" +
+        r.license.split(" ").at(-1) +
+        "/"
+      : source(r);
     const credit =
       '<a href="' +
       r.url +
@@ -251,7 +257,9 @@ export function registerPhotos(select, lo, hi, show) {
       document.getElementById("caption").innerHTML =
         credit +
         (r.photo
-          ? "<br>拍攝點距賽道約 " + r.dist + " 公尺，僅供街區對照"
+          ? "<br>拍攝點距賽道約 " +
+            r.dist +
+            (r.plate ? " 公尺，碑體尺寸依照片估算" : " 公尺，僅供街區對照")
           : r === hall
             ? ""
             : "<br>灰色區域為未貼圖立面");

@@ -139,7 +139,7 @@ export function runners(city) {
         offset,
         pose,
         phase,
-        actor: contacts.add(origin, size, false, offset < 22 ? pose : null),
+        actor: contacts.add(origin, size, false, offset < 22 ? pose : null, j),
       });
     }
     return () => {
@@ -240,13 +240,25 @@ export function runners(city) {
             0.042,
             0x19242c,
           );
-          if (j % 5 === 2)
-            limb(
-              pt(hx, hy - 0.014, hz - 0.092),
-              pt(hx + 0.05 * Math.sin(phase), hy - 0.18, hz - 0.16),
-              0.034,
-              0x35201a,
-            );
+          if (j % 5 === 2) {
+            let tip = pt(hx, hy - 0.014, hz - 0.092);
+            for (let k = 1; k <= 4; k++) {
+              const next = pt(
+                hx + 0.015 * k * Math.sin(phase - 0.22 * k),
+                hy -
+                  0.015 -
+                  0.039 * k +
+                  0.006 * k * Math.cos(2 * phase - 0.35 * k),
+                hz - 0.095 - 0.022 * k,
+              );
+              limb(tip, next, 0.041 - 0.005 * k, k === 1 ? shirt : 0x35201a);
+              tip = next;
+            }
+          }
+          if (hat) {
+            oval(0, hip + 0.726, -0.034, 0.035, 0.008, 0.006, 0xdfe6da);
+            oval(0, hip + 0.727, -0.04, 0.012, 0.008, 0.004, shorts);
+          }
           for (const side of ["l", "r"]) {
             const [u, h, v] = pose(side + "tibia");
             const toe = pose(side + "toes"),

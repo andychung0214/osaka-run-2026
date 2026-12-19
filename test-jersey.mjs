@@ -14,6 +14,10 @@ g.setAttribute("position", new Float32BufferAttribute(positions, 3));
 g.setIndex(data.indices);
 g.computeVertexNormals();
 const cut = pattern(positions, data, g.attributes.normal.array);
+assert(cut.bends.length > 100);
+for (const [a, b] of cut.bends)
+  assert.equal(cut.nodes[a].zone, cut.nodes[b].zone);
+console.log(cut.bends.length, "bend constraints");
 const bones = data.rest.map((p) => ({
   position: new Vector3(...p),
   quaternion: new Quaternion(),

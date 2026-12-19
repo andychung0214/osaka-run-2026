@@ -99,7 +99,9 @@ export function forearm(shaft, grip, side) {
       vertexColors: true,
       bumpMap: pores,
       bumpScale: 0.00017,
-      roughness: 0.65,
+      roughness: 0.57,
+      clearcoat: 0.085,
+      clearcoatRoughness: 0.44,
       sheen: 0.14,
       sheenColor: 0xffb78c,
     }),
@@ -122,6 +124,13 @@ export function forearm(shaft, grip, side) {
  vec2 cell=floor(p*67.);
  float h=fract(sin(dot(cell,vec2(41.31,17.79)))*21831.);
  float spot=(1.-smoothstep(.02,.114,length(fract(p*67.)-vec2(.25+.5*h,.5))))*step(.935,h);
+ float creaseMask=smoothstep(.02,.064,dermis.z)*(1.-smoothstep(.25,.32,dermis.y));
+ float n=texture2D(bumpMap,p*.017).r-.5;
+ float capillary=1.-smoothstep(.001,.008,abs(dermis.x+.025+.013*sin(24.*dermis.y)+.008*n));
+ diffuseColor.rgb*=1.+.075*n;
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.87,.982,1.012),creaseMask*capillary);
+ float joint=exp(-pow(abs(dermis.y-.234+.009*sin(40.*dermis.x))*37.,2.));
+ diffuseColor.gb*=1.-joint*.12;
  float fine=texture2D(bumpMap,p*1.4).r;
  float red=texture2D(bumpMap,p*.042).r;
  float tendon=sin(94.*dermis.x+sin(14.*dermis.y)+2.8*dermis.y);float relief=smoothstep(-.015,.062,dermis.z)*(1.-smoothstep(.15,.265,dermis.y));diffuseColor.rgb*=1.+relief*(.052*tendon+.034*(red-.5));float crease=1.-smoothstep(.0002,.0018,abs(dermis.y+.023+.009*sin(19.*dermis.x)));

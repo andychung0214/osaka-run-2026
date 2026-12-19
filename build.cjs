@@ -38,8 +38,30 @@ async function build(offline) {
     define: { ngDevMode: "false" },
   });
   fs.mkdirSync(dir, { recursive: true });
+  // Preserve original pixel dimensions. Only switch formats on a byte saving.
+  const redirects = new Map();
+  if (!offline) {
+    const textures = result.outputFiles.filter((f) =>
+      /^(osaka|OSK_).*\.jpg$/.test(path.basename(f.path)),
+    );
+    for (let i = 0; i < textures.length; i += 5)
+      await Promise.all(
+        textures.slice(i, i + 5).map(async (f) => {
+          const webp = await sharp(f.contents)
+            .webp({ quality: 91, effort: 4 })
+            .toBuffer();
+          if (webp.length >= f.contents.length) return;
+          const name = f.path.replace(/\.jpg$/, ".webp");
+          fs.mkdirSync(path.dirname(name), { recursive: true });
+          fs.writeFileSync(name, webp);
+          redirects.set(path.basename(f.path), path.basename(name));
+        }),
+      );
+  }
   for (const file of result.outputFiles) {
     if (file.path.endsWith(".js")) {
+      let js = file.text;
+      for (const [from, to] of redirects) js = js.replaceAll(from, to);
       const html = read("index.html")
         .replace(
           "<script>",
@@ -47,7 +69,7 @@ async function build(offline) {
             "<template>" + read("LICENSE-webxr.txt") + "</template><script>",
         )
         .replace("STYLE", () => read("style.css"))
-        .replace("CODE", () => file.text.replace(/<\/script/gi, "<\\/script"));
+        .replace("CODE", () => js.replace(/<\/script/gi, "<\\/script"));
       fs.writeFileSync(
         path.join(dir, offline ? "offline.html" : "index.html"),
         html,

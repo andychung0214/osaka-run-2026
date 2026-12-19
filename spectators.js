@@ -64,7 +64,8 @@ export function spectators(city) {
     nearby.reset();
     phones.count = batch.count = 0;
     shade.reset();
-    let count = 0,
+    let flags = 0,
+      count = 0,
       detailedCount = 0;
     for (let i = Math.floor(m) - 9; i < m + 95; i++) {
       if (i < 0 || i > end || spans.some(([a, b]) => i > a - 4 && i < b + 4))
@@ -81,22 +82,107 @@ export function spectators(city) {
           side * ((i < 48 ? 5.98 : 4.25) + rand(seed + 2) * 0.85),
         );
         const height = 0.89 + 0.18 * rand(seed + 5);
+
+        const angle = origin[2];
+        const a =
+          angle -
+          side * (1.15 + 0.23 * Math.tanh((m - i + 3) * 0.3)) +
+          0.09 * Math.sin(t * 1.4 + seed);
+        const style = Math.floor(rand(seed + 13) * 5),
+          clap = style === 1 || style === 4,
+          relaxed = style === 3;
+        const flag = i % 13 === 0 && flags < signs.length;
+        if (flag) flags++;
+        const filming = !flag && rand(seed + 36) < 0.21,
+          level = 1.57 + 0.018 * Math.sin(seed + t * 2);
+        const motion = wavingPose(seed + t * (2.8 + rand(seed) * 0.9)),
+          arms = {},
+          volumes = [];
+        const localPoint = (...p) => new T.Vector3(...p);
+        for (const j of [-1, 1]) {
+          const prefix = j === 1 ? "r" : "l",
+            base = motion(prefix + "clavicle");
+          function arm(name) {
+            const [x, y, z] = motion(prefix + name);
+            return localPoint(
+              0.185 * j + x - base[0],
+              1.38 + y - base[1],
+              z - base[2],
+            );
+          }
+          const elbow = filming
+            ? localPoint(0.224 * j, 1.315, 0.235)
+            : flag
+              ? localPoint(0.31 * j, 1.63, 0.12)
+              : clap
+                ? localPoint(0.25 * j, 1.15, 0.19)
+                : relaxed
+                  ? localPoint(0.26 * j, 1.09, 0.05)
+                  : arm("humerus");
+          const hand = filming
+            ? localPoint(0.084 * j, level, 0.36)
+            : flag
+              ? localPoint(j * 0.4, 1.96, 0.21)
+              : clap
+                ? localPoint(
+                    j *
+                      (0.043 +
+                        0.115 *
+                          Math.abs(
+                            Math.sin(t * (5.1 + 1.9 * rand(seed + 9)) + seed),
+                          )),
+                    1.343 + 0.026 * Math.sin(seed + t * 2.8) + 0.009 * j,
+                    0.36 + 0.017 * Math.cos(seed + t * 3.6),
+                  )
+                : relaxed
+                  ? localPoint(0.21 * j, 0.89, 0.16)
+                  : arm("hand");
+
+          arms[j] = [elbow, hand];
+          if (i - m < 22)
+            for (const p of [elbow, hand, elbow.clone().lerp(hand, 0.5)])
+              volumes.push([p.x, -p.z, 0.072, p.y - 0.074, p.y + 0.074]);
+        }
         entries.push({
           i,
           side,
           seed,
-          actor: contacts.add(origin, height, true),
+          arms,
+          style,
+          clap,
+          relaxed,
+          level,
+          filming,
+          flag,
+          a,
+          actor: contacts.add(
+            [origin[0], origin[1], a],
+            height,
+            true,
+            null,
+            "s" + seed,
+            volumes,
+          ),
         });
       }
     }
     return () => {
-      for (const { i, side, seed, actor } of entries) {
-        const { x, z, yaw: angle, size: height } = actor;
-        const a =
-            angle -
-            side * (1.15 + 0.23 * Math.tanh((m - i + 3) * 0.3)) +
-            0.09 * Math.sin(t * 1.4 + seed),
-          c = Math.cos(a),
+      for (const {
+        i,
+        side,
+        seed,
+        actor,
+        arms,
+        style,
+        clap,
+        relaxed,
+        level,
+        filming,
+        flag,
+        a,
+      } of entries) {
+        const { x, z, size: height } = actor;
+        const c = Math.cos(a),
           s = Math.sin(a),
           coat = palette[Math.floor(rand(seed + 4) * palette.length)];
         const point = (u, h, v = 0) =>
@@ -123,13 +209,9 @@ export function spectators(city) {
         const hair = [0x272020, 0x2c201d, 0x563326, 0x756864][
           Math.floor(rand(seed + 1) * 4)
         ];
-        const style = Math.floor(rand(seed + 13) * 5);
-        const clap = style === 1 || style === 4;
-        const relaxed = style === 3;
         shade.add(x, -z, 0.8, 0.61, a);
         const near = Math.abs(i - m) < 32;
-        const detailed = i - m >= 2 && i - m < 13 && detailedCount < 10,
-          arms = {};
+        const detailed = i - m >= 2 && i - m < 13 && detailedCount < 10;
         if (!detailed) {
           oval(point(0, 1.12), 0.2 + rand(seed) * 0.04, 0.404, 0.161, coat);
           oval(point(0, 1.61), 0.111, 0.139, 0.109, skin);
@@ -197,9 +279,6 @@ export function spectators(city) {
             limb(point(0, 0.89, 0.154), point(0, 1.37, 0.154), 0.009, 0xeee7df);
           }
         }
-        const flag = i % 13 === 0 && count < signs.length;
-        const filming = !flag && rand(seed + 36) < 0.21,
-          level = 1.57 + 0.018 * Math.sin(seed + t * 2);
         if (filming) {
           obj.position.copy(point(0, level, 0.36));
           obj.rotation.set(0, a, 0);
@@ -214,7 +293,7 @@ export function spectators(city) {
             0x637991,
           );
         }
-        const motion = wavingPose(seed + t * (2.8 + rand(seed) * 0.9));
+
         for (let j of [-1, 1]) {
           if (!detailed) {
             const knee = point(j * 0.123, 0.468, 0.045);
@@ -222,53 +301,8 @@ export function spectators(city) {
             limb(knee, point(0.132 * j, 0.08), 0.071, 0x263343);
             oval(point(0.132 * j, 0.055, 0.034), 0.096, 0.061, 0.125, 0x292632);
           }
-          const prefix = j === 1 ? "r" : "l",
-            base = motion(prefix + "clavicle");
-          function arm(name) {
-            const [x, y, z] = motion(prefix + name);
-            return point(
-              0.185 * j + x - base[0],
-              1.38 + y - base[1],
-              z - base[2],
-            );
-          }
-          const elbow = filming
-            ? point(0.224 * j, 1.315, 0.235)
-            : flag
-              ? point(0.31 * j, 1.63, 0.12)
-              : clap
-                ? point(0.25 * j, 1.15, 0.19)
-                : relaxed
-                  ? point(0.26 * j, 1.09, 0.05)
-                  : arm("humerus");
-          const hand = filming
-            ? point(0.084 * j, level, 0.36)
-            : flag
-              ? point(j * 0.4, 1.96, 0.21)
-              : clap
-                ? point(
-                    j *
-                      (0.043 +
-                        0.115 *
-                          Math.abs(
-                            Math.sin(t * (5.1 + 1.9 * rand(seed + 9)) + seed),
-                          )),
-                    1.343 + 0.026 * Math.sin(seed + t * 2.8) + 0.009 * j,
-                    0.36 + 0.017 * Math.cos(seed + t * 3.6),
-                  )
-                : relaxed
-                  ? point(0.21 * j, 0.89, 0.16)
-                  : arm("hand");
-          if (detailed) {
-            arms[j] = [elbow, hand].map((p) =>
-              new T.Vector3(
-                (p.x - x) / height,
-                p.y / height,
-                (p.z + z) / height,
-              ).applyAxisAngle(up, -a),
-            );
-            continue;
-          }
+          if (detailed) continue;
+          const [elbow, hand] = arms[j].map((p) => point(p.x, p.y, p.z));
           limb(point(0.164 * j, 1.38), elbow, 0.077, coat);
           limb(elbow, hand, 0.064, coat);
           oval(hand, 0.043, 0.065, 0.033, skin);
@@ -370,7 +404,7 @@ export function spectators(city) {
           const sign = signs[count++];
           sign.visible = true;
           sign.position.copy(point(0, 2.09, 0.21));
-          sign.rotation.y = -side * 0.65 + angle;
+          sign.rotation.y = a;
           sign.material = banners[i > end - 1100 ? 3 : i % 3];
         }
       }

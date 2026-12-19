@@ -1,8 +1,25 @@
 // Ground-plane capsules with height intervals. Rebuild the broad phase after
 // each projection: a compression wave may put previously distant people in contact.
-export function contactFrame() {
+// Remember only offsets from the route, never absolute camera coordinates.
+export function crowdMotion() {
+  let lastTime,
+    lastMeter,
+    history = new Map();
+  return (time, meter) => {
+    const dt = time - lastTime;
+    if (!(dt >= 0 && dt < 0.35 && meter >= lastMeter && meter - lastMeter < 3))
+      history.clear();
+    lastTime = time;
+    lastMeter = meter;
+    const next = new Map(),
+      frame = contactFrame(history, next, dt);
+    history = next;
+    return frame;
+  };
+}
+export function contactFrame(history = new Map(), next = new Map(), dt = 0) {
   const agents = [];
-  function add([x, z, yaw], size, standing = false, pose) {
+  function add([x, z, yaw], size, standing = false, pose, id, arms = []) {
     const parts = [[0, 0, standing ? 0.295 : 0.36, 0.28, 1.55]];
     for (const side of [-1, 1]) {
       parts.push([side * 0.205, 0, 0.138, 1.18, 1.49]);
@@ -19,6 +36,7 @@ export function contactFrame() {
         }
       }
     }
+    parts.push(...arms);
     const c = Math.cos(yaw),
       s = Math.sin(yaw);
     const agent = {
@@ -26,6 +44,9 @@ export function contactFrame() {
       z,
       yaw,
       size,
+      id,
+      originX: x,
+      originZ: z,
       weight: standing ? 0.14 : 1,
       near: [],
       parts: parts.map(([u, v, r, lo, hi]) => [
@@ -36,6 +57,29 @@ export function contactFrame() {
         hi * size,
       ]),
     };
+    const previous = history.get(id);
+    if (previous) {
+      const decay = Math.exp(-7 * dt);
+      agent.x += decay * previous.dx;
+      agent.z += decay * previous.dz;
+      // Sample the motion between mocap frames. Height intervals prevent a
+      // passing wrist from pushing a shoe on the ground.
+      if (dt > 0 && previous.parts.length === agent.parts.length) {
+        const current = agent.parts.slice();
+        current.slice(3).forEach((part, i) => {
+          const old = previous.parts[i + 3];
+          const distance = Math.hypot(
+            part[0] - old[0],
+            part[1] - old[1],
+            part[3] - old[3],
+          );
+          const n = Math.min(5, Math.ceil(distance / (part[2] * 1.5)));
+          for (let j = 1; j < n; j++)
+            agent.parts.push(part.map((v, k) => v + ((old[k] - v) * j) / n));
+        });
+        agent.original = current;
+      }
+    }
     agent.reach = Math.max(
       ...agent.parts.map(([u, v, r]) => Math.hypot(u, v) + r),
     );
@@ -92,6 +136,13 @@ export function contactFrame() {
     }
     for (let pass = 0; pass < 80; pass++) if (visit(false) < 0.0001) break;
     visit(true);
+    for (const a of agents)
+      if (a.id !== undefined)
+        next.set(a.id, {
+          dx: a.x - a.originX,
+          dz: a.z - a.originZ,
+          parts: a.original || a.parts,
+        });
   }
   function dress() {
     for (const a of agents) a.dress?.();

@@ -166,6 +166,9 @@ const assert = require("node:assert/strict"),
       assert.ok(await page.isHidden("#reference"));
     }
     console.log("photo buttons passed");
+    await page.selectOption("#landmark", "1266");
+    await check(1266);
+    await page.screenshot({ path: "work/marker19.png" });
     await page.click("#photos");
     await page.selectOption("#roofList", "0");
     await page.click("#localWall summary");

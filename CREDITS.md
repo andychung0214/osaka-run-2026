@@ -1,3 +1,11 @@
+## V19
+
+- near3.jpg · [相生町 · 舊町名碑](https://commons.wikimedia.org/wiki/File:%E7%9B%B8%E7%94%9F%E7%94%BA_-_panoramio.jpg) · Voltack Wave · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+- near4.jpg · [野田町 · 舊町名碑](https://commons.wikimedia.org/wiki/File:%E9%87%8E%E7%94%B0%E7%94%BA_-_panoramio.jpg) · Voltack Wave · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+- near5.jpg · [藤田美術館 · 正面外觀](https://commons.wikimedia.org/wiki/File:Fujita_museum_(Osaka_Miyakojima-ku)_Museum_hdsr_fm04.jpg) · Hyppolyte de Saint-Rambert · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+前兩張照片的縮圖、壓縮版本及碑面透視裁切沿用 CC BY-SA 3.0，碑體尺寸依照片估計。美術館照片縮圖與壓縮版本沿用 CC BY 4.0。將原有 PLATEAU 建築貼圖中 43 張轉為同尺寸 WebP，資料來源及授權同原圖。
+
 ## V18
 
 屋頂影像使用國土交通省 [3D 都市模型 Project PLATEAU 大阪市 2022 年度](https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2022) 的 GeoTIFF v2 正射影像，製作單位為國際航業株式會社。資料集涵蓋 2021、2022 年 1 月拍攝的影像，公開版標稱解析度為 40 公分。採用 R2 的 52350421、52350422、52350431、52350432、52350441、52350451 圖幅。依 JGD2011 世界檔取樣、裁切賽道周邊並轉為 WebP，未放大像素。將上述 .tif 與 .tfw 放入 work/ortho 後執行 node build-ortho.cjs 可重建 ortho 及 ortho-assets.js。大阪府廳原圖沿用 KishujiRapid 的 CC BY 4.0 照片。

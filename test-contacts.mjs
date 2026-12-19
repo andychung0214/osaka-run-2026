@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { contactFrame } from "./contacts.mjs";
+import { contactFrame, crowdMotion } from "./contacts.mjs";
 for (const standing of [true, false]) {
   for (const x of [0, 0.1, 0.58, 0.7, 2.4]) {
     const frame = contactFrame(),
@@ -61,8 +61,9 @@ for (let spacing of [0.4, 0.25, 0]) {
 const { createRequire } = await import("node:module");
 const clip = createRequire(import.meta.url)("./run13.json");
 let maxDepth = 0;
+const continuous = crowdMotion();
 for (let t = 0; t < clip.samples.length; t++) {
-  const frame = contactFrame();
+  const frame = continuous(t / 60, t * 0.04);
   const actors = Array.from({ length: 24 }, (_, i) => {
     const row = clip.samples[(t + i * 7) % clip.samples.length];
     return frame.add(
@@ -74,6 +75,7 @@ for (let t = 0; t < clip.samples.length; t++) {
         assert(n >= 0);
         return row.slice(n, n + 3).map((x) => x / 10000);
       },
+      i,
     );
   });
   frame.solve();
@@ -95,3 +97,22 @@ console.log(
   maxDepth,
 );
 assert(maxDepth < 0.001);
+
+// A spectator hand crosses another hand between sampled poses.
+const history = crowdMotion();
+function crossing(t, m, x) {
+  const f = history(t, m);
+  const a = f.add([0, 0, 0], 1, true, null, "a", [[x, 0, 0.07, 1.73, 1.87]]);
+  const b = f.add([0.94, 0, 0], 1, true, null, "b", [
+    [-0.48, 0, 0.07, 1.73, 1.87],
+  ]);
+  f.solve();
+  return [a.x, b.x];
+}
+assert.deepEqual(crossing(0, 0, 0.25), [0, 0.94]);
+const between = crossing(0.06, 0.1, 0.67);
+assert(Math.abs(between[0]) > 0.01);
+const paused = crossing(0.06, 0.1, 0.67);
+assert(Math.abs(paused[0] - between[0]) < 0.0001);
+assert.deepEqual(crossing(240, 900, 0.67), [0, 0.94]);
+console.log("intermediate contact, pause and seek passed");

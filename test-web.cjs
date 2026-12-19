@@ -33,6 +33,12 @@ server.listen(0, "127.0.0.1", async () => {
       .readdirSync("docs/images")
       .filter((x) => /^(osaka|OSK_).+jpg$/.test(x));
     require("node:assert").equal(files.length, 99);
+    const html = fs.readFileSync("docs/index.html", "utf8");
+    for (let i = 0; i < files.length; i++) {
+      const compressed = files[i].replace(/\.jpg$/, ".webp");
+      if (html.includes(compressed)) files[i] = compressed;
+      require("node:assert")(html.includes(files[i]));
+    }
     const newFiles = fs
       .readdirSync("docs/images")
       .filter((n) => /^(roof\d-|main-hall-)/.test(n));

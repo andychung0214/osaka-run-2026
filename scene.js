@@ -1,4 +1,4 @@
-import { contactFrame } from "./contacts.mjs";
+import { crowdMotion } from "./contacts.mjs";
 import { canopy } from "./trees";
 import { startZone } from "./start";
 import { wrist } from "./wrist";
@@ -23,18 +23,21 @@ export function scene(el, route, value, refresh) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.radius = 1.4;
+  sun.target.position.set(0, 0, -18);
+  city.add(sun.target);
   Object.assign(sun.shadow.camera, {
-    left: -54,
-    right: 54,
-    top: 54,
-    bottom: -54,
+    left: -39,
+    right: 39,
+    top: 39,
+    bottom: -39,
     near: 0.5,
     far: 240,
   });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias = -0.00018;
   sun.shadow.normalBias = 0.022;
-  const people = runners(city);
+  const people = runners(city),
+    motionFrame = crowdMotion();
   const cube = new T.InstancedMesh(
       new T.BoxGeometry(),
       new T.MeshLambertMaterial(),
@@ -156,13 +159,26 @@ export function scene(el, route, value, refresh) {
     hemi.intensity = [1.49, 1.8, 1.15][weather];
     hemi.color.set([0xe1eeff, 0xddeaff, 0xffd9ce][weather]);
     sun.color.set([0xffefcf, 0xf8ffff, 0xffa368][weather]);
-    const day = ((9.9 + t / 3600 - 12) * Math.PI) / 12;
-    const az = (weather === 2 ? 1.25 : day) + locate.bearing(m);
-    sun.position.set(
-      -Math.sin(az) * 89,
-      weather === 2 ? 30 : 84 - Math.abs(day) * 30,
-      Math.cos(az) * 89,
-    );
+    // Approximate February sun vector in east / north / up coordinates.
+    const rad = Math.PI / 180,
+      lat = 34.69 * rad,
+      decl = -10.6 * rad;
+    const hour = ((weather === 2 ? 16.85 : 9.9 + t / 3600) - 12.19) * 15 * rad;
+    const sunEast = -Math.cos(decl) * Math.sin(hour);
+    const sunNorth =
+      Math.cos(lat) * Math.sin(decl) -
+      Math.sin(lat) * Math.cos(decl) * Math.cos(hour);
+    const up =
+      Math.sin(lat) * Math.sin(decl) +
+      Math.cos(lat) * Math.cos(decl) * Math.cos(hour);
+    const bearingHere = locate.bearing(m);
+    sun.position
+      .set(sunEast * 108, up * 108, -sunNorth * 108)
+      .applyAxisAngle(new T.Vector3(0, 1, 0), bearingHere)
+      .add(sun.target.position);
+    sun.shadow.radius = [1.5, 3, 2.2][weather];
+    sun.shadow.intensity = [0.91, 0.36, 0.78][weather];
+    hemi.groundColor.set([0xbfa997, 0xb8b5b2, 0xb18776][weather]);
     leaf.userData.wind.value = phase / 9;
     leaf.material.color.set([0xfff8da, 0xcde1d6, 0xffcf88][weather]);
     cube.count = leaf.count = 0;
@@ -372,7 +388,7 @@ export function scene(el, route, value, refresh) {
       sign.rotation.y = r;
       for (let s of [-1, 1]) placed(z, s * 6.7, 2.7, 0.66, 5.4, 0.7, 0xe33826);
     }
-    const contacts = contactFrame();
+    const contacts = motionFrame(t, m);
     const runnersReady = people(m, t, local, end, phase, contacts),
       spectatorsReady = crowd(m, phase / 8.8, local, end, contacts);
     contacts.solve();

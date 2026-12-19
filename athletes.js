@@ -1,3 +1,4 @@
+import ambient from "./body-ao.json";
 import { jersey, pattern } from "./jersey.mjs";
 import * as T from "three";
 import data from "./body14.json";
@@ -45,6 +46,13 @@ for (let i = 0; i < data.zone.length; i++) {
   cloth.push([1, 2].includes(data.zone[i]) ? 1 : 0);
 }
 geometry.setIndex(data.indices);
+geometry.setAttribute(
+  "visibility",
+  attribute(
+    ambient.map((a) => a / 255),
+    1,
+  ),
+);
 geometry.setAttribute("position", attribute(positions, 3));
 geometry.setAttribute("uv", attribute(uv, 2));
 geometry.setAttribute("drape", attribute(cloth, 1));
@@ -108,12 +116,12 @@ function make(city) {
   for (const m of [mat, depth])
     m.onBeforeCompile = (s) => {
       s.vertexShader =
-        "attribute float drape; attribute vec3 clothShift; varying vec3 textile; varying vec3 localBody;\n" +
+        "attribute float visibility;varying float ambientFactor;attribute float drape; attribute vec3 clothShift; varying vec3 textile; varying vec3 localBody;\n" +
         s.vertexShader.replace(
           "#include <begin_vertex>",
           `
  #include <begin_vertex>
- localBody=position; textile=vec3(uv,drape);`,
+ ambientFactor=visibility;localBody=position; textile=vec3(uv,drape);`,
         );
       s.vertexShader = s.vertexShader.replace(
         "#include <skinning_vertex>",
@@ -129,7 +137,7 @@ function make(city) {
         s.uniforms.variant = variant;
         s.uniforms.weave = { value: fabric.map };
         s.fragmentShader =
-          "uniform sampler2D weave; uniform vec3 topColor; uniform vec3 shortsColor; uniform float variant; varying vec3 textile; varying vec3 localBody;\n" +
+          "varying float ambientFactor;uniform sampler2D weave; uniform vec3 topColor; uniform vec3 shortsColor; uniform float variant; varying vec3 textile; varying vec3 localBody;\n" +
           s.fragmentShader.replace(
             "#include <color_fragment>",
             `
@@ -160,7 +168,7 @@ function make(city) {
  if(x<.005&&localBody.z>.07)diffuseColor.rgb=vec3(.47,.49,.51);
  }
  }
- diffuseColor.rgb*=mix(1.,texture2D(weave,textile.xy*vec2(8.,7.)).r*1.12,textile.z);
+ diffuseColor.rgb*=ambientFactor;diffuseColor.rgb*=mix(1.,texture2D(weave,textile.xy*vec2(8.,7.)).r*1.12,textile.z);
  `,
           );
       }

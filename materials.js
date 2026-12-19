@@ -13,12 +13,19 @@ export function detail(mat) {
         "#include <color_fragment>",
         `
 #include <color_fragment>
-vec2 uvWall=vec2(cityPos.x+cityPos.z,cityPos.y);
+vec3 N=normalize(cross(dFdx(cityPos),dFdy(cityPos)));vec2 uvWall=vec2(abs(N.x)>abs(N.z)?cityPos.z:cityPos.x,cityPos.y);
 float distFade=1.-smoothstep(22.,125.,length(vViewPosition));
 vec2 grit=floor((cityPos.xz+vec2(0.,cityPos.y))*22.);
 float grain=fract(52.982*fract(dot(fract(grit*.1031),vec2(3.31,5.84))+fract(grit.x*.17)*fract(grit.y*.311)))-.5;
 if(cityPos.y<.001){
- diffuseColor.rgb*=.78+(1.-smoothstep(4.,36.,length(vViewPosition)))*grain*.25;
+ vec2 asphalt=cityPos.xz;
+ vec2 a=floor(asphalt*4.);
+ float aggregate=fract(sin(dot(a,vec2(5.71,12.125)))*3154.12)-.5;
+ float stone=(1.-smoothstep(.025,.082,fwidth(asphalt.x)+fwidth(asphalt.y)))*grain;
+ float mottling=sin(asphalt.x*1.34+sin(asphalt.y*2.7))*cos(asphalt.y*.91+asphalt.x*.73);
+ float cut=abs(fract(asphalt.x*.093+.0008*sin(asphalt.y*4.))-.5);
+ float seam=1.-smoothstep(.0008,.002+fwidth(cut),cut);
+ diffuseColor.rgb*=.79+distFade*(stone*.39+aggregate*.09+mottling*.045-seam*.125);
 }else if(diffuseColor.b>diffuseColor.r*1.5){
  vec3 reflected=reflect(-normalize(vViewPosition),normal);
  float level=.45+.7*smoothstep(-.26,.44,reflected.y);
@@ -32,7 +39,7 @@ if(cityPos.y<.001){
  diffuseColor.rgb*=.68+.32*smoothstep(0.,6.,cityPos.y);
 }else{
  vec2 tiles=fract(uvWall*vec2(1.02,2.25));
- float joint=1.-smoothstep(.0,.032,min(tiles.x,tiles.y));
+ vec2 gap=min(tiles,1.-tiles);float joint=(1.-smoothstep(.003,.027,min(gap.x,gap.y)))*(1.-smoothstep(.08,.25,fwidth(uvWall.y)));float panel=fract(sin(dot(floor(uvWall*vec2(1.02,2.25)),vec2(8.15,17.38)))*743.6);diffuseColor.rgb*=.958+.081*panel;
  diffuseColor.rgb*=1.-distFade*(joint*.2+grain*.065);
  diffuseColor.rgb*=.72+.28*smoothstep(0.,4.,cityPos.y);
 }

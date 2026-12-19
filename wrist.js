@@ -44,17 +44,43 @@ export function wrist(renderer) {
     overlay.add(group);
     const { mesh: arm, wrist: hand, knuckles } = forearm(armGeo, handGeo, side);
     group.add(arm);
-    const sleeve = loft(
-      [
-        [-1.24, 0.19, 0.18],
-        [-0.86, 0.199, 0.174],
-        [-0.65, 0.194, 0.176],
-        [-0.44, 0.175, 0.155],
-        [-0.415, 0.179, 0.161],
-        [-0.39, 0.166, 0.151],
-      ],
-      36,
-    );
+    const profiles = [
+      [-1.24, 0.19, 0.18],
+      [-0.86, 0.199, 0.174],
+      [-0.65, 0.194, 0.176],
+      [-0.44, 0.175, 0.155],
+      [-0.415, 0.179, 0.161],
+      [-0.39, 0.166, 0.151],
+    ];
+    const rings = [];
+    for (let j = 1; j < profiles.length; j++)
+      for (let s = 0; s < 5; s++)
+        rings.push(
+          profiles[j - 1].map((x, k) =>
+            T.MathUtils.lerp(x, profiles[j][k], s / 5),
+          ),
+        );
+    rings.push(profiles.at(-1));
+    const sleeve = loft(rings, 52);
+    const vertices = sleeve.attributes.position,
+      rest = vertices.array.slice();
+    group.userData.fold = (phase, wave) => {
+      for (let i = 0; i < vertices.count; i++) {
+        const x = rest[3 * i],
+          y = rest[3 * i + 1],
+          z = rest[3 * i + 2],
+          a = Math.atan2(x, z);
+        const t = T.MathUtils.smoothstep(-y, 0.47, 0.61);
+        const f =
+          1 +
+          t *
+            (0.022 * Math.sin(39 * y + 3 * a + 0.75 * wave) +
+              0.013 * Math.cos(56 * y - 4 * a + Math.sin(phase)));
+        vertices.setXYZ(i, x * f, y, z * f);
+      }
+      vertices.needsUpdate = true;
+      sleeve.computeVertexNormals();
+    };
     Object.assign(mesh(group, sleeve, 0x223449, 0, 0, 0).material, knit());
     group.userData.hand = hand;
     group.userData.knuckles = knuckles;
@@ -213,8 +239,8 @@ export function wrist(renderer) {
   return (aspect, phase, lift, data, sun) => {
     key.color.copy(sun.color);
     key.intensity = 0.55 + 0.72 * sun.intensity;
-    key.position.copy(sun.position).normalize();
-    key.position.z = Math.abs(key.position.z) + 0.35;
+    key.position.copy(sun.position).sub(sun.target.position).normalize();
+    key.position.z = Math.max(-0.45, key.position.z) + 0.18;
     const scale = Math.min(1, aspect * 1.6);
     camera.left = -aspect;
     camera.right = aspect;
@@ -229,6 +255,7 @@ export function wrist(renderer) {
         elbow = pose(prefix + "humerus"),
         wave = T.MathUtils.clamp((w[2] - 0.21) * 6, -1, 1),
         flex = w[1] - elbow[1];
+      arm.userData.fold(phase, wave);
       arm.userData.knuckles.forEach((joint, k) => {
         joint.rotation.x =
           (0.055 + 0.013 * k) *

@@ -60,9 +60,37 @@ export function pattern(positions, data, normals) {
       edges.push([a, b]);
     }
   }
-  return { nodes, edges };
+  // Opposite corners of adjacent triangles resist folding. Exclude colour
+  // boundaries between the jersey and shorts, and collapsed cluster triangles.
+  const opposite = new Map(),
+    bends = [];
+  for (let i = 0; i < data.indices.length; i += 3) {
+    const triangle = data.indices.slice(i, i + 3).map((v) => ids.get(keys[v]));
+    if (triangle.includes(undefined) || new Set(triangle).size !== 3) continue;
+    for (let j = 0; j < 3; j++) {
+      const a = triangle[j],
+        b = triangle[(j + 1) % 3],
+        c = triangle[(j + 2) % 3];
+      const edge = Math.min(a, b) * nodes.length + Math.max(a, b);
+      const other = opposite.get(edge);
+      if (other === undefined) {
+        opposite.set(edge, c);
+        continue;
+      }
+      if (
+        other === c ||
+        [a, b, other].some((k) => nodes[k].zone !== nodes[c].zone)
+      )
+        continue;
+      const pair = Math.min(other, c) * nodes.length + Math.max(other, c);
+      if (seen.has(pair)) continue;
+      seen.add(pair);
+      bends.push([other, c]);
+    }
+  }
+  return { nodes, edges, bends };
 }
-export function jersey({ nodes, edges }) {
+export function jersey({ nodes, edges, bends }) {
   const particles = nodes.map((node) => ({
     node,
     x: v(),
@@ -73,7 +101,9 @@ export function jersey({ nodes, edges }) {
     normal: v(),
     delta: v(),
   }));
-  const links = edges.map(([a, b]) => ({
+  const links = [...edges, ...bends].map(([a, b], index) => ({
+    stiffness:
+      index < edges.length ? 0.36 : nodes[a].zone === 1 ? 0.054 : 0.082,
     a: particles[a],
     b: particles[b],
     length: 0,
@@ -188,15 +218,15 @@ export function jersey({ nodes, edges }) {
     for (const e of links) e.length = e.a.target.distanceTo(e.b.target);
     const passes = neighbors.length ? 5 : 3;
     for (let pass = 0; pass < passes; pass++) {
-      for (const { a, b, length } of links) {
+      for (const { a, b, length, stiffness } of links) {
         // Limit relative strain of the underlayer along each connected edge.
-        d.subVectors(a.lining, b.lining).multiplyScalar(0.18);
+        d.subVectors(a.lining, b.lining).multiplyScalar(stiffness * 0.5);
         a.lining.sub(d);
         b.lining.add(d);
         d.subVectors(a.x, b.x);
         const l = d.length();
         if (l > 1e-7) {
-          d.multiplyScalar((0.36 * (l - length)) / l);
+          d.multiplyScalar((stiffness * (l - length)) / l);
           a.x.sub(d);
           b.x.add(d);
         }
@@ -247,7 +277,10 @@ export function jersey({ nodes, edges }) {
           // Friction transfers tangential motion at the interface.
           d.subVectors(old, target).add(lining).sub(previous);
           d.addScaledVector(normal, -d.dot(normal)).clampLength(0, 0.013);
-          delta.lerp(d, 0.26);
+          delta.lerp(
+            d,
+            Math.min(0.54, 0.2 + Math.max(0, contact - depth) * 34),
+          );
           const pressure = Math.min(0.001, (contact - depth) * 0.18);
           lining.addScaledVector(
             normal,
