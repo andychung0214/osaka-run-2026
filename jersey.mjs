@@ -118,6 +118,7 @@ export function jersey({ nodes, edges, bends }) {
     next = new Int32Array(nodes.length);
   const hash = (i, j, k) =>
     ((i * 73856093) ^ (j * 19349663) ^ (k * 83492791)) & 4095;
+  let lastContacts = new Map();
   let last, previousStep, snapshot, sample;
   function step(t, bones, out, base, neighbors = []) {
     if (t === last) return false;
@@ -145,12 +146,27 @@ export function jersey({ nodes, edges, bends }) {
           f,
         );
       });
-      integrate(start + span * f, sample, null, null, neighbors);
+      // Preserve the identity of the limb when the neighbor list reorders.
+      const between = neighbors.map((c) => {
+        const prev = lastContacts.get(c.key);
+        if (!prev) return c;
+        const axis = v().lerpVectors(prev.axis, c.axis, f);
+        return {
+          ...c,
+          start: v().lerpVectors(prev.start, c.start, f),
+          axis,
+          len: Math.max(axis.lengthSq(), 1e-9),
+        };
+      });
+      integrate(start + span * f, sample, null, null, between);
     }
     snapshot.forEach((b, i) => {
       b.position.copy(bones[i].position);
       b.quaternion.copy(bones[i].quaternion);
     });
+    lastContacts.clear();
+    for (const c of neighbors)
+      if (c.key !== undefined) lastContacts.set(c.key, c);
     return integrate(t, bones, out, base, neighbors);
   }
   function integrate(t, bones, out, base, neighbors) {
@@ -282,8 +298,8 @@ export function jersey({ nodes, edges, bends }) {
             -Math.min(1, Math.max(0, d.dot(c.axis) / c.len)),
           );
           const l = d.lengthSq();
-          if (l < c.r * c.r && l > 1e-9)
-            x.addScaledVector(d, c.r / Math.sqrt(l) - 1);
+          if (l <= 1e-9) x.addScaledVector(normal, c.r);
+          else if (l < c.r * c.r) x.addScaledVector(d, c.r / Math.sqrt(l) - 1);
         }
         for (const c of neighbors) {
           d.subVectors(x, c.start);
@@ -292,7 +308,8 @@ export function jersey({ nodes, edges, bends }) {
             -Math.min(1, Math.max(0, d.dot(c.axis) / c.len)),
           );
           const l = d.lengthSq();
-          if (l < c.radius * c.radius && l > 1e-9)
+          if (l <= 1e-9) x.addScaledVector(normal, c.radius);
+          else if (l < c.radius * c.radius)
             x.addScaledVector(d, c.radius / Math.sqrt(l) - 1);
         }
         const inner = lining.dot(normal);
@@ -355,6 +372,7 @@ export function jersey({ nodes, edges, bends }) {
     step,
     reset() {
       last = undefined;
+      lastContacts.clear();
     },
   };
 }

@@ -110,3 +110,28 @@ for (let j = 1; j <= 3; j++) {
 sampled.step(0.1, bones, out, base);
 assert(out.every((x, i) => Math.abs(x - expected[i]) < 1e-6));
 console.log("100ms skipped frame matches three 30Hz steps");
+
+function forearmAt(x, key) {
+  return {
+    key,
+    start: new Vector3(x, 0, 0.152),
+    axis: new Vector3(0, 1, 0),
+    len: 1,
+    radius: 0.075,
+  };
+}
+sampled.reset();
+reference.reset();
+for (const sim of [reference, sampled])
+  sim.step(0, bones, out, base, [forearmAt(-0.23, "a"), forearmAt(0.85, "b")]);
+for (let j = 1; j <= 3; j++)
+  reference.step(j / 30, bones, expected, base, [
+    forearmAt(0.85, "b"),
+    forearmAt(-0.23 + 0.14 * j, "a"),
+  ]);
+sampled.step(0.1, bones, out, base, [
+  forearmAt(0.85, "b"),
+  forearmAt(0.19, "a"),
+]);
+assert(out.every((x, i) => Math.abs(x - expected[i]) < 1e-6));
+console.log("moving neighbor contacts match 30Hz under reordered actors");

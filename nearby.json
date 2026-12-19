@@ -110,6 +110,28 @@
     "top": 14.4,
     "url": "https://commons.wikimedia.org/wiki/File:Katamachi.jpg",
     "author": "Mc681",
-    "license": "CC BY-SA 3.0"
+    "license": "CC BY-SA 3.0",
+    "adjacent": [
+      {
+        "uid": "bldg_3eda2e06-580b-44e4-85d4-2d26452fb1e9",
+        "edges": [
+          [
+            1,
+            [
+              196,
+              17,
+              278,
+              55,
+              281,
+              456,
+              197,
+              454
+            ]
+          ]
+        ],
+        "bottom": 3.35,
+        "top": 13.62
+      }
+    ]
   }
 ]

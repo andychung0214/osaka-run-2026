@@ -134,3 +134,17 @@ function wristTest(t, u) {
 wristTest(0, 0.24);
 assert(Math.abs(wristTest(0.05, 0.76).x) > 0.01);
 console.log("left wrist sweep passed");
+
+const tunnel = crowdMotion();
+function passBy(time, m, x, z) {
+  const frame = tunnel(time, m);
+  const a = frame.add([x, z, 0], 1, false, null, 1);
+  const b = frame.add([-x, z, 0], 1, false, null, 2);
+  frame.solve();
+  return [a.x, b.x];
+}
+assert.deepEqual(passBy(0, 0, -0.48, 7), [-0.48, 0.48]);
+const stopped = passBy(0.22, 0.5, 0.48, 6.5);
+assert(stopped[1] - stopped[0] >= 0.7199);
+assert.deepEqual(passBy(20, 900, 0.48, 0), [0.48, -0.48]);
+console.log("continuous torso impact and seek reset passed");

@@ -79,6 +79,7 @@ export function contactFrame(history = new Map(), next = new Map(), dt = 0) {
     };
     const previous = history.get(id);
     if (previous) {
+      if (dt > 0) agent.from = previous;
       const decay = Math.exp(-7 * dt);
       agent.x += decay * previous.dx;
       agent.z += decay * previous.dz;
@@ -107,6 +108,38 @@ export function contactFrame(history = new Map(), next = new Map(), dt = 0) {
     return agent;
   }
   function solve() {
+    // Evaluate relative centre motion, so movement of the camera cancels.
+    // Stop at the first torso impact and retain the tangential slide.
+    const moving = agents.filter((a) => a.from);
+    for (let i = 0; i < moving.length; i++) {
+      const a = moving[i];
+      for (let j = 0; j < i; j++) {
+        const b = moving[j],
+          x = a.from.x - b.from.x,
+          z = a.from.z - b.from.z;
+        if (Math.abs(x) > 3.4 || Math.abs(z) > 3.4) continue;
+        const dx = a.x - b.x - x,
+          dz = a.z - b.z - z;
+        const speed2 = dx * dx + dz * dz;
+        if (speed2 < 0.0001 || speed2 > 6.25) continue; // skip recycled actors
+        const approach = -(dx * x + dz * z);
+        if (approach <= 0) continue;
+        const r = a.parts[0][2] + b.parts[0][2];
+        const discriminant = approach ** 2 - speed2 * (x * x + z * z - r * r);
+        if (discriminant <= 0) continue;
+        const hit = Math.max(0, (approach - Math.sqrt(discriminant)) / speed2);
+        if (hit >= 1) continue;
+        const nx = x + hit * dx,
+          nz = z + hit * dz;
+        const scale =
+          (Math.max(0, -(nx * dx + nz * dz)) * (1 - hit)) /
+          (Math.max(1e-9, nx * nx + nz * nz) * (a.weight + b.weight));
+        a.x += nx * scale * a.weight;
+        a.z += nz * scale * a.weight;
+        b.x -= nx * scale * b.weight;
+        b.z -= nz * scale * b.weight;
+      }
+    }
     const sorted = agents.slice();
     const range = Math.max(1.2, ...agents.map((a) => 2 * a.reach));
     function visit(done) {
@@ -174,6 +207,8 @@ export function contactFrame(history = new Map(), next = new Map(), dt = 0) {
     for (const a of agents)
       if (a.id !== undefined)
         next.set(a.id, {
+          x: a.x,
+          z: a.z,
           dx: a.x - a.originX,
           dz: a.z - a.originZ,
           parts: a.original || a.parts,

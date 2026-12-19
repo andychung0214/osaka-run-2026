@@ -42,6 +42,10 @@ export function atlas(group, refresh) {
   const inspectRoof = roofLayer(group, refresh);
   let frame;
   const loader = new T.TextureLoader();
+  const previews = JSON.parse("__DISTANT_ATLAS__");
+  const distant = assets.map((url) =>
+    url.startsWith("data:") ? undefined : previews[url.replace(/^\.\//, "")],
+  );
   const meshes = models.map((b) => {
     const mesh = new T.Mesh(
       geometry(b.data),
@@ -67,7 +71,15 @@ export function atlas(group, refresh) {
       const distance = Math.hypot(a - x, b - y);
       mesh.visible = distance < 410;
       const mat = mesh.material;
-      if (distance > 520) mesh.userData.request = null;
+      const data = mesh.userData;
+      const wantFull =
+        distance < 105 || data.inspect || data.fallback || !distant[i];
+      const url = wantFull ? assets[i] : distant[i];
+      if (distance > 520) {
+        data.request = null;
+        data.inspect = false;
+        data.loaded = null;
+      }
       if (distance > 520 && mat.map) {
         mat.map.dispose();
         mat.map = null;
@@ -76,20 +88,22 @@ export function atlas(group, refresh) {
       }
       if (
         mesh.visible &&
-        !mat.map &&
-        !mesh.userData.request &&
+        (!mat.map || (wantFull && data.loaded !== assets[i])) &&
+        (!data.request || (wantFull && data.request.url !== url)) &&
         !(performance.now() < mesh.userData.retry)
       ) {
-        const token = {};
+        const token = { url };
         mesh.userData.request = token;
         loader.load(
-          assets[i],
+          url,
           (texture) => {
             if (mesh.userData.request !== token) {
               texture.dispose();
               return;
             }
             mesh.userData.request = null;
+            mat.map?.dispose();
+            data.loaded = url;
             mat.map = texture;
             mat.needsUpdate = true;
             texture.colorSpace = T.SRGBColorSpace;
@@ -105,7 +119,10 @@ export function atlas(group, refresh) {
           () => {
             if (mesh.userData.request === token) {
               mesh.userData.request = null;
-              mesh.userData.retry = performance.now() + 4000;
+              if (url !== assets[i]) {
+                data.fallback = true;
+                requestAnimationFrame(refresh);
+              } else mesh.userData.retry = performance.now() + 4000;
             }
           },
         );
@@ -117,6 +134,10 @@ export function atlas(group, refresh) {
   update.inspect = (index, renderer, aspect, bearing) => {
     if (index < 0) return inspectRoof(-index - 1, renderer, aspect);
     const mesh = meshes[index];
+    if (!mesh.userData.inspect) {
+      mesh.userData.inspect = true;
+      if (distant[index]) requestAnimationFrame(refresh);
+    }
     studio.clear();
     const key = new T.DirectionalLight(0xfff6e5, 1.1);
     key.position.set(-Math.sin(bearing), 0.45, Math.cos(bearing));

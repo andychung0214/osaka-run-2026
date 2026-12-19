@@ -65,6 +65,27 @@ const { chromium } = require("playwright"),
       ).length;
       assert(requested > 0 && requested < 99);
       console.log("Opening atlas textures", requested);
+      const loaded = (prefix) =>
+        page.waitForFunction(
+          (prefix) =>
+            performance
+              .getEntriesByType("resource")
+              .some(
+                (r) =>
+                  r.name.includes("/images/" + prefix) && r.responseEnd > 0,
+              ),
+          prefix,
+        );
+      await page.selectOption("#landmark", "118");
+      await loaded("far-osakaa0255-");
+      console.log("preview loaded");
+      assert(![...photos].some((n) => n.startsWith("osakaa0255-")));
+      await page.click("#photos");
+      await page.selectOption("#building", "24");
+      await page.click("#isolate");
+      await loaded("osakaa0255-");
+      console.log("Distant preview upgraded to full atlas on inspection");
+      await page.selectOption("#section", "0");
     }
     assert.deepEqual(
       await page.evaluate(() => [
@@ -170,13 +191,13 @@ const { chromium } = require("playwright"),
     await page.waitForFunction(
       () => +document.querySelector("#seek").value > 2,
     );
-    await page.screenshot({ path: "work/stride20.png" });
+    await page.screenshot({ path: "work/stride21.png" });
     const strideStart = +(await page.inputValue("#seek"));
     await page.waitForFunction(
       (m) => +document.querySelector("#seek").value > m + 2,
       strideStart,
     );
-    await page.screenshot({ path: "work/stride-late20.png" });
+    await page.screenshot({ path: "work/stride-late21.png" });
     await page.click("#watch");
     const before = +(await page.inputValue("#seek"));
     await page.waitForTimeout(900);

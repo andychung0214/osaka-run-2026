@@ -185,6 +185,9 @@ export function scene(el, route, value, refresh) {
     sun.shadow.radius = [1.5, 3, 2.2][weather] + 0.65 * (1 - elevation);
     sun.shadow.intensity = [0.91, 0.36, 0.78][weather];
     hemi.groundColor.set([0xbfa997, 0xb8b5b2, 0xb18776][weather]);
+    city.fog.color.lerp(hemi.color, 0.2 + 0.16 * (1 - elevation));
+    city.fog.near = [60, 42, 48][weather];
+    city.fog.far = [285, 222, 252][weather];
     leaf.userData.wind.value = phase / 9;
     leaf.material.color.set([0xfff8da, 0xcde1d6, 0xffcf88][weather]);
     cube.count = leaf.count = 0;
@@ -373,6 +376,27 @@ export function scene(el, route, value, refresh) {
             placed(stop - m + 6, -5, 3, 0.17, 6, 0.17, 0x4a545f);
             placed(stop - m + 6, -2.5, 5.85, 5, 0.12, 0.12, 0x4a545f);
             placed(stop - m + 6, 0, 5.55, 1.6, 0.55, 0.3, 0x27323c);
+            for (let lamp = -1; lamp <= 1; lamp++) {
+              placed(
+                stop - m + 5.71,
+                lamp * 0.48,
+                5.755,
+                0.41,
+                0.035,
+                0.31,
+                0x192231,
+              );
+              placed(
+                stop - m + 5.81,
+                lamp * 0.48,
+                5.55,
+                0.397,
+                0.397,
+                0.058,
+                0x101827,
+              );
+            }
+            placed(stop - m + 6, -5, 1.2, 0.24, 0.45, 0.26, 0x696b62);
             for (let j = -1; j <= 1; j++)
               placed(
                 stop - m + 5.8,

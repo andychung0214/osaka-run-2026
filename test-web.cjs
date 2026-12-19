@@ -36,14 +36,19 @@ server.listen(0, "127.0.0.1", async () => {
     const html = fs.readFileSync("docs/index.html", "utf8");
     for (let i = 0; i < files.length; i++) {
       const compressed = files[i].replace(/\.jpg$/, ".webp");
-      if (html.includes(compressed)) files[i] = compressed;
-      require("node:assert")(html.includes(files[i]));
+      if (html.includes("images/" + compressed)) files[i] = compressed;
+      require("node:assert")(html.includes("images/" + files[i]));
     }
     const newFiles = fs
       .readdirSync("docs/images")
       .filter((n) => /^(roof\d-|main-hall-)/.test(n));
     require("node:assert").equal(newFiles.length, 9);
-    for (const name of [...files, ...newFiles]) {
+    const far = fs
+      .readdirSync("docs/images")
+      .filter((x) => x.startsWith("far-"));
+    require("node:assert").equal(far.length, 10);
+    for (const n of far) require("node:assert")(html.includes("images/" + n));
+    for (const name of [...files, ...newFiles, ...far]) {
       const r = await fetch(url + "images/" + name, { method: "HEAD" });
       require("node:assert").equal(r.status, 200, name);
     }

@@ -10,7 +10,8 @@ export function wrist(renderer) {
   camera.position.z = 4;
   const key = new T.DirectionalLight(0xffefdd, 2.2);
   key.position.set(-3, 6, 5);
-  overlay.add(key, new T.HemisphereLight(0xf1f6ff, 0xc69974, 1.75));
+  const fill = new T.HemisphereLight(0xf1f6ff, 0xc69974, 1.75);
+  overlay.add(key, fill);
   const handGeo = new T.BufferGeometry();
   handGeo.setAttribute("position", new T.Float32BufferAttribute(grip[0], 3));
   handGeo.setIndex(grip[1]);
@@ -52,6 +53,39 @@ export function wrist(renderer) {
     overlay.add(group);
     const { mesh: arm, wrist: hand, knuckles } = forearm(armGeo, handGeo, side);
     group.add(arm);
+    // Anchor fine hairs to the actual raised surface below the wrist joint.
+    const points = [],
+      pos = arm.geometry.attributes.position;
+    let seed = side < 0 ? 2497 : 951;
+    function random() {
+      seed = (1664525 * seed + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    for (let n = 0; n < 480; n++) {
+      const i =
+        65 * (26 + Math.floor(random() * 19)) + Math.floor(random() * 64);
+      const p = new T.Vector3()
+        .fromBufferAttribute(pos, i)
+        .lerp(new T.Vector3().fromBufferAttribute(pos, i + 1), random());
+      p.lerp(new T.Vector3().fromBufferAttribute(pos, i + 65), random() * 0.9);
+      if (p.y < -0.384 || p.y > -0.117) continue;
+      const normal = new T.Vector3(p.x, 0, p.z).normalize();
+      const end = p.clone().addScaledVector(normal, 0.0015 + random() * 0.0018);
+      end.y -= 0.005 + random() * 0.009;
+      end.x += side * (0.003 + random() * 0.003);
+      points.push(p, end);
+    }
+    group.add(
+      new T.LineSegments(
+        new T.BufferGeometry().setFromPoints(points),
+        new T.LineBasicMaterial({
+          color: 0x5c3020,
+          transparent: true,
+          opacity: 0.16,
+          depthWrite: false,
+        }),
+      ),
+    );
     const profiles = [
       [-1.24, 0.19, 0.18],
       [-0.86, 0.199, 0.174],
@@ -245,6 +279,8 @@ export function wrist(renderer) {
     texture.needsUpdate = true;
   }
   return (aspect, phase, lift, data, sun) => {
+    fill.color.copy(sun.color).lerp(new T.Color(0xcadfff), 0.62);
+    fill.intensity = 1.35 + 0.15 * sun.intensity;
     key.color.copy(sun.color);
     key.intensity = 0.55 + 0.72 * sun.intensity;
     key.position.copy(sun.position).sub(sun.target.position).normalize();
@@ -273,7 +309,11 @@ export function wrist(renderer) {
         joint.rotation.z = side * (k - 1.5) * (0.009 + 0.008 * wave) * (1 - f);
       });
       arm.userData.hand.rotation.y =
-        side * (0.09 * wave + 0.041 * Math.sin(phase + 0.45)) * (1 - f);
+        side *
+        (0.12 * wave +
+          0.054 * Math.sin(phase + 0.45) +
+          0.034 * Math.sin(phase * 2 + side)) *
+        (1 - f);
       arm.userData.hand.rotation.z =
         side * (0.07 * wave + 0.08 * (w[0] - elbow[0])) * (1 - f);
       arm.userData.hand.rotation.x = (flex - 0.09) * 0.46 * (1 - f);

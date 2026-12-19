@@ -1,3 +1,7 @@
+## V21
+
+[Katamachi.jpg](https://commons.wikimedia.org/wiki/File:Katamachi.jpg) · Mc681 · 2014-05-03 · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。沿用 V20 照片，新增相鄰立面的局部裁切與透視校正，沿用相同授權。依[國土地理院門牌位置](https://msearch.gsi.go.jp/address-search/AddressSearch?q=大阪市都島区片町一丁目2番14号)及相鄰位置推估，沒有確認 2026 年現況。10 張遠景縮圖由原有 PLATEAU 圖集縮小轉為 WebP，沿用原圖授權。
+
 ## V20
 
 [Katamachi.jpg](https://commons.wikimedia.org/wiki/File:Katamachi.jpg) · Mc681 · 2014-05-03 · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。near6.jpg 為原圖，縮圖、上層立面裁切及透視校正沿用同一授權。其餘手機預覽照片的作者及授權與各自原圖相同。

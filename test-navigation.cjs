@@ -168,10 +168,10 @@ const assert = require("node:assert/strict"),
     console.log("photo buttons passed");
     await page.selectOption("#landmark", "1201");
     await check(1201);
-    await page.screenshot({ path: "work/katamachi20.png" });
+    await page.screenshot({ path: "work/katamachi21.png" });
     await page.selectOption("#landmark", "1266");
     await check(1266);
-    await page.screenshot({ path: "work/marker20.png" });
+    await page.screenshot({ path: "work/marker21.png" });
     await page.click("#photos");
     await page.selectOption("#roofList", "0");
     await page.click("#localWall summary");

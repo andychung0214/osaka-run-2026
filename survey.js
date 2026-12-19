@@ -54,11 +54,6 @@ export function survey(group, refresh, point, bearing) {
     ...records,
     ...entries.filter((e) => e.uid && e.edges && e.photo),
   ]) {
-    const [, height, p, tri] =
-      r.uid && r.photo
-        ? city[roofs.find((b) => b.uid === r.uid).index]
-        : city.find((row) => row[0] === r.name);
-    const h = height / 10;
     const mat = new T.MeshLambertMaterial({
       color: 0xb1b4b4,
       side: T.DoubleSide,
@@ -68,87 +63,102 @@ export function survey(group, refresh, point, bearing) {
     const fill = new T.HemisphereLight(0xfffaff, 0xd9d5cd, 2.15),
       key = new T.DirectionalLight(0xffeed5, 1.38);
     display.add(fill, key);
-    const positions = [],
-      faces = [];
-    for (let i = 0; i < p.length; i += 2)
-      positions.push(
-        p[i] / 10,
-        h,
-        -p[i + 1] / 10,
-        p[i] / 10,
-        0,
-        -p[i + 1] / 10,
-      );
-    for (let i = 0; i < p.length; i += 2) {
-      let j = (i + 2) % p.length;
-      faces.push(i, i + 1, j, j, i + 1, j + 1);
-    }
-    faces.push(...tri.map((i) => i * 2));
-    const shell = new T.BufferGeometry();
-    shell.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
-    shell.setIndex(faces);
-    shell.computeVertexNormals();
-    display.add(
-      new T.Mesh(
-        shell,
-        new T.MeshLambertMaterial({
-          color: 0xb4bfc6,
-          side: T.DoubleSide,
-          flatShading: true,
-        }),
-      ),
-    );
     let sx = 0,
-      sy = 0;
-    const bounds = new T.Box3();
-    let cx = 0,
+      sy = 0,
+      cx = 0,
       cy = 0,
-      total = 0;
-    for (const [edge, quad] of r.edges) {
-      const j = edge * 2,
-        k = (j + 2) % p.length;
-      const x = p[j] / 10,
-        y = p[j + 1] / 10,
-        X = p[k] / 10,
-        Y = p[k + 1] / 10;
-      const len = Math.hypot(X - x, Y - y),
-        nx = (y - Y) / len,
-        ny = (X - x) / len;
-      cx += ((x + X) * len) / 2;
-      cy += ((y + Y) * len) / 2;
-      total += len;
-      // Subdivide the real footprint edge to compensate for perspective in the photograph.
-      const geo = new T.PlaneGeometry(1, 1, 32, 24),
-        pos = geo.attributes.position,
-        uv = geo.attributes.uv;
-      const [a, b, c, d, e, f, g, i] = quad;
-      const ratio = Math.hypot(a - g, b - i) / Math.hypot(c - e, d - f);
-      for (let n = 0; n < pos.count; n++) {
-        const t = uv.getX(n),
-          v = uv.getY(n),
-          s = ((1 - t) * ratio) / (t + (1 - t) * ratio);
-        pos.setXYZ(
-          n,
-          x + (X - x) * t + nx * 0.19,
-          T.MathUtils.lerp(r.bottom ?? 0, r.top ?? h, v),
-          -y - (Y - y) * t - ny * 0.19,
+      total = 0,
+      h = 0;
+    const bounds = new T.Box3();
+    // A single street photograph can contain multiple neighboring frontages.
+    // Their meshes share a material, decoded texture and inspection camera.
+    for (const facade of [r, ...(r.adjacent || [])]) {
+      const [, height, p, tri] =
+        facade.uid && r.photo
+          ? city[roofs.find((b) => b.uid === facade.uid).index]
+          : city.find((row) => row[0] === r.name);
+      const roofHeight = height / 10;
+      h = Math.max(h, roofHeight);
+      const positions = [],
+        faces = [];
+      for (let i = 0; i < p.length; i += 2)
+        positions.push(
+          p[i] / 10,
+          roofHeight,
+          -p[i + 1] / 10,
+          p[i] / 10,
+          0,
+          -p[i + 1] / 10,
         );
-        uv.setXY(
-          n,
-          ((g + (a - g) * v) * (1 - s) + (e + (c - e) * v) * s) / r.size[0],
-          1 - ((i + (b - i) * v) * (1 - s) + (f + (d - f) * v) * s) / r.size[1],
-        );
+      for (let i = 0; i < p.length; i += 2) {
+        let j = (i + 2) % p.length;
+        faces.push(i, i + 1, j, j, i + 1, j + 1);
       }
-      geo.computeVertexNormals();
-      const panel = new T.Mesh(geo, mat);
-      panel.receiveShadow = true;
-      group.add(panel);
-      display.add(panel.clone());
-      bounds.union(
-        geo.boundingBox || new T.Box3().setFromObject(panel.clone()),
+      faces.push(...tri.map((i) => i * 2));
+      const shell = new T.BufferGeometry();
+      shell.setAttribute(
+        "position",
+        new T.Float32BufferAttribute(positions, 3),
       );
-      sx += nx * len;
-      sy += ny * len;
+      shell.setIndex(faces);
+      shell.computeVertexNormals();
+      display.add(
+        new T.Mesh(
+          shell,
+          new T.MeshLambertMaterial({
+            color: 0xb4bfc6,
+            side: T.DoubleSide,
+            flatShading: true,
+          }),
+        ),
+      );
+      for (const [edge, quad] of facade.edges) {
+        const j = edge * 2,
+          k = (j + 2) % p.length;
+        const x = p[j] / 10,
+          y = p[j + 1] / 10,
+          X = p[k] / 10,
+          Y = p[k + 1] / 10;
+        const len = Math.hypot(X - x, Y - y),
+          nx = (y - Y) / len,
+          ny = (X - x) / len;
+        cx += ((x + X) * len) / 2;
+        cy += ((y + Y) * len) / 2;
+        total += len;
+        // Subdivide the real footprint edge to compensate for perspective in the photograph.
+        const geo = new T.PlaneGeometry(1, 1, 32, 24),
+          pos = geo.attributes.position,
+          uv = geo.attributes.uv;
+        const [a, b, c, d, e, f, g, i] = quad;
+        const ratio = Math.hypot(a - g, b - i) / Math.hypot(c - e, d - f);
+        for (let n = 0; n < pos.count; n++) {
+          const t = uv.getX(n),
+            v = uv.getY(n),
+            s = ((1 - t) * ratio) / (t + (1 - t) * ratio);
+          pos.setXYZ(
+            n,
+            x + (X - x) * t + nx * 0.19,
+            T.MathUtils.lerp(facade.bottom ?? 0, facade.top ?? roofHeight, v),
+            -y - (Y - y) * t - ny * 0.19,
+          );
+          uv.setXY(
+            n,
+            ((g + (a - g) * v) * (1 - s) + (e + (c - e) * v) * s) / r.size[0],
+            1 -
+              ((i + (b - i) * v) * (1 - s) + (f + (d - f) * v) * s) / r.size[1],
+          );
+        }
+        geo.computeVertexNormals();
+        const panel = new T.Mesh(geo, mat);
+        panel.receiveShadow = true;
+        group.add(panel);
+        display.add(panel.clone());
+        bounds.union(
+          geo.boundingBox || new T.Box3().setFromObject(panel.clone()),
+        );
+        sx += nx * len;
+        sy += ny * len;
+      }
     }
     const [px, py] = point(r.at),
       dx = cx / total - px,
@@ -281,7 +291,7 @@ export function registerPhotos(select, lo, hi, show) {
       document.getElementById("caption").innerHTML =
         credit +
         (r.uid && r.photo
-          ? "<br>依 2014 年照片與門牌推定，僅投影上層，灰色區域尚待核對"
+          ? "<br>兩棟上層立面依 2014 年街景、門牌與相鄰位置推定，灰色區域尚待核對"
           : r.photo
             ? "<br>拍攝點距賽道約 " +
               r.dist +

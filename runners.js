@@ -4,8 +4,9 @@ import { runningPose } from "./motion";
 import { apparel, footShadows } from "./anatomy";
 import * as T from "three";
 export function runners(city) {
-  const footwearPool = footwear(city);
-  const nearby = athletes(city, 14);
+  const detailLimit = 14;
+  const footwearPool = footwear(city, detailLimit);
+  const nearby = athletes(city, detailLimit);
   const kit = apparel(city),
     shade = footShadows(city);
   const batch = new T.InstancedMesh(
@@ -68,7 +69,10 @@ export function runners(city) {
       }
     const map = new T.CanvasTexture(canvas);
     map.colorSpace = T.SRGBColorSpace;
-    const bib = new T.Mesh(bibSurface, new T.MeshLambertMaterial({ map }));
+    const bib = new T.Mesh(
+      bibSurface.clone(),
+      new T.MeshLambertMaterial({ map }),
+    );
     bib.receiveShadow = true;
     city.add(bib);
     return bib;
@@ -210,6 +214,18 @@ export function runners(city) {
         ) {
           const bib = bibs[j];
           bib.position.copy(pt(-0.27 * roll, hip + 0.292, -0.154 - 0.3 * lean));
+          const paper = bib.geometry.attributes.position;
+          for (let k = 0; k < paper.count; k++) {
+            const u = surface.getX(k),
+              v = surface.getY(k);
+            const freeEdge = (0.076 - v) / 0.152;
+            const ripple =
+              0.003 * Math.sin(85 * u + 9 * v + phase) +
+              0.006 * freeEdge * Math.sin(2 * phase + 21 * u);
+            paper.setZ(k, surface.getZ(k) + 0.01 + freeEdge * ripple);
+          }
+          paper.needsUpdate = true;
+          bib.geometry.computeVertexNormals();
           bib.scale.setScalar(size * 0.9);
           bib.rotation.set(-0.09, angle + twist * 2, roll, "YXZ");
           shade.add(x, -z, 0.71, 1.1, angle);

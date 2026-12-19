@@ -39,7 +39,8 @@ async function build(offline) {
   });
   fs.mkdirSync(dir, { recursive: true });
   // Preserve original pixel dimensions. Only switch formats on a byte saving.
-  const redirects = new Map();
+  const redirects = new Map(),
+    previews = {};
   if (!offline) {
     const textures = result.outputFiles.filter((f) =>
       /^(osaka|OSK_).*\.jpg$/.test(path.basename(f.path)),
@@ -50,6 +51,24 @@ async function build(offline) {
           const webp = await sharp(f.contents)
             .webp({ quality: 91, effort: 4 })
             .toBuffer();
+          const { width, height } = await sharp(f.contents).metadata();
+          if (Math.max(width, height) > 1024) {
+            const small = await sharp(f.contents)
+              .resize({ width: 1024, height: 1024, fit: "inside" })
+              .webp({ quality: 85 })
+              .toBuffer();
+            if (small.length < 0.8 * Math.min(f.contents.length, webp.length)) {
+              const base = path.basename(f.path, ".jpg"),
+                preview = "far-" + base + ".webp";
+              fs.mkdirSync(path.dirname(f.path), { recursive: true });
+              fs.writeFileSync(path.join(path.dirname(f.path), preview), small);
+              previews[
+                "images/" +
+                  base +
+                  (webp.length < f.contents.length ? ".webp" : ".jpg")
+              ] = "images/" + preview;
+            }
+          }
           if (webp.length >= f.contents.length) return;
           const name = f.path.replace(/\.jpg$/, ".webp");
           fs.mkdirSync(path.dirname(name), { recursive: true });
@@ -60,7 +79,9 @@ async function build(offline) {
   }
   for (const file of result.outputFiles) {
     if (file.path.endsWith(".js")) {
-      let js = file.text;
+      let js = file.text.replace('"__DISTANT_ATLAS__"', () =>
+        JSON.stringify(JSON.stringify(previews)),
+      );
       for (const [from, to] of redirects) js = js.replaceAll(from, to);
       const first = result.outputFiles.find((f) =>
         /^0-.*\.jpg$/.test(path.basename(f.path)),

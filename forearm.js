@@ -157,7 +157,21 @@ export function forearm(shaft, grip, side) {
       `
  #include <roughnessmap_fragment>
  float moisture=texture2D(bumpMap,dermis.xy*.128+dermis.z*.032).r;
- roughnessFactor=clamp(.61-.18*moisture+.038*(fine-.5),.38,.68);
+ vec2 beadPos=p*49.;
+ vec2 beadCell=floor(beadPos);
+ float seedDrop=fract(sin(dot(beadCell,vec2(17.3,41.9)))*1541.16);
+ vec2 bead=fract(beadPos)-vec2(.33+seedDrop*.32,.4+.15*sin(seedDrop*72.));
+ float beadRadius=length(bead*vec2(1.,.73));
+ float wet=(1.-smoothstep(.045,.145,beadRadius))*step(.78,seedDrop)*(1.-smoothstep(.15,.58,fwidth(beadPos.x)+fwidth(beadPos.y)));
+ roughnessFactor=mix(clamp(.61-.18*moisture+.038*(fine-.5),.38,.68),.19,wet);
+ `,
+    );
+    s.fragmentShader = s.fragmentShader.replace(
+      "#include <normal_fragment_maps>",
+      `
+ #include <normal_fragment_maps>
+ vec3 beadNormal=dFdx(vViewPosition)*dFdx(wet)+dFdy(vViewPosition)*dFdy(wet);
+ normal=normalize(normal+beadNormal*38.);
  `,
     );
   };

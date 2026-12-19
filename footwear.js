@@ -40,7 +40,7 @@ function details() {
       strip(0.013, 0.007, 0.05, s * 0.028, -0.093, 0.017 - i * 0.036, 0.42 * s);
   return mergeGeometries(strips);
 }
-export function footwear(city) {
+export function footwear(city, runnerCount) {
   const batches = [
     shoeLayer([
       [-0.07, 0.05, 0.134, 0.058],
@@ -65,7 +65,7 @@ export function footwear(city) {
         roughness: i === 2 ? 0.94 : 0.68,
         side: T.DoubleSide,
       }),
-      20,
+      2 * runnerCount,
     );
     b.frustumCulled = false;
     b.castShadow = b.receiveShadow = true;

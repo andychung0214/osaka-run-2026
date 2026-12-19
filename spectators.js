@@ -96,6 +96,9 @@ export function spectators(city) {
         const filming = !flag && rand(seed + 36) < 0.21,
           level = 1.57 + 0.018 * Math.sin(seed + t * 2);
         const motion = wavingPose(seed + t * (2.8 + rand(seed) * 0.9)),
+          beat = seed + t * (2.6 + rand(seed + 8) * 2.1),
+          sway = (filming ? 0.006 : 0.028) * Math.sin(beat),
+          bounce = (relaxed || filming ? 0.004 : 0.015) * Math.cos(beat * 2),
           arms = {},
           volumes = [];
         const localPoint = (...p) => new T.Vector3(...p);
@@ -138,6 +141,10 @@ export function spectators(city) {
                   ? localPoint(0.21 * j, 0.89, 0.16)
                   : arm("hand");
 
+          for (const joint of [elbow, hand]) {
+            joint.x += sway;
+            joint.y += bounce;
+          }
           arms[j] = [elbow, hand];
           if (i - m < 22)
             for (const p of [
@@ -154,6 +161,8 @@ export function spectators(city) {
           side,
           seed,
           arms,
+          sway,
+          bounce,
           style,
           clap,
           relaxed,
@@ -179,6 +188,8 @@ export function spectators(city) {
         seed,
         actor,
         arms,
+        sway,
+        bounce,
         style,
         clap,
         relaxed,
@@ -191,12 +202,18 @@ export function spectators(city) {
         const c = Math.cos(a),
           s = Math.sin(a),
           coat = palette[Math.floor(rand(seed + 4) * palette.length)];
-        const point = (u, h, v = 0) =>
-          new T.Vector3(
+        const point = (u, h, v = 0, posed = false) => {
+          if (!posed) {
+            const f = T.MathUtils.smoothstep(h, 0.85, 1.36);
+            u += f * sway;
+            h += f * bounce;
+          }
+          return new T.Vector3(
             x + height * (u * c + v * s),
             h * height,
             -z + height * (-u * s + v * c),
           );
+        };
         function oval(p, w, h, d, col) {
           obj.position.copy(p);
           obj.rotation.set(0, a, 0);
@@ -308,7 +325,7 @@ export function spectators(city) {
             oval(point(0.132 * j, 0.055, 0.034), 0.096, 0.061, 0.125, 0x292632);
           }
           if (detailed) continue;
-          const [elbow, hand] = arms[j].map((p) => point(p.x, p.y, p.z));
+          const [elbow, hand] = arms[j].map((p) => point(p.x, p.y, p.z, true));
           limb(point(0.164 * j, 1.38), elbow, 0.077, coat);
           limb(elbow, hand, 0.064, coat);
           oval(hand, 0.043, 0.065, 0.033, skin);
@@ -340,7 +357,7 @@ export function spectators(city) {
             coat,
             0x263343,
             0x313539,
-            cheeringBones(arms),
+            cheeringBones(arms, sway, bounce),
             t,
             true,
             actor,
@@ -400,6 +417,23 @@ export function spectators(city) {
           if (style === 1) {
             oval(point(0, 1.644, 0.015), 0.108, 0.074, 0.128, coat);
             oval(point(0, 1.615, 0.119), 0.094, 0.009, 0.092, coat);
+          }
+          if (style === 0 || style === 2) {
+            for (const j of [-1, 1]) {
+              limb(
+                point(j * 0.078, 1.407, 0.06),
+                point(j * 0.043, 1.19, 0.147),
+                0.008,
+                0xeee8d1,
+              );
+              oval(
+                point(j * 0.043, 1.186, 0.148),
+                0.009,
+                0.014,
+                0.009,
+                0x253443,
+              );
+            }
           }
           if (style === 3 || style === 4) {
             oval(point(0, 1.436, 0.014), 0.126, 0.048, 0.121, 0xe5cba1);

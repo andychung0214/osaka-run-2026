@@ -104,6 +104,7 @@ function make(city) {
   const lining = attribute(new Float32Array(positions.length), 3);
   geo.setAttribute("clothShift", lining);
   const clothSim = jersey(cut),
+    physique = { value: 0 },
     kit = { value: new T.Color() },
     bottom = { value: new T.Color() },
     variant = { value: 0 };
@@ -115,12 +116,17 @@ function make(city) {
   const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
   for (const m of [mat, depth])
     m.onBeforeCompile = (s) => {
+      s.uniforms.physique = physique;
       s.vertexShader =
-        "varying vec3 shiftAmount; attribute float visibility;varying float ambientFactor;attribute float drape; attribute vec3 clothShift; varying vec3 textile; varying vec3 localBody;\n" +
+        "uniform float physique; varying vec3 shiftAmount; attribute float visibility;varying float ambientFactor;attribute float drape; attribute vec3 clothShift; varying vec3 textile; varying vec3 localBody;\n" +
         s.vertexShader.replace(
           "#include <begin_vertex>",
           `
  #include <begin_vertex>
+ // Bind-pose variation is shared by the liner, outer material and shadow.
+ float trunk=(1.-smoothstep(.17,.25,abs(position.x)))*smoothstep(-.14,.07,position.y)*(1.-smoothstep(.42,.57,position.y));
+ transformed.x*=1.+physique*trunk;
+ transformed.z*=1.+physique*trunk*.7;
  shiftAmount=clothShift;ambientFactor=visibility;localBody=position; textile=vec3(uv,drape);`,
         );
       s.vertexShader = s.vertexShader.replace(
@@ -156,6 +162,9 @@ function make(city) {
      float seam=abs(x-.136-.023*sin(8.*y));
      float edge=abs(y-.413-.24*x);
      vec3 dye=topColor*(1.-.38*smoothstep(.145,.167,x));
+     if(variant==3.)dye=mix(dye,shortsColor,.85*smoothstep(.20,.25,y-.32*x));
+     if(variant==4.)dye*=.6+.4*smoothstep(.08,.4,y);
+     if(variant==5.&&abs(y-.434+.35*x)<.019)dye=mix(dye,vec3(.94,.96,.91),.78);
      if(variant==1.&&y>.38+.34*x)dye*=.56;
      if(variant==2.&&y>.405)dye*=.80+.18*sin(105.*y);
      if((seam<.005&&y>.11&&y<.41)||(edge<.006&&x>.05))dye=mix(dye,vec3(.81,.89,.83),.88);
@@ -163,6 +172,7 @@ function make(city) {
      diffuseColor.rgb=dye;
    }
  }
+ if((variant==1.||variant==4.) && y<-.417 && y>-.707){diffuseColor.rgb=shortsColor*1.4;if(abs(y+.441)<.008||abs(y+.465)<.004)diffuseColor.rgb=topColor;}
  if(textile.z>.5){
  float crease=sin(y*123.+4.*sin(16.*localBody.x)+localBody.z*15.)*.07+sin(y*65.-x*42.)*.05;
  diffuseColor.rgb*=1.+crease*(1.-smoothstep(.12,.32,abs(y-.13)));
@@ -223,9 +233,10 @@ function make(city) {
   function tint(id, shirt, shorts, shoe, coat) {
     if (identity === id) return;
     identity = id;
+    physique.value = 0.075 * Math.sin(id * 17.38);
     kit.value.set(shirt);
     bottom.value.set(shorts);
-    variant.value = coat ? -1 : id % 3;
+    variant.value = coat ? -1 : id % 6;
     clothSim.reset();
     const palette = [
       0xffffff,
@@ -305,9 +316,10 @@ function make(city) {
             .applyAxisAngle(up, other.rotation - body.rotation.y)
             .multiplyScalar(ratio)
             .add(origin);
-        function capsule(start, end, r) {
+        function capsule(start, end, r, joint = "body") {
           const axis = end.sub(start);
           neighbors.push({
+            key: other.id + ":" + joint,
             start,
             axis,
             len: Math.max(1e-8, axis.lengthSq()),
@@ -325,8 +337,16 @@ function make(city) {
             [11, 18, 0.054],
             [6, 7, 0.098],
             [12, 13, 0.098],
+            [7, 8, 0.073],
+            [13, 14, 0.073],
+            [1, 2, 0.112],
           ]) {
-            capsule(transform(other.joints[a]), transform(other.joints[b]), r);
+            capsule(
+              transform(other.joints[a]),
+              transform(other.joints[b]),
+              r,
+              a,
+            );
           }
         } else
           capsule(
@@ -416,7 +436,7 @@ export function runningBones(pose) {
   }
   return [...points, points[2].clone().add(V(0, 0.1, 0)), ...tips];
 }
-export function cheeringBones(arms) {
+export function cheeringBones(arms, sway = 0, bounce = 0) {
   const p = [V(0, 0.87, 0), V(0, 1.412, 0), V(0, 1.53, 0)],
     tips = [];
   for (const j of [1, -1]) {
@@ -431,5 +451,9 @@ export function cheeringBones(arms) {
     );
     tips.push(hand.clone().lerp(elbow, -0.2), V(0.12 * j, 0.035, 0.19));
   }
-  return [...p, V(0, 1.64, 0), ...tips];
+  for (const i of [1, 2, 3, 9]) {
+    p[i].x += sway;
+    p[i].y += bounce;
+  }
+  return [...p, V(sway, 1.64 + bounce, 0), ...tips];
 }

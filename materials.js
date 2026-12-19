@@ -23,11 +23,21 @@ if(cityPos.y<.001){
  float aggregate=fract(sin(dot(a,vec2(5.71,12.125)))*3154.12)-.5;
  float stone=(1.-smoothstep(.025,.082,fwidth(asphalt.x)+fwidth(asphalt.y)))*grain;
  float mottling=sin(asphalt.x*1.34+sin(asphalt.y*2.7))*cos(asphalt.y*.91+asphalt.x*.73);
+ // Road patchwork at two scales with filtered aggregate at grazing angles.
+ vec2 patchUV=asphalt*vec2(.17,.075);
+ patchUV.x+=.002*sin(7.*asphalt.y)+.005*cos(.6*asphalt.y);
+ vec2 panelID=floor(patchUV);
+ float repair=fract(sin(dot(panelID,vec2(8.14,43.23)))*4731.);
+ float fillEdge=smoothstep(.002,.016,min(abs(fract(patchUV.x)-.5),abs(fract(patchUV.y)-.5)));
+ diffuseColor.rgb*=1.-.115*distFade*step(.78,repair)*fillEdge;
  float cut=abs(fract(asphalt.x*.093+.0008*sin(asphalt.y*4.))-.5);
  float seam=1.-smoothstep(.0008,.002+fwidth(cut),cut);
  diffuseColor.rgb*=.79+distFade*(stone*.39+aggregate*.09+mottling*.045-seam*.125);
 }else if(diffuseColor.b>diffuseColor.r*1.5){
  vec3 reflected=reflect(-normalize(vViewPosition),normal);
+ float skyEdge=smoothstep(.04,.48,reflected.y);
+ float fresnel=pow(clamp(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),0.,1.),4.);
+ diffuseColor.rgb+=vec3(.075,.113,.15)*skyEdge*fresnel;
  float level=.45+.7*smoothstep(-.26,.44,reflected.y);
  float blinds=step(.72,fract(sin(dot(floor(uvWall/vec2(2.2,3.7)),vec2(12.31,61.64)))*4375.2));
  diffuseColor.rgb=diffuseColor.rgb*level+vec3(.1,.13,.15)*blinds;
