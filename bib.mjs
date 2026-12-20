@@ -1,4 +1,5 @@
-import { Vector3, MathUtils } from "three";
+import { Vector3 } from "three";
+import { trunkWeight } from "./body-shape.mjs";
 // Cast from behind the rest pose. Each paper vertex follows three shirt
 // vertices, including bone blending, body shape and simulated outer fabric.
 export function bindPaper(surface, positions, data) {
@@ -16,10 +17,7 @@ export function bindPaper(surface, positions, data) {
         rest,
         posed: new Vector3(),
         weights: w.map(([j, v]) => [j, v / sum]),
-        trunk:
-          (1 - MathUtils.smoothstep(Math.abs(rest.x), 0.17, 0.25)) *
-          MathUtils.smoothstep(rest.y, -0.14, 0.07) *
-          (1 - MathUtils.smoothstep(rest.y, 0.42, 0.57)),
+        trunk: trunkWeight(rest),
       });
     }
     return vertices.get(i);

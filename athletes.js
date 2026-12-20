@@ -148,12 +148,22 @@ function make(city) {
  if(variant>=0. && y>.125 && y<.425){
    float stitch=abs(x-.147+.012*sin(20.*y));
    diffuseColor.rgb*=1.-.21*(1.-smoothstep(.0008,.0035,stitch));
+   // Ventilated rear panel, diagonal reflective trim and a damp spine.
+   float vent=smoothstep(.10,.13,x)*(1.-smoothstep(.142,.16,x));
+   float pin=length(fract(localBody.xy*vec2(148.,126.))-.5);
+   float weaveFade=1.-smoothstep(.001,.006,fwidth(y));
+
+   diffuseColor.rgb*=1.-.36*vent*weaveFade*(1.-smoothstep(.12,.28,pin));
+   float piping=abs(y-.342+.34*x);
+   if(variant==0.||variant==2.||variant==4.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.77,.84,.81),.76*(1.-smoothstep(.002,.006,piping))*smoothstep(.08,.14,x));
    float damp=(1.-smoothstep(.018,.108,x)) * smoothstep(.2,.38,y);
    diffuseColor.rgb*=1.-.19*damp;
  }
  if(variant<0.&&y>.10&&y<.51){
- float quilt=fract(y*13.+.26*x);
+ float quilt=fract(y*13.+.26*x+.09*sin(24.*localBody.x+9.*y));
  diffuseColor.rgb*=.72+.28*sin(3.14159*quilt);
+ float pocket=abs(x-.102-.39*(y-.225));
+ if(y<.295&&y>.164&&localBody.z>.06)diffuseColor.rgb*=.52+.48*smoothstep(.003,.009,pocket);
  if(x<.005&&localBody.z>.07)diffuseColor.rgb=vec3(.47,.49,.51);
  }
  }
@@ -203,7 +213,7 @@ function make(city) {
     kit.value.set(shirt);
     bottom.value.set(shorts);
     variant.value = coat ? -1 : id % 6;
-    clothSim.reset();
+    clothSim.setShape(physique.value);
     const palette = [
       0xffffff,
       shirt,
@@ -261,6 +271,7 @@ function make(city) {
         basis[i].clone().normalize(),
         d.normalize(),
       );
+      if (i === 2 && points.headYaw) b.rotateY(points.headYaw);
       if (i === 0)
         b.rotateY(
           Math.atan2(points[9].z - points[3].z, points[3].x - points[9].x),
@@ -407,7 +418,7 @@ export function runningBones(pose) {
   }
   return [...points, points[2].clone().add(V(0, 0.1, 0)), ...tips];
 }
-export function cheeringBones(arms, sway = 0, bounce = 0) {
+export function cheeringBones(arms, sway = 0, bounce = 0, headYaw = 0) {
   const p = [V(0, 0.87, 0), V(0, 1.412, 0), V(0, 1.53, 0)],
     tips = [];
   for (const j of [1, -1]) {
@@ -426,5 +437,7 @@ export function cheeringBones(arms, sway = 0, bounce = 0) {
     p[i].x += sway;
     p[i].y += bounce;
   }
-  return [...p, V(sway, 1.64 + bounce, 0), ...tips];
+  const pose = [...p, V(sway, 1.64 + bounce, 0), ...tips];
+  pose.headYaw = headYaw;
+  return pose;
 }

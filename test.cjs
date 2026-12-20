@@ -191,13 +191,13 @@ const { chromium } = require("playwright"),
     await page.waitForFunction(
       () => +document.querySelector("#seek").value > 2,
     );
-    await page.screenshot({ path: "work/stride22.png" });
+    await page.screenshot({ path: "work/stride23.png" });
     const strideStart = +(await page.inputValue("#seek"));
     await page.waitForFunction(
       (m) => +document.querySelector("#seek").value > m + 2,
       strideStart,
     );
-    await page.screenshot({ path: "work/stride-late22.png" });
+    await page.screenshot({ path: "work/stride-late23.png" });
     await page.click("#watch");
     const before = +(await page.inputValue("#seek"));
     await page.waitForTimeout(900);

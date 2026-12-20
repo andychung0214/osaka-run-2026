@@ -202,8 +202,23 @@ export function spectators(city) {
         const c = Math.cos(a),
           s = Math.sin(a),
           coat = palette[Math.floor(rand(seed + 4) * palette.length)];
+
+        // Turn the face and its accessories together, keeping phones and hands fixed.
+        const yawError = Math.atan2(-x, z) - a;
+        const glance = filming
+          ? 0
+          : T.MathUtils.clamp(
+              Math.atan2(Math.sin(yawError), Math.cos(yawError)),
+              -0.52,
+              0.52,
+            ) *
+            (0.68 + 0.18 * Math.sin(seed + 1.65 * t));
+        const cg = Math.cos(glance),
+          sg = Math.sin(glance);
         const point = (u, h, v = 0, posed = false) => {
           if (!posed) {
+            if (h >= 1.48 && h < 1.9 && v < 0.26)
+              [u, v] = [u * cg + v * sg, -u * sg + v * cg];
             const f = T.MathUtils.smoothstep(h, 0.85, 1.36);
             u += f * sway;
             h += f * bounce;
@@ -216,7 +231,11 @@ export function spectators(city) {
         };
         function oval(p, w, h, d, col) {
           obj.position.copy(p);
-          obj.rotation.set(0, a, 0);
+          obj.rotation.set(
+            0,
+            a + (p.y / height > 1.475 && p.y / height < 1.9 ? glance : 0),
+            0,
+          );
           obj.scale.set(w * height, h * height, d * height);
           fill(col);
         }
@@ -357,7 +376,7 @@ export function spectators(city) {
             coat,
             0x263343,
             0x313539,
-            cheeringBones(arms, sway, bounce),
+            cheeringBones(arms, sway, bounce, glance),
             t,
             true,
             actor,

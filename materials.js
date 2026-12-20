@@ -32,6 +32,10 @@ if(cityPos.y<.001){
  diffuseColor.rgb*=1.-.115*distFade*step(.78,repair)*fillEdge;
  float cut=abs(fract(asphalt.x*.093+.0008*sin(asphalt.y*4.))-.5);
  float seam=1.-smoothstep(.0008,.002+fwidth(cut),cut);
+ // Filtered mineral glints on aggregate at low viewing angles.
+ float grazing=pow(1.-clamp(abs(dot(normalize(vViewPosition),normalize(vNormal))),0.,1.),5.);
+ float sheenMask=smoothstep(-.32,.44,mottling+.45*aggregate);
+ diffuseColor.rgb+=vec3(.025,.034,.049)*grazing*sheenMask*distFade;
  diffuseColor.rgb*=.79+distFade*(stone*.39+aggregate*.09+mottling*.045-seam*.125);
 }else if(diffuseColor.b>diffuseColor.r*1.5){
  vec3 reflected=reflect(-normalize(vViewPosition),normal);

@@ -1,3 +1,4 @@
+import { brickView } from "./brick";
 import { markerView } from "./markers";
 import roofs from "./roofs.json";
 import katamachi from "./near6.jpg";
@@ -50,7 +51,8 @@ const entries = [
 export function survey(group, refresh, point, bearing) {
   const surfaces = [];
   for (const r of entries)
-    if (r.plate) markerView(r, r.photo, preview, refresh, views);
+    if (r.at === 1994) brickView(r, r.photo, preview, refresh, views);
+    else if (r.plate) markerView(r, r.photo, preview, refresh, views);
   for (const r of [
     ...records,
     ...entries.filter((e) => e.uid && e.edges && e.photo),
@@ -298,7 +300,11 @@ export function registerPhotos(select, lo, hi, show) {
             : r.photo
               ? "<br>拍攝點距賽道約 " +
                 r.dist +
-                (r.plate ? " 公尺，碑體尺寸依照片估算" : " 公尺，僅供街區對照")
+                (r.at === 1994
+                  ? " 公尺，山牆與解說牌取自照片，尺寸、圍欄及遮擋處依影像推估"
+                  : r.plate
+                    ? " 公尺，碑體尺寸依照片估算"
+                    : " 公尺，僅供街區對照")
               : r === hall
                 ? ""
                 : "<br>灰色區域為未貼圖立面");

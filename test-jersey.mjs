@@ -139,3 +139,17 @@ sampled.step(0.1, bones, out, base, [
 ]);
 assert(out.every((x, i) => Math.abs(x - expected[i]) < 1e-6));
 console.log("moving neighbor contacts match 30Hz under reordered actors");
+
+function fit(amount) {
+  sampled.setShape(amount);
+  for (let i = 0; i < 5; i++) {
+    bones[3].quaternion.setFromAxisAngle(new Vector3(1, 0, 0), i * 0.115);
+    sampled.step(i / 30, bones, out, base);
+  }
+  assert(out.every(Number.isFinite));
+  return out.slice();
+}
+const slim = fit(-0.075);
+assert(fit(0.075).some((x, i) => Math.abs(x - slim[i]) > 1e-6));
+assert.deepEqual(fit(-0.075), slim);
+console.log("garment shape and reuse passed");

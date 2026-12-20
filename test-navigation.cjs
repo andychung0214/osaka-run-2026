@@ -183,13 +183,18 @@ const assert = require("node:assert/strict"),
     }
     await page.selectOption("#landmark", "1151");
     await check(1151);
-    await page.screenshot({ path: "work/sanyu22.png" });
+    await page.screenshot({ path: "work/sanyu23.png" });
     await page.selectOption("#landmark", "1201");
     await check(1201);
-    await page.screenshot({ path: "work/katamachi22.png" });
+    await page.screenshot({ path: "work/katamachi23.png" });
+    await page.selectOption("#landmark", "1994");
+    await check(1994);
+    await page.waitForSelector(".studying", { state: "attached" });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: "work/brickview23.png" });
     await page.selectOption("#landmark", "1266");
     await check(1266);
-    await page.screenshot({ path: "work/marker22.png" });
+    await page.screenshot({ path: "work/marker23.png" });
     await page.click("#photos");
     await page.selectOption("#roofList", "0");
     await page.click("#localWall summary");

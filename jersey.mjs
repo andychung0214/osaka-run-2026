@@ -1,3 +1,4 @@
+import { trunkWeight } from "./body-shape.mjs";
 import { Vector3 } from "three";
 const v = () => new Vector3();
 // Cluster the garment mesh and weld material boundaries to the same particles.
@@ -106,6 +107,7 @@ export function pattern(positions, data, normals) {
 export function jersey({ nodes, edges, bends, faces }) {
   const particles = nodes.map((node) => ({
     node,
+    morph: v(),
     x: v(),
     old: v(),
     lining: v(),
@@ -240,7 +242,11 @@ export function jersey({ nodes, edges, bends, faces }) {
       for (const [id, w, local] of node.bind) {
         const b = bones[id];
         target.addScaledVector(
-          d.copy(local).applyQuaternion(b.quaternion).add(b.position),
+          d
+            .copy(local)
+            .add(p.morph)
+            .applyQuaternion(b.quaternion)
+            .add(b.position),
           w,
         );
         normal.addScaledVector(
@@ -419,6 +425,18 @@ export function jersey({ nodes, edges, bends, faces }) {
   }
   return {
     step,
+    setShape(amount) {
+      // Match the rest-space vertex shader before blending bone transforms.
+      for (const {
+        node: { rest },
+        morph,
+      } of particles) {
+        const w = amount * trunkWeight(rest);
+        morph.set(w * rest.x, 0, 0.7 * w * rest.z);
+      }
+      last = undefined;
+      lastContacts.clear();
+    },
     reset() {
       last = undefined;
       lastContacts.clear();

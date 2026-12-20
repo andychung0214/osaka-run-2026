@@ -1,3 +1,9 @@
+## V23
+
+櫻宮橋旁磚屋的山牆、側牆及解說牌取自 Anonymous897234 的 [Panoramax 照片](https://panoramax.openstreetmap.fr/#pic=b0daaa96-e999-44f7-9229-599b7bacb64d)，拍攝日期為 2026 年 10 月 22 日。裁切、透視校正、重複取樣及衍生磚屋模型同採 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。圍欄、屋頂及遮擋部分為推估。里程對應拍攝點附近的賽道位置。
+
+行人穿越道依[日本國土地理院 seamlessphoto](https://maps.gsi.go.jp/development/ichiran.html#seamlessphoto) 第 18 級航照估計。圖磚為 229748/104109、229744/104108、229740/104107、229740/104106。街道標線可能隨施工改變。
+
 ## V22
 
 [Katamachi - panoramio (7).jpg](https://commons.wikimedia.org/wiki/File:Katamachi_-_panoramio_(7).jpg) · DVMG · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。沿用 near0.jpg，裁切招牌與玻璃牆面並依透視校正。以[帝國資料庫的歷史公司地址](https://www.tdb.co.jp/report/bankruptcy/flash/3683/)及[國土地理院門牌搜尋](https://msearch.gsi.go.jp/address-search/AddressSearch?q=大阪市都島区片町二丁目8番1号)比對，位置與高度仍為估計。桌機及手機的 12 組外牆 WebP 裁切均沿用下列各原圖的作者與授權，完整照片仍可在對照模式查看。

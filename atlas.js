@@ -64,6 +64,27 @@ export function atlas(group, refresh) {
     group.add(mesh);
     return mesh;
   });
+
+  // Re-rank pending work on every seek. Let inspected façades bypass distant views.
+  let active = 0;
+  const waiting = new Set();
+  function drain() {
+    const ordered = Array.from(waiting).sort((a, b) => a.priority - b.priority);
+    for (const job of ordered) {
+      if (!job.current()) {
+        waiting.delete(job);
+        continue;
+      }
+      if (active >= 5 && job.priority >= 0) break;
+      waiting.delete(job);
+      active++;
+      job.run();
+    }
+  }
+  function finish() {
+    active--;
+    queueMicrotask(drain);
+  }
   const update = (x, y) => {
     inspectRoof.update(x, y);
     meshes.forEach((mesh, i) => {
@@ -75,6 +96,11 @@ export function atlas(group, refresh) {
       const wantFull =
         distance < 105 || data.inspect || data.fallback || !distant[i];
       const url = wantFull ? assets[i] : distant[i];
+      const priority = data.inspect ? -1 : distance;
+      if (data.request) {
+        data.request.priority = priority;
+        if (!mesh.visible && waiting.delete(data.request)) data.request = null;
+      }
       if (distance > 520) {
         data.request = null;
         data.inspect = false;
@@ -92,42 +118,47 @@ export function atlas(group, refresh) {
         (!data.request || (wantFull && data.request.url !== url)) &&
         !(performance.now() < mesh.userData.retry)
       ) {
-        const token = { url };
+        const token = { url, current: () => data.request === token, priority };
+        waiting.add(token);
         mesh.userData.request = token;
-        loader.load(
-          url,
-          (texture) => {
-            if (mesh.userData.request !== token) {
-              texture.dispose();
-              return;
-            }
-            mesh.userData.request = null;
-            mat.map?.dispose();
-            data.loaded = url;
-            mat.map = texture;
-            mat.needsUpdate = true;
-            texture.colorSpace = T.SRGBColorSpace;
-            texture.anisotropy = 16;
-            mat.color.set(0xffffff);
-            if (!frame)
-              frame = requestAnimationFrame(() => {
-                frame = 0;
-                refresh();
-              });
-          },
-          undefined,
-          () => {
-            if (mesh.userData.request === token) {
+        token.run = () =>
+          loader.load(
+            url,
+            (texture) => {
+              finish();
+              if (mesh.userData.request !== token) {
+                texture.dispose();
+                return;
+              }
               mesh.userData.request = null;
-              if (url !== assets[i]) {
-                data.fallback = true;
-                requestAnimationFrame(refresh);
-              } else mesh.userData.retry = performance.now() + 4000;
-            }
-          },
-        );
+              mat.map?.dispose();
+              data.loaded = url;
+              mat.map = texture;
+              mat.needsUpdate = true;
+              texture.colorSpace = T.SRGBColorSpace;
+              texture.anisotropy = 16;
+              mat.color.set(0xffffff);
+              if (!frame)
+                frame = requestAnimationFrame(() => {
+                  frame = 0;
+                  refresh();
+                });
+            },
+            undefined,
+            () => {
+              finish();
+              if (mesh.userData.request === token) {
+                mesh.userData.request = null;
+                if (url !== assets[i]) {
+                  data.fallback = true;
+                  requestAnimationFrame(refresh);
+                } else mesh.userData.retry = performance.now() + 4000;
+              }
+            },
+          );
       }
     });
+    drain();
   };
   const studio = new T.Scene();
   const camera = new T.PerspectiveCamera(42, 1, 0.1, 2000);
@@ -136,7 +167,7 @@ export function atlas(group, refresh) {
     const mesh = meshes[index];
     if (!mesh.userData.inspect) {
       mesh.userData.inspect = true;
-      if (distant[index]) requestAnimationFrame(refresh);
+      requestAnimationFrame(refresh);
     }
     studio.clear();
     const key = new T.DirectionalLight(0xfff6e5, 1.1);

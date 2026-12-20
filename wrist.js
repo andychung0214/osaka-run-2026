@@ -70,6 +70,7 @@ export function wrist(renderer) {
     const { mesh: arm, wrist: hand, knuckles } = forearm(armGeo, handGeo, side);
     arm.castShadow = arm.receiveShadow = true;
     group.add(arm);
+    group.userData.flex = arm.morphTargetInfluences;
     // Anchor fine hairs to the actual raised surface below the wrist joint.
     const points = [],
       pos = arm.geometry.attributes.position;
@@ -321,6 +322,11 @@ export function wrist(renderer) {
         flex = w[1] - elbow[1];
       arm.userData.fold(phase, wave);
       const grip = 0.5 + 0.5 * Math.sin(phase + side * 1.57 - 0.33);
+      arm.userData.flex[0] = T.MathUtils.clamp(
+        0.13 + 0.55 * grip + 0.24 * wave + 0.21 * f,
+        0,
+        1,
+      );
       arm.userData.thumb.rotation.set(
         -0.038 - 0.085 * grip,
         side * (0.045 + 0.068 * grip) * (1 - f),
@@ -343,15 +349,15 @@ export function wrist(renderer) {
       arm.userData.hand.rotation.z =
         side * (0.07 * wave + 0.08 * (w[0] - elbow[0])) * (1 - f);
       arm.userData.hand.rotation.x = (flex - 0.09) * 0.46 * (1 - f);
-      const x = side * (aspect * 0.6 - scale * (0.17 - Math.abs(w[0])) * 1.4);
+      const x = side * (aspect * 0.56 - scale * (0.17 - Math.abs(w[0])) * 1.4);
       arm.position.set(
         x * (1 - f) - 0.025 * f,
-        (-0.585 + (w[1] - 1.1) * 1.12 + 0.124 * wave) * (1 - f) + 0.08 * f,
+        (-0.548 + (w[1] - 1.1) * 1.12 + 0.124 * wave) * (1 - f) + 0.08 * f,
         0.04 * wave,
       );
       arm.rotation.set(
         (-0.58 + 0.79 * flex) * (1 - f),
-        side * (0.64 + 0.22 * wave) * (1 - f),
+        side * (0.76 + 0.25 * wave) * (1 - f),
         -side * (0.52 + wave * 0.16) * (1 - f) - 1.29 * f,
         "ZYX",
       );

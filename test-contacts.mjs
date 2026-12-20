@@ -162,3 +162,23 @@ for (const time of [0, 0.1]) {
   assert.deepEqual([a.x, b.x], [0, 1]);
 }
 console.log("parallel hand paths preserve spacing");
+
+function verticalPass(end) {
+  const step = crowdMotion();
+  let a;
+  for (const [time, h] of [
+    [0, 1.82],
+    [0.1, end],
+  ]) {
+    const f = step(time, time);
+    a = f.add([0, 0, 0], 1, true, null, "a", [
+      [0.5, 0, 0.06, h - 0.05, h + 0.05],
+    ]);
+    f.add([1, 0, 0], 1, true, null, "b", [[-0.5, 0, 0.06, 1.95, 2.05]]);
+    f.solve();
+  }
+  return a.x;
+}
+assert(verticalPass(2.18) < -0.05);
+assert.equal(verticalPass(1.89), 0);
+console.log("vertical hand crossing and near miss passed");

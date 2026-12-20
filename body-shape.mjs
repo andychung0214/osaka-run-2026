@@ -41,3 +41,10 @@ export function bodyShape(data) {
   }
   return { positions, uv, cloth };
 }
+export function trunkWeight(rest) {
+  return (
+    (1 - T.MathUtils.smoothstep(Math.abs(rest.x), 0.17, 0.25)) *
+    T.MathUtils.smoothstep(rest.y, -0.14, 0.07) *
+    (1 - T.MathUtils.smoothstep(rest.y, 0.42, 0.57))
+  );
+}

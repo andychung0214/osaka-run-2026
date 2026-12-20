@@ -236,14 +236,25 @@ function sweepLimbs(a, b, x, z, dx, dz) {
         vx = dx + p[0] - u[0] - q[0] + v[0],
         vz = dz + p[1] - u[1] - q[1] + v[1],
         vv = vx * vx + vz * vz;
-      if (vv < 0.000025) continue;
-      const t = -(sx * vx + sz * vz) / vv;
+
+      // Clip time to simultaneous vertical overlap before minimizing lateral distance.
+      const bottom0 = u[4] - v[3],
+        bottom1 = p[4] - q[3],
+        top0 = v[4] - u[3],
+        top1 = q[4] - p[3];
+      if ((bottom0 < 0 && bottom1 < 0) || (top0 < 0 && top1 < 0)) continue;
+      let lo = 0,
+        hi = 1;
+      if (bottom0 < 0) lo = bottom0 / (bottom0 - bottom1);
+      else if (bottom1 < 0) hi = bottom0 / (bottom0 - bottom1);
+      if (top0 < 0) lo = Math.max(lo, top0 / (top0 - top1));
+      else if (top1 < 0) hi = Math.min(hi, top0 / (top0 - top1));
+      if (lo > hi) continue;
+      const t =
+        vv < 1e-12
+          ? (lo + hi) * 0.5
+          : Math.max(lo, Math.min(hi, -(sx * vx + sz * vz) / vv));
       if (t <= 0 || t >= 1) continue;
-      if (
-        u[4] - v[3] + t * (p[4] - u[4] - q[3] + v[3]) < 0 ||
-        v[4] - u[3] + t * (q[4] - v[4] - p[3] + u[3]) < 0
-      )
-        continue;
       const gap = Math.hypot(sx + t * vx, sz + t * vz);
       correction = Math.max(correction, p[2] + q[2] - gap);
     }

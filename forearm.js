@@ -112,6 +112,34 @@ export function forearm(shaft, grip, side) {
   pores.minFilter = T.LinearMipmapLinearFilter;
   pores.magFilter = T.LinearFilter;
   pores.needsUpdate = true;
+
+  // A relative morph keeps the extensor bulge, silhouette and shadow in sync.
+  const flexed = geo.clone(),
+    fp = flexed.attributes.position;
+  for (let i = 0; i < shaft.attributes.position.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    const tension =
+      Math.exp(-(((y + 0.29) / 0.156) ** 2)) *
+      T.MathUtils.smoothstep(-y, 0.085, 0.19);
+    const dorsal = T.MathUtils.smoothstep(z, -0.045, 0.094);
+    const tendon = Math.exp(-(((side * x + 0.034 + 0.067 * y) / 0.041) ** 2));
+    fp.setXYZ(
+      i,
+      x * (1 + 0.024 * tension),
+      y,
+      z + tension * (0.009 * dorsal * tendon + 0.018 * z),
+    );
+  }
+  flexed.computeVertexNormals();
+  geo.morphTargetsRelative = true;
+  for (const attr of ["position", "normal"]) {
+    const delta = flexed.attributes[attr];
+    for (let k = 0; k < delta.array.length; k++)
+      delta.array[k] -= geo.attributes[attr].array[k];
+    geo.morphAttributes[attr] = [delta];
+  }
   const mesh = new T.SkinnedMesh(
     geo,
     new T.MeshPhysicalMaterial({
@@ -159,6 +187,10 @@ export function forearm(shaft, grip, side) {
  float tendon=sin(94.*dermis.x+sin(14.*dermis.y)+2.8*dermis.y);float relief=smoothstep(-.015,.062,dermis.z)*(1.-smoothstep(.15,.265,dermis.y));diffuseColor.rgb*=1.+relief*(.052*tendon+.034*(red-.5));float crease=1.-smoothstep(.0002,.0018,abs(dermis.y+.023+.009*sin(19.*dermis.x)));
  diffuseColor.rgb*=vec3(1.02,.99,.975)*(1.+.075*(fine-.5)-spot*.24-crease*.1);
  diffuseColor.gb*=.95+.085*red;
+ float edgeLight=pow(clamp(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.),3.);
+ diffuseColor.rgb+=vec3(.064,.018,.008)*edgeLight;
+ float veinFork=abs(dermis.x-.034+.014*sin(22.*dermis.y)-.065*dermis.y+.006*n);
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.81,.95,.96),creaseMask*(1.-smoothstep(.001,.007,veinFork)));
  // Finger extensor tendons converge toward the wrist. Vary the
  // highlight across the hand independently of base pigmentation.
  float handMask=smoothstep(.02,.10,dermis.y)*(1.-smoothstep(.205,.25,dermis.y))*smoothstep(.018,.06,dermis.z);
