@@ -34,8 +34,8 @@ for (const roof of roofs) {
 assert.equal(pending.size, 0);
 console.log(roofs.length, "buildings", count, "facades checked");
 
-for (const record of require("./nearby.json").filter((r) => r.adjacent)) {
-  for (const part of [record, ...record.adjacent]) {
+for (const record of require("./nearby.json").filter((r) => r.edges)) {
+  for (const part of [record, ...(record.adjacent ?? [])]) {
     const roof = roofs.find((r) => r.uid === part.uid);
     assert(roof.at < 2000);
     const [, h, p] = require("./city.json")[roof.index];

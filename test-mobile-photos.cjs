@@ -17,6 +17,9 @@ const assert = require("node:assert/strict");
       if (!r.ok() && r.url().includes("/images/")) failures.push(r.url());
     });
     page.setDefaultTimeout(90000);
+    await page.addInitScript(() =>
+      performance.setResourceTimingBufferSize(2000),
+    );
     await page.goto(process.argv[2], { timeout: 120000 });
     await page.waitForSelector("#loading", { state: "hidden" });
     const buttons = page.locator("#photoList button");
@@ -36,6 +39,21 @@ const assert = require("node:assert/strict");
       if (i === 17) assert.match(await page.innerText("#caption"), /2014/);
       await page.tap("#hideRef");
     }
+    await page.waitForFunction(
+      () =>
+        new Set(
+          performance
+            .getEntriesByType("resource")
+            .filter(
+              (e) =>
+                e.name.includes("images/mobile-") &&
+                e.name.endsWith("-wall.webp") &&
+                e.responseEnd > 0,
+            )
+            .map((r) => r.name),
+        ).size === 12,
+    );
+    console.log("12 mobile texture crops loaded");
     assert.equal(loaded.size, 18);
     assert.deepEqual(failures, []);
     console.log("18 mobile previews decoded and original links verified");

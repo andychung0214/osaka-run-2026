@@ -10,6 +10,21 @@ export function wrist(renderer) {
   camera.position.z = 4;
   const key = new T.DirectionalLight(0xffefdd, 2.2);
   key.position.set(-3, 6, 5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(512, 512);
+  Object.assign(key.shadow.camera, {
+    left: -1.8,
+    right: 1.8,
+    top: 1.8,
+    bottom: -1.8,
+    near: 0.1,
+    far: 9,
+  });
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.bias = -0.00035;
+  key.shadow.normalBias = 0.003;
+  key.shadow.radius = 2;
+  overlay.add(key.target);
   const fill = new T.HemisphereLight(0xf1f6ff, 0xc69974, 1.75);
   overlay.add(key, fill);
   const handGeo = new T.BufferGeometry();
@@ -22,6 +37,7 @@ export function wrist(renderer) {
       new T.MeshStandardMaterial({ color, roughness: 0.62 }),
     );
     part.position.set(x, y, z);
+    part.castShadow = part.receiveShadow = true;
     group.add(part);
     return part;
   }
@@ -52,6 +68,7 @@ export function wrist(renderer) {
     const group = new T.Group();
     overlay.add(group);
     const { mesh: arm, wrist: hand, knuckles } = forearm(armGeo, handGeo, side);
+    arm.castShadow = arm.receiveShadow = true;
     group.add(arm);
     // Anchor fine hairs to the actual raised surface below the wrist joint.
     const points = [],
@@ -124,6 +141,7 @@ export function wrist(renderer) {
       sleeve.computeVertexNormals();
     };
     Object.assign(mesh(group, sleeve, 0x223449, 0, 0, 0).material, knit());
+    group.userData.thumb = arm.skeleton.bones[6];
     group.userData.hand = hand;
     group.userData.knuckles = knuckles;
     for (const y of [-0.444, -0.466])
@@ -285,6 +303,8 @@ export function wrist(renderer) {
     key.intensity = 0.55 + 0.72 * sun.intensity;
     key.position.copy(sun.position).sub(sun.target.position).normalize();
     key.position.z = Math.max(-0.45, key.position.z) + 0.18;
+    key.position.setLength(4);
+    key.shadow.intensity = 0.25 + 0.34 * lift;
     const scale = Math.min(1, aspect * 1.6);
     camera.left = -aspect;
     camera.right = aspect;
@@ -300,6 +320,12 @@ export function wrist(renderer) {
         wave = T.MathUtils.clamp((w[2] - 0.21) * 6, -1, 1),
         flex = w[1] - elbow[1];
       arm.userData.fold(phase, wave);
+      const grip = 0.5 + 0.5 * Math.sin(phase + side * 1.57 - 0.33);
+      arm.userData.thumb.rotation.set(
+        -0.038 - 0.085 * grip,
+        side * (0.045 + 0.068 * grip) * (1 - f),
+        side * 0.052 * wave,
+      );
       arm.userData.knuckles.forEach((joint, k) => {
         joint.rotation.x =
           (0.055 + 0.013 * k) *

@@ -1,3 +1,5 @@
+import { bodyShape } from "./body-shape.mjs";
+import { bindPaper } from "./bib.mjs";
 import ambient from "./body-ao.json";
 import { jersey, pattern } from "./jersey.mjs";
 import * as T from "three";
@@ -7,44 +9,7 @@ const V = (...p) => new T.Vector3(...p),
   rest = data.rest.map((p) => V(...p));
 const attribute = (a, n) => new T.Float32BufferAttribute(a, n);
 const geometry = new T.BufferGeometry(),
-  positions = data.positions.map((n) => n / 10000),
-  uv = [],
-  cloth = [];
-const clamp = T.MathUtils.clamp;
-for (let i = 0; i < data.zone.length; i++) {
-  let [x, y, z] = positions.slice(i * 3, i * 3 + 3);
-  const a = Math.atan2(x, z),
-    mid = Math.abs(x) < 0.22 && y > 0.055 && y < 0.55;
-  // Relax the jersey and waistband over the chest and hips.
-  if (mid) {
-    const w = 0.17 + 0.04 * clamp((y - 0.24) * 4, 0, 1),
-      d = 0.136;
-    const r = Math.hypot(x / w, z / d);
-    const k =
-      1 + Math.max(0, 1 / Math.max(0.65, r) - 1) * clamp((0.56 - y) * 13, 0, 1);
-    x *= k;
-    z *= k;
-  }
-  if (y > 0.6 && y < 0.69 && Math.abs(x) < 0.095) x *= 1.12;
-  if (Math.abs(x) > 0.24 && y > 0.26 && y < 0.46) {
-    const r = T.MathUtils.clamp((y - 0.26) / 0.2, 0, 1);
-    const center = 0.115 * (1 - r);
-    z = center + (z - center) * 1.17;
-  }
-  if (Math.abs(x) > 0.438 && y < 0.232) {
-    const f = clamp((z - 0.21) / 0.085, 0, 1);
-    z -= 0.092 * f * f;
-    y += f * 0.023;
-    x *= 1 - 0.058 * f;
-  }
-  if (y < -0.65) {
-    z *= 0.88;
-    y = Math.max(-0.817, y);
-  }
-  positions.splice(i * 3, 3, x, y, z);
-  uv.push(a / 6.283, y);
-  cloth.push([1, 2].includes(data.zone[i]) ? 1 : 0);
-}
+  { positions, uv, cloth } = bodyShape(data);
 geometry.setIndex(data.indices);
 geometry.setAttribute(
   "visibility",
@@ -79,6 +44,7 @@ keys.forEach((k, i) => {
   const v = smooth.get(k).normalize();
   normals.setXYZ(i, v.x, v.y, v.z);
 });
+let attachBib;
 const cut = pattern(positions, data, normals.array);
 const fabric = knit();
 const basis = rest.map((p, i) => {
@@ -357,6 +323,11 @@ function make(city) {
       }
       if (clothSim.step(t, bones, shift.array, lining.array, neighbors))
         shift.needsUpdate = lining.needsUpdate = true;
+      if (contact.paper) {
+        const { surface, geometry, phase } = contact.paper;
+        attachBib ??= bindPaper(surface, positions, data);
+        attachBib(bones, shift.array, physique.value, geometry, phase);
+      }
     };
   }
   return { body, pose, tint };

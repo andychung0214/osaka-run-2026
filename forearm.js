@@ -22,8 +22,23 @@ export function forearm(shaft, grip, side) {
     const band = T.MathUtils.clamp((-side * x + 0.09) / 0.06, 0, 3),
       lo = Math.floor(band),
       fraction = T.MathUtils.smoothstep(band - lo, 0.22, 0.78);
-    weights.push(1 - w, w - finger, finger * (1 - fraction), finger * fraction);
-    indices.push(0, 1, 2 + lo, Math.min(5, 3 + lo));
+    // A curled thumb runs across the palm, not along the finger bands.
+    const thumbWeight =
+      w *
+      T.MathUtils.smoothstep(side * x, 0.082, 0.135) *
+      T.MathUtils.smoothstep(-z, 0.04, 0.127);
+    if (thumbWeight > 0.001) {
+      weights.push(1 - w, w - thumbWeight, thumbWeight, 0);
+      indices.push(0, 1, 6, 6);
+    } else {
+      weights.push(
+        1 - w,
+        w - finger,
+        finger * (1 - fraction),
+        finger * fraction,
+      );
+      indices.push(0, 1, 2 + lo, Math.min(5, 3 + lo));
+    }
     const dorsal = Math.max(0, z / 0.14),
       u = x * side + 0.032 * y;
     const vein =
@@ -135,6 +150,9 @@ export function forearm(shaft, grip, side) {
  diffuseColor.rgb*=1.+.075*n;
  diffuseColor.rgb*=mix(vec3(1.),vec3(.87,.982,1.012),creaseMask*capillary);
  float joint=exp(-pow(abs(dermis.y-.234+.009*sin(40.*dermis.x))*37.,2.));
+ float folds=abs(sin((dermis.y-.227+sin(dermis.x*99.)*.0025)*333.));
+ float knuckleCrease=(1.-smoothstep(.09,.46,folds))*joint*smoothstep(.015,.049,dermis.z);
+ diffuseColor.rgb*=1.-.14*knuckleCrease;
  diffuseColor.gb*=1.-joint*.12;
  float fine=texture2D(bumpMap,p*1.4).r;
  float red=texture2D(bumpMap,p*.042).r;
@@ -187,9 +205,12 @@ export function forearm(shaft, grip, side) {
     wrist.add(joint);
     return joint;
   });
+  const thumb = new T.Bone();
+  thumb.position.set(side * 0.073, 0.104, -0.061);
+  wrist.add(thumb);
   elbow.add(wrist);
   mesh.add(elbow);
-  mesh.bind(new T.Skeleton([elbow, wrist, ...knuckles]));
+  mesh.bind(new T.Skeleton([elbow, wrist, ...knuckles, thumb]));
   mesh.frustumCulled = false;
-  return { mesh, wrist, knuckles };
+  return { mesh, wrist, knuckles, thumb };
 }

@@ -48,7 +48,12 @@ server.listen(0, "127.0.0.1", async () => {
       .filter((x) => x.startsWith("far-"));
     require("node:assert").equal(far.length, 10);
     for (const n of far) require("node:assert")(html.includes("images/" + n));
-    for (const name of [...files, ...newFiles, ...far]) {
+    const walls = fs
+      .readdirSync("docs/images")
+      .filter((n) => n.endsWith("-wall.webp"));
+    require("node:assert").equal(walls.length, 24);
+    for (const n of walls) require("node:assert")(html.includes("images/" + n));
+    for (const name of [...files, ...newFiles, ...far, ...walls]) {
       const r = await fetch(url + "images/" + name, { method: "HEAD" });
       require("node:assert").equal(r.status, 200, name);
     }

@@ -362,6 +362,21 @@ export function spectators(city) {
             true,
             actor,
           );
+          for (const j of [-1, 1]) {
+            const [elbow, hand] = arms[j];
+            const at = (f) => {
+              const p = elbow.clone().lerp(hand, f);
+              return point(p.x, p.y, p.z, true);
+            };
+            // Knit cuffs stop at the wrist, including while applauding.
+            limb(at(0.67), at(0.89), 0.048 * height, coat);
+            limb(
+              at(0.83),
+              at(0.9),
+              0.049 * height,
+              style === 1 ? 0xeeeeea : 0x343540,
+            );
+          }
           oval(point(0, 1.618, -0.002), 0.098, 0.084, 0.11, hair);
           // Offset the fringe and temples to break the symmetric silhouette.
           const part = seed % 2 ? -1 : 1;
@@ -406,6 +421,17 @@ export function spectators(city) {
                 0.009,
                 0x28333b,
               );
+          }
+          const cheer = Math.max(0, Math.sin(t * 5 + seed));
+          if (cheer > 0.32 && !filming && !relaxed) {
+            oval(point(0, 1.501, 0.112), 0.016, 0.006 * cheer, 0.003, 0x491f20);
+            oval(
+              point(0, 1.504, 0.115),
+              0.013,
+              0.0025 * cheer,
+              0.0018,
+              0xe3dccc,
+            );
           }
           oval(
             point(0, 1.498, 0.104),
@@ -459,15 +485,20 @@ export function spectators(city) {
           const sign = signs[count++];
           sign.visible = true;
           sign.position.copy(point(0, 2.09, 0.21));
-          sign.rotation.y = a;
+          sign.rotation.set(
+            0.035 * Math.cos(seed + t * 4),
+            a,
+            0.04 * Math.sin(t * 3 + seed),
+            "YXZ",
+          );
           sign.material = banners[i > end - 1100 ? 3 : i % 3];
         }
       }
+      for (; count < signs.length; count++) signs[count].visible = false;
+      phones.instanceMatrix.needsUpdate = true;
+      shade.finish();
+      batch.instanceMatrix.needsUpdate = true;
+      if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
     };
-    for (; count < signs.length; count++) signs[count].visible = false;
-    phones.instanceMatrix.needsUpdate = true;
-    shade.finish();
-    batch.instanceMatrix.needsUpdate = true;
-    if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
   };
 }

@@ -69,10 +69,7 @@ export function runners(city) {
       }
     const map = new T.CanvasTexture(canvas);
     map.colorSpace = T.SRGBColorSpace;
-    const bib = new T.Mesh(
-      bibSurface.clone(),
-      new T.MeshLambertMaterial({ map }),
-    );
+    const bib = new T.Mesh(bibSurface, new T.MeshLambertMaterial({ map }));
     bib.receiveShadow = true;
     city.add(bib);
     return bib;
@@ -213,21 +210,12 @@ export function runners(city) {
           )
         ) {
           const bib = bibs[j];
-          bib.position.copy(pt(-0.27 * roll, hip + 0.292, -0.154 - 0.3 * lean));
-          const paper = bib.geometry.attributes.position;
-          for (let k = 0; k < paper.count; k++) {
-            const u = surface.getX(k),
-              v = surface.getY(k);
-            const freeEdge = (0.076 - v) / 0.152;
-            const ripple =
-              0.003 * Math.sin(85 * u + 9 * v + phase) +
-              0.006 * freeEdge * Math.sin(2 * phase + 21 * u);
-            paper.setZ(k, surface.getZ(k) + 0.01 + freeEdge * ripple);
-          }
-          paper.needsUpdate = true;
-          bib.geometry.computeVertexNormals();
-          bib.scale.setScalar(size * 0.9);
-          bib.rotation.set(-0.09, angle + twist * 2, roll, "YXZ");
+          if (bib.geometry === bibSurface) bib.geometry = bibSurface.clone();
+          actor.paper = { surface, geometry: bib.geometry, phase };
+          bib.position.set(x, 0, -z);
+          bib.scale.setScalar(size);
+          bib.rotation.set(0, angle, 0);
+          bib.frustumCulled = false;
           shade.add(x, -z, 0.71, 1.1, angle);
           oval(0, hip + 0.074, -0.009, 0.184, 0.023, 0.151, shorts);
           if (j % 2) oval(0, hip + 0.079, -0.14, 0.081, 0.042, 0.03, 0x222b34);
@@ -330,6 +318,10 @@ export function runners(city) {
           oval(0, hip + 0.838, 0.212, 0.121, 0.014, 0.103, shorts);
         }
         const bib = bibs[j];
+        if (bib.geometry !== bibSurface) {
+          bib.geometry.dispose();
+          bib.geometry = bibSurface;
+        }
         bib.position.copy(pt(-0.3 * roll, hip + 0.307, -0.115 - 0.3 * lean));
         bib.scale.setScalar(size);
         bib.rotation.set(-0.14, angle + twist * 2, roll, "YXZ");

@@ -77,10 +77,21 @@ async function build(offline) {
         }),
       );
   }
-  for (const file of result.outputFiles) {
+  // Extract only the photographed portions needed by the 3D meshes.
+  // Keep the uncropped versions available to the image viewer.
+  const crops = {};
+  const files = result.outputFiles
+    .slice()
+    .sort(
+      (a, b) => Number(a.path.endsWith(".js")) - Number(b.path.endsWith(".js")),
+    );
+  for (const file of files) {
     if (file.path.endsWith(".js")) {
       let js = file.text.replace('"__DISTANT_ATLAS__"', () =>
         JSON.stringify(JSON.stringify(previews)),
+      );
+      js = js.replace('"__PHOTO_CROPS__"', () =>
+        JSON.stringify(JSON.stringify(crops)),
       );
       for (const [from, to] of redirects) js = js.replaceAll(from, to);
       const first = result.outputFiles.find((f) =>
@@ -92,10 +103,14 @@ async function build(offline) {
           : ["", "mobile-"]
               .map(
                 (prefix) =>
-                  '<link rel="preload" as="image" crossorigin="anonymous" href="images/' +
-                  prefix +
-                  path.basename(first.path, ".jpg") +
-                  '.webp" media="(' +
+                  '<link rel="preload" as="image" crossorigin="anonymous" href="' +
+                  crops[
+                    "images/" +
+                      prefix +
+                      path.basename(first.path, ".jpg") +
+                      ".webp"
+                  ].url +
+                  '" media="(' +
                   (prefix ? "max-width:760px" : "min-width:761px") +
                   ')">',
               )
@@ -150,6 +165,45 @@ async function build(offline) {
           })
           .webp({ quality: 85 })
           .toFile(file.path.replace(/\.jpg$/, ".webp"));
+      const match = /^(near)?([0-9]+)-.*[.]jpg$/.exec(path.basename(file.path));
+      if (match) {
+        const id = Number(match[2]),
+          row = match[1]
+            ? require("./nearby.json")[id]
+            : require("./photos.json").find((r) => r.id === id);
+        if (!row?.edges) continue;
+        const points = [row, ...(row.adjacent ?? [])].flatMap((r) =>
+          r.edges.flatMap((e) => e[1]),
+        );
+        for (const prefix of ["", "mobile-"]) {
+          const name = prefix + path.basename(file.path, ".jpg"),
+            src = path.join(dir, "images", name + ".webp");
+          const { width, height } = await sharp(src).metadata();
+          const bounds = [width, height].map((size, k) => {
+            const coords = points
+              .filter((_, i) => i % 2 === k)
+              .map((n) => (n * size) / row.size[k]);
+            return [
+              Math.max(0, Math.floor(Math.min(...coords)) - 4),
+              Math.min(size, Math.ceil(Math.max(...coords)) + 4),
+            ];
+          });
+          const [[l, r], [t, b]] = bounds;
+          const url = "images/" + name + "-wall.webp";
+          await sharp(file.contents)
+            .resize(width, height, { fit: "fill" })
+            .extract({ left: l, top: t, width: r - l, height: b - t })
+            .webp({ quality: prefix ? 84 : 85 })
+            .toFile(path.join(dir, url));
+          crops["images/" + name + ".webp"] = {
+            url,
+            x: l / width,
+            y: t / height,
+            w: (r - l) / width,
+            h: (b - t) / height,
+          };
+        }
+      }
     }
   }
 }

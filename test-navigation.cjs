@@ -14,6 +14,9 @@ const assert = require("node:assert/strict"),
     page.setDefaultNavigationTimeout(120000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    await page.addInitScript(() =>
+      performance.setResourceTimingBufferSize(2000),
+    );
     await page.goto(
       process.argv[2] ||
         require("url").pathToFileURL(process.cwd() + "/work/offline.html").href,
@@ -166,12 +169,27 @@ const assert = require("node:assert/strict"),
       assert.ok(await page.isHidden("#reference"));
     }
     console.log("photo buttons passed");
+    if (process.argv[2]?.startsWith("http")) {
+      await page.waitForFunction(
+        () =>
+          new Set(
+            performance
+              .getEntriesByType("resource")
+              .filter((e) => e.name.endsWith("-wall.webp") && e.responseEnd > 0)
+              .map((r) => r.name),
+          ).size === 12,
+      );
+      console.log("12 projected photo crops loaded");
+    }
+    await page.selectOption("#landmark", "1151");
+    await check(1151);
+    await page.screenshot({ path: "work/sanyu22.png" });
     await page.selectOption("#landmark", "1201");
     await check(1201);
-    await page.screenshot({ path: "work/katamachi21.png" });
+    await page.screenshot({ path: "work/katamachi22.png" });
     await page.selectOption("#landmark", "1266");
     await check(1266);
-    await page.screenshot({ path: "work/marker21.png" });
+    await page.screenshot({ path: "work/marker22.png" });
     await page.click("#photos");
     await page.selectOption("#roofList", "0");
     await page.click("#localWall summary");

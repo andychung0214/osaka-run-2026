@@ -184,10 +184,16 @@ export function scene(el, route, value, refresh) {
     }
     sun.shadow.radius = [1.5, 3, 2.2][weather] + 0.65 * (1 - elevation);
     sun.shadow.intensity = [0.91, 0.36, 0.78][weather];
+    // Cool diffuse fill from the sky and low, warm light reflected off the road.
     hemi.groundColor.set([0xbfa997, 0xb8b5b2, 0xb18776][weather]);
     city.fog.color.lerp(hemi.color, 0.2 + 0.16 * (1 - elevation));
     city.fog.near = [60, 42, 48][weather];
     city.fog.far = [285, 222, 252][weather];
+    hemi.groundColor.lerp(
+      new T.Color(0xd2b093),
+      weather === 0 ? 0.22 * elevation : 0.04,
+    );
+    sun.shadow.normalBias = 0.012 + 0.012 * (1 - elevation);
     leaf.userData.wind.value = phase / 9;
     leaf.material.color.set([0xfff8da, 0xcde1d6, 0xffcf88][weather]);
     cube.count = leaf.count = 0;
@@ -315,6 +321,18 @@ export function scene(el, route, value, refresh) {
     }
     // GSI seamlessphoto Z18. Each pair marks the first and last stripe centre.
     for (const [station, tileY, u, v, U, V, tileX = 229759] of [
+      [4042, 104091, 146, 178, 139, 210, 229749],
+      [4042, 104091, 188, 193, 179, 229, 229749],
+      [4223, 104091, 20, 61, 22, 104, 229748],
+      [4223, 104091, 75, 54, 75, 77, 229748],
+      [5744, 104103, 13, 65, 46, 65, 229748],
+      [5744, 104103, 57, 12, 56, 48, 229748],
+      [6106, 104105, 20, 241, 54, 240, 229748],
+      [6237, 104106, 147, 194, 177, 181, 229748],
+      [6313, 104107, 163, 94, 193, 96, 229748],
+      [6313, 104107, 160, 147, 194, 150, 229748],
+      [6313, 104107, 153, 104, 150, 134, 229748],
+      [6313, 104107, 199, 111, 197, 133, 229748],
       [52, 104112, 239, 154, 261, 147, 229754],
       [230, 104111, 175, 96, 204, 103, 229754],
       [230, 104111, 169, 41, 168, 60, 229754],
@@ -369,7 +387,12 @@ export function scene(el, route, value, refresh) {
       if (Math.abs(at - m) < 135)
         for (let stop of at === 692 ? [672, 710] : [at - 10])
           if (Math.abs(stop - m) < 125) {
-            if (![52, 230, 495, 1200, 1359, 1607, 1777, 3800].includes(at))
+            if (
+              ![
+                52, 230, 495, 1200, 1359, 1607, 1777, 3800, 4042, 4223, 5744,
+                6106, 6237, 6313,
+              ].includes(at)
+            )
               for (let j = -6; j <= 6; j++)
                 placed(stop - m, j * 0.85, 0.031, 0.48, 0.025, 3.8, 0xfff9e4);
             if (stop === 710) continue;

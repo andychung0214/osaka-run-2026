@@ -83,23 +83,6 @@ export function contactFrame(history = new Map(), next = new Map(), dt = 0) {
       const decay = Math.exp(-7 * dt);
       agent.x += decay * previous.dx;
       agent.z += decay * previous.dz;
-      // Sample the motion between mocap frames. Height intervals prevent a
-      // passing wrist from pushing a shoe on the ground.
-      if (dt > 0 && previous.parts.length === agent.parts.length) {
-        const current = agent.parts.slice();
-        current.slice(3).forEach((part, i) => {
-          const old = previous.parts[i + 3];
-          const distance = Math.hypot(
-            part[0] - old[0],
-            part[1] - old[1],
-            part[3] - old[3],
-          );
-          const n = Math.min(5, Math.ceil(distance / (part[2] * 1.5)));
-          for (let j = 1; j < n; j++)
-            agent.parts.push(part.map((v, k) => v + ((old[k] - v) * j) / n));
-        });
-        agent.original = current;
-      }
     }
     agent.reach = Math.max(
       ...agent.parts.map(([u, v, r]) => Math.hypot(u, v) + r),
@@ -121,7 +104,19 @@ export function contactFrame(history = new Map(), next = new Map(), dt = 0) {
         const dx = a.x - b.x - x,
           dz = a.z - b.z - z;
         const speed2 = dx * dx + dz * dz;
-        if (speed2 < 0.0001 || speed2 > 6.25) continue; // skip recycled actors
+        if (speed2 > 6.25) continue;
+        if (
+          a.parts.length === a.from.parts.length &&
+          b.parts.length === b.from.parts.length &&
+          Math.hypot(x, z) <=
+            Math.max(a.from.reach, a.reach) +
+              Math.max(b.from.reach, b.reach) +
+              Math.sqrt(speed2) +
+              0.05
+        ) {
+          sweepLimbs(a, b, x, z, dx, dz);
+        }
+        if (speed2 < 0.0001) continue; // skip recycled actors
         const approach = -(dx * x + dz * z);
         if (approach <= 0) continue;
         const r = a.parts[0][2] + b.parts[0][2];
@@ -211,11 +206,53 @@ export function contactFrame(history = new Map(), next = new Map(), dt = 0) {
           z: a.z,
           dx: a.x - a.originX,
           dz: a.z - a.originZ,
-          parts: a.original || a.parts,
+          parts: a.parts,
+          reach: a.reach,
         });
   }
   function dress() {
     for (const a of agents) a.dress?.();
   }
   return { add, solve, dress };
+}
+
+// Find closest approach at the SAME instant on both paths. Comparing the
+// union of both swept paths pushes apart runners moving in parallel.
+function sweepLimbs(a, b, x, z, dx, dz) {
+  let correction = 0;
+  for (let i = 0; i < a.parts.length; i++) {
+    const p = a.parts[i],
+      u = a.from.parts[i];
+    for (let j = i < 3 ? 3 : 0; j < b.parts.length; j++) {
+      const q = b.parts[j],
+        v = b.from.parts[j];
+      if (
+        Math.max(p[4], u[4]) < Math.min(q[3], v[3]) ||
+        Math.max(q[4], v[4]) < Math.min(p[3], u[3])
+      )
+        continue;
+      const sx = x + u[0] - v[0],
+        sz = z + u[1] - v[1],
+        vx = dx + p[0] - u[0] - q[0] + v[0],
+        vz = dz + p[1] - u[1] - q[1] + v[1],
+        vv = vx * vx + vz * vz;
+      if (vv < 0.000025) continue;
+      const t = -(sx * vx + sz * vz) / vv;
+      if (t <= 0 || t >= 1) continue;
+      if (
+        u[4] - v[3] + t * (p[4] - u[4] - q[3] + v[3]) < 0 ||
+        v[4] - u[3] + t * (q[4] - v[4] - p[3] + u[3]) < 0
+      )
+        continue;
+      const gap = Math.hypot(sx + t * vx, sz + t * vz);
+      correction = Math.max(correction, p[2] + q[2] - gap);
+    }
+  }
+  const length = Math.hypot(x, z);
+  if (correction <= 0 || length < 1e-6) return;
+  const f = correction / (length * (a.weight + b.weight));
+  a.x += x * f * a.weight;
+  a.z += z * f * a.weight;
+  b.x -= x * f * b.weight;
+  b.z -= z * f * b.weight;
 }

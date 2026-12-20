@@ -16,6 +16,7 @@ import mainHall from "./main-hall.jpg";
 import places from "./places.json";
 export const junctions = places[1];
 export const views = new Map();
+const crops = JSON.parse("__PHOTO_CROPS__");
 const loader = new T.TextureLoader(new T.LoadingManager());
 const source = (r) =>
   r.license === "CC0"
@@ -290,15 +291,17 @@ export function registerPhotos(select, lo, hi, show) {
       full.href = src;
       document.getElementById("caption").innerHTML =
         credit +
-        (r.uid && r.photo
-          ? "<br>兩棟上層立面依 2014 年街景、門牌與相鄰位置推定，灰色區域尚待核對"
-          : r.photo
-            ? "<br>拍攝點距賽道約 " +
-              r.dist +
-              (r.plate ? " 公尺，碑體尺寸依照片估算" : " 公尺，僅供街區對照")
-            : r === hall
-              ? ""
-              : "<br>灰色區域為未貼圖立面");
+        (r.note
+          ? "<br>" + r.note
+          : r.uid && r.photo
+            ? "<br>兩棟上層立面依 2014 年街景、門牌與相鄰位置推定，灰色區域尚待核對"
+            : r.photo
+              ? "<br>拍攝點距賽道約 " +
+                r.dist +
+                (r.plate ? " 公尺，碑體尺寸依照片估算" : " 公尺，僅供街區對照")
+              : r === hall
+                ? ""
+                : "<br>灰色區域為未貼圖立面");
       document.getElementById("reference").hidden = false;
     };
     document.getElementById("photoList").append(button);
@@ -339,6 +342,11 @@ function updateSurface(surface, m, refresh) {
           return;
         }
         surface.pending = null;
+        if (crop && url === crop.url) {
+          const { x, y, w, h } = crop;
+          texture.repeat.set(1 / w, 1 / h);
+          texture.offset.set(-x / w, (y + h - 1) / h);
+        }
         texture.colorSpace = T.SRGBColorSpace;
         texture.anisotropy = 16;
         mat.color.set(0xffffff);
@@ -354,5 +362,9 @@ function updateSurface(surface, m, refresh) {
       },
     );
   }
-  load(preview(src));
+  const view = preview(src);
+  const crop = view.startsWith("data:")
+    ? null
+    : crops[view.startsWith("./") ? view.slice(2) : view];
+  load(crop?.url ?? view);
 }

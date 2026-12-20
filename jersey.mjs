@@ -63,10 +63,23 @@ export function pattern(positions, data, normals) {
   // Opposite corners of adjacent triangles resist folding. Exclude colour
   // boundaries between the jersey and shorts, and collapsed cluster triangles.
   const opposite = new Map(),
-    bends = [];
+    bends = [],
+    faces = [],
+    unique = new Set();
   for (let i = 0; i < data.indices.length; i += 3) {
     const triangle = data.indices.slice(i, i + 3).map((v) => ids.get(keys[v]));
     if (triangle.includes(undefined) || new Set(triangle).size !== 3) continue;
+    const key = triangle
+      .slice()
+      .sort((a, b) => a - b)
+      .join(",");
+    if (
+      !unique.has(key) &&
+      triangle.every((i) => nodes[i].zone === nodes[triangle[0]].zone)
+    ) {
+      unique.add(key);
+      faces.push(triangle);
+    }
     for (let j = 0; j < 3; j++) {
       const a = triangle[j],
         b = triangle[(j + 1) % 3],
@@ -88,9 +101,9 @@ export function pattern(positions, data, normals) {
       bends.push([other, c]);
     }
   }
-  return { nodes, edges, bends };
+  return { nodes, edges, bends, faces };
 }
-export function jersey({ nodes, edges, bends }) {
+export function jersey({ nodes, edges, bends, faces }) {
   const particles = nodes.map((node) => ({
     node,
     x: v(),
@@ -101,6 +114,41 @@ export function jersey({ nodes, edges, bends }) {
     normal: v(),
     delta: v(),
   }));
+  const panels = faces.map((tri) => tri.map((i) => particles[i]));
+  const ab = v(),
+    ac = v(),
+    plane = v(),
+    gb = v(),
+    gc = v(),
+    ga = v();
+  function preserveArea() {
+    for (const [a, b, c] of panels) {
+      ab.subVectors(b.target, a.target);
+      ac.subVectors(c.target, a.target);
+      plane.crossVectors(ab, ac);
+      const area = plane.length();
+      if (area < 0.00008) continue;
+      plane.multiplyScalar(1 / area);
+      ab.subVectors(b.x, a.x);
+      ac.subVectors(c.x, a.x);
+      gb.crossVectors(ac, plane);
+      gc.crossVectors(plane, ab);
+      ga.addVectors(gb, gc).negate();
+      const signed = ab.dot(gb);
+      const step = Math.max(
+        -0.3,
+        Math.min(
+          0.3,
+          (area - signed) /
+            (ga.lengthSq() + gb.lengthSq() + gc.lengthSq() + 1e-9),
+        ),
+      );
+      const stiffness = signed < 0 ? 0.92 : a.node.zone === 1 ? 0.24 : 0.35;
+      a.x.addScaledVector(ga, step * stiffness);
+      b.x.addScaledVector(gb, step * stiffness);
+      c.x.addScaledVector(gc, step * stiffness);
+    }
+  }
   const links = [...edges, ...bends].map(([a, b], index) => ({
     stiffness:
       index < edges.length ? 0.36 : nodes[a].zone === 1 ? 0.054 : 0.082,
@@ -280,6 +328,7 @@ export function jersey({ nodes, edges, bends }) {
           b.x.add(d);
         }
       }
+      if (pass === 0 || pass === passes - 1) preserveArea();
       for (const {
         x,
         target,

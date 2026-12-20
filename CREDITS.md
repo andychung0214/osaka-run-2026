@@ -1,3 +1,9 @@
+## V22
+
+[Katamachi - panoramio (7).jpg](https://commons.wikimedia.org/wiki/File:Katamachi_-_panoramio_(7).jpg) · DVMG · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。沿用 near0.jpg，裁切招牌與玻璃牆面並依透視校正。以[帝國資料庫的歷史公司地址](https://www.tdb.co.jp/report/bankruptcy/flash/3683/)及[國土地理院門牌搜尋](https://msearch.gsi.go.jp/address-search/AddressSearch?q=大阪市都島区片町二丁目8番1号)比對，位置與高度仍為估計。桌機及手機的 12 組外牆 WebP 裁切均沿用下列各原圖的作者與授權，完整照片仍可在對照模式查看。
+
+新增行人穿越道以[日本國土地理院 seamlessphoto](https://maps.gsi.go.jp/development/ichiran.html#seamlessphoto) 第 18 級航照估計。圖磚為 229749/104091、229748/104091、229748/104103、229748/104105、229748/104106、229748/104107。街道標線可能隨施工改變。
+
 ## V21
 
 [Katamachi.jpg](https://commons.wikimedia.org/wiki/File:Katamachi.jpg) · Mc681 · 2014-05-03 · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。沿用 V20 照片，新增相鄰立面的局部裁切與透視校正，沿用相同授權。依[國土地理院門牌位置](https://msearch.gsi.go.jp/address-search/AddressSearch?q=大阪市都島区片町一丁目2番14号)及相鄰位置推估，沒有確認 2026 年現況。10 張遠景縮圖由原有 PLATEAU 圖集縮小轉為 WebP，沿用原圖授權。

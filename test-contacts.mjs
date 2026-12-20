@@ -148,3 +148,17 @@ const stopped = passBy(0.22, 0.5, 0.48, 6.5);
 assert(stopped[1] - stopped[0] >= 0.7199);
 assert.deepEqual(passBy(20, 900, 0.48, 0), [0.48, -0.48]);
 console.log("continuous torso impact and seek reset passed");
+
+const parallel = crowdMotion();
+for (const time of [0, 0.1]) {
+  const f = parallel(time, time);
+  const a = f.add([0, 0, 0], 1, true, null, "a", [
+    [0.2 + time * 4, 0, 0.06, 1.92, 2],
+  ]);
+  const b = f.add([1, 0, 0], 1, true, null, "b", [
+    [-0.58 + time * 4, 0, 0.06, 1.92, 2],
+  ]);
+  f.solve();
+  assert.deepEqual([a.x, b.x], [0, 1]);
+}
+console.log("parallel hand paths preserve spacing");

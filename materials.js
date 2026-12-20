@@ -53,6 +53,9 @@ if(cityPos.y<.001){
  vec2 tiles=fract(uvWall*vec2(1.02,2.25));
  vec2 gap=min(tiles,1.-tiles);float joint=(1.-smoothstep(.003,.027,min(gap.x,gap.y)))*(1.-smoothstep(.08,.25,fwidth(uvWall.y)));float panel=fract(sin(dot(floor(uvWall*vec2(1.02,2.25)),vec2(8.15,17.38)))*743.6);diffuseColor.rgb*=.958+.081*panel;
  diffuseColor.rgb*=1.-distFade*(joint*.2+grain*.065);
+ float streak=sin(uvWall.x*35.+.45*sin(uvWall.y*1.7))*sin(uvWall.x*11.);
+ float weathering=(1.-smoothstep(.06,2.7,cityPos.y))*(.12+.06*streak);
+ diffuseColor.rgb*=vec3(1.,.985,.973)*(1.-weathering*distFade);
  diffuseColor.rgb*=.72+.28*smoothstep(0.,4.,cityPos.y);
 }
 `.replace(

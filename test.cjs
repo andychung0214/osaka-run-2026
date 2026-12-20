@@ -57,7 +57,7 @@ const { chromium } = require("playwright"),
           .some((r) => r.name.includes("/images/0-")),
       );
       assert(
-        [...photos].some((v) => v.startsWith("0-") && v.endsWith(".webp")),
+        [...photos].some((v) => v.startsWith("0-") && v.endsWith("-wall.webp")),
       );
       assert(![...photos].some((v) => v.startsWith("8-")));
       const requested = [...photos].filter((x) =>
@@ -191,13 +191,13 @@ const { chromium } = require("playwright"),
     await page.waitForFunction(
       () => +document.querySelector("#seek").value > 2,
     );
-    await page.screenshot({ path: "work/stride21.png" });
+    await page.screenshot({ path: "work/stride22.png" });
     const strideStart = +(await page.inputValue("#seek"));
     await page.waitForFunction(
       (m) => +document.querySelector("#seek").value > m + 2,
       strideStart,
     );
-    await page.screenshot({ path: "work/stride-late21.png" });
+    await page.screenshot({ path: "work/stride-late22.png" });
     await page.click("#watch");
     const before = +(await page.inputValue("#seek"));
     await page.waitForTimeout(900);
