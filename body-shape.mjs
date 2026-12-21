@@ -19,18 +19,23 @@ export function bodyShape(data) {
       x *= k;
       z *= k;
     }
-    if (y > 0.6 && y < 0.69 && Math.abs(x) < 0.095) x *= 1.12;
+    if (Math.abs(x) < 0.095 && z < 0.11)
+      x *=
+        1 +
+        0.155 *
+          T.MathUtils.smoothstep(y, 0.566, 0.607) *
+          (1 - T.MathUtils.smoothstep(y, 0.64, 0.694));
     if (Math.abs(x) > 0.24 && y > 0.26 && y < 0.46) {
       const r = T.MathUtils.clamp((y - 0.26) / 0.2, 0, 1);
       const center = 0.115 * (1 - r);
-      z = center + (z - center) * 1.17;
+      z += (z - center) * 0.17 * Math.sin(Math.PI * r);
     }
-    if (Math.abs(x) > 0.438 && y < 0.232) {
-      const f = clamp((z - 0.21) / 0.085, 0, 1);
-      z -= 0.092 * f * f;
-      y += f * 0.023;
-      x *= 1 - 0.058 * f;
-    }
+    // Drop the outer deltoid gently below the base of the neck.
+    y -=
+      0.022 *
+      T.MathUtils.smoothstep(Math.abs(x), 0.065, 0.186) *
+      T.MathUtils.smoothstep(y, 0.434, 0.56) *
+      (1 - T.MathUtils.smoothstep(y, 0.594, 0.63));
     if (y < -0.65) {
       z *= 0.88;
       y = Math.max(-0.817, y);

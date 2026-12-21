@@ -1,3 +1,4 @@
+import { clearance } from "./clearance.mjs";
 import { atlas, replaced } from "./atlas";
 import { survey } from "./survey";
 import { facade, storefronts } from "./facades";
@@ -184,6 +185,13 @@ export function buildCity(city, route, value, refresh) {
     group.add(mesh);
     return mesh;
   }
+
+  const clear = clearance(features);
+  function space(m, side, radius) {
+    const [x, y] = point(m),
+      a = bearing(m);
+    return clear(x + side * Math.cos(a), y - side * Math.sin(a), radius);
+  }
   const active = new Set();
   function locate(m) {
     const [x, y] = point(m),
@@ -210,9 +218,9 @@ export function buildCity(city, route, value, refresh) {
         block.mesh = bake(block.rows);
         active.add(block);
       }
-    return (delta, lateral = 0) => {
+    const local = (delta, lateral = 0) => {
       const [u, v] = point(m + delta),
-        b = bearing(m + delta);
+        b = bearing(Math.min(end, m + delta));
       return [
         (u - x) * Math.cos(a) -
           (v - y) * Math.sin(a) +
@@ -223,6 +231,8 @@ export function buildCity(city, route, value, refresh) {
         a - b,
       ];
     };
+    local.space = space;
+    return local;
   }
   locate.inspect = updateAtlas.inspect;
   locate.water = landscape(group, point, bearing);

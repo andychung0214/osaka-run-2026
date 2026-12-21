@@ -27,10 +27,6 @@ export function wrist(renderer) {
   overlay.add(key.target);
   const fill = new T.HemisphereLight(0xf1f6ff, 0xc69974, 1.75);
   overlay.add(key, fill);
-  const handGeo = new T.BufferGeometry();
-  handGeo.setAttribute("position", new T.Float32BufferAttribute(grip[0], 3));
-  handGeo.setIndex(grip[1]);
-  handGeo.computeVertexNormals();
   function mesh(group, geo, color, x, y, z) {
     const part = new T.Mesh(
       geo,
@@ -67,7 +63,7 @@ export function wrist(renderer) {
   const arms = [-1, 1].map((side) => {
     const group = new T.Group();
     overlay.add(group);
-    const { mesh: arm, wrist: hand, knuckles } = forearm(armGeo, handGeo, side);
+    const { mesh: arm, wrist: hand, articulate } = forearm(armGeo, grip, side);
     arm.castShadow = arm.receiveShadow = true;
     group.add(arm);
     group.userData.flex = arm.morphTargetInfluences;
@@ -142,9 +138,9 @@ export function wrist(renderer) {
       sleeve.computeVertexNormals();
     };
     Object.assign(mesh(group, sleeve, 0x223449, 0, 0, 0).material, knit());
-    group.userData.thumb = arm.skeleton.bones[6];
+    group.userData.articulate = articulate;
     group.userData.hand = hand;
-    group.userData.knuckles = knuckles;
+
     for (const y of [-0.444, -0.466])
       mesh(
         group,
@@ -175,16 +171,34 @@ export function wrist(renderer) {
     if (side < 0) {
       const strap = mesh(
         group,
-        new T.CylinderGeometry(0.133, 0.137, 0.154, 36),
+        new T.CylinderGeometry(0.119, 0.127, 0.154, 36),
         0x171e25,
         0,
         -0.018,
         0,
       );
+
+      strap.material.roughness = 0.89;
+      for (const face of [-1, 1])
+        for (let i = -2; i <= 2; i++) {
+          const y = i * 0.027 - 0.018;
+          const radius = 0.123 - i * 0.0014;
+          const dot = mesh(
+            group,
+            new T.CylinderGeometry(0.007, 0.007, 0.003, 10).rotateZ(
+              Math.PI / 2,
+            ),
+            0x07090b,
+            face * radius,
+            y,
+            0,
+          );
+          dot.castShadow = false;
+        }
       for (let i = -2; i <= 2; i++)
         mesh(
           group,
-          new T.BoxGeometry(0.24, 0.007, 0.01),
+          new T.BoxGeometry(0.142, 0.007, 0.008),
           0x37404a,
           0,
           i * 0.025 - 0.018,
@@ -233,7 +247,7 @@ export function wrist(renderer) {
   for (const side of [-1, 1]) {
     const lug = mesh(
       dial,
-      new T.BoxGeometry(0.086, 0.055, 0.044),
+      new T.BoxGeometry(0.114, 0.041, 0.037),
       0x20262a,
       0,
       side * 0.155,
@@ -258,6 +272,8 @@ export function wrist(renderer) {
   const ctx = face.getContext("2d"),
     texture = new T.CanvasTexture(face);
   texture.colorSpace = T.SRGBColorSpace;
+  texture.minFilter = T.LinearMipmapLinearFilter;
+  texture.anisotropy = 4;
   const screen = new T.Mesh(
     new T.CircleGeometry(0.141, 80),
     new T.MeshBasicMaterial({ map: texture }),
@@ -291,7 +307,7 @@ export function wrist(renderer) {
     line("GARMIN", 79, 32);
     line(data[0], 156, 65);
     line("KM", 187, 23, "#87c6d2");
-    line(data[1], 278, 94, "#62eaa3");
+    line(data[1], 278, 90, "#62eaa3");
     line("PACE  / KM", 310, 24, "#acbfcd");
     line(data[2], 386, 58);
     line("TIME", 424, 24, "#acbfcd");
@@ -310,6 +326,12 @@ export function wrist(renderer) {
     camera.left = -aspect;
     camera.right = aspect;
     camera.updateProjectionMatrix();
+    // Mipmaps prevent shimmer at oblique angles. Keep the lifted LCD sharp.
+    const filter = lift > 0.78 ? T.LinearFilter : T.LinearMipmapLinearFilter;
+    if (texture.minFilter !== filter) {
+      texture.minFilter = filter;
+      texture.needsUpdate = true;
+    }
     update(data);
     const pose = runningPose(phase);
     arms.forEach((arm, i) => {
@@ -327,19 +349,7 @@ export function wrist(renderer) {
         0,
         1,
       );
-      arm.userData.thumb.rotation.set(
-        -0.038 - 0.085 * grip,
-        side * (0.045 + 0.068 * grip) * (1 - f),
-        side * 0.052 * wave,
-      );
-      arm.userData.knuckles.forEach((joint, k) => {
-        joint.rotation.x =
-          (0.055 + 0.013 * k) *
-            Math.sin(phase + side * 1.57 - 0.34 - 0.13 * k) *
-            (1 - f) +
-          (0.086 + 0.012 * k) * f;
-        joint.rotation.z = side * (k - 1.5) * (0.009 + 0.008 * wave) * (1 - f);
-      });
+      arm.userData.articulate(phase, f);
       arm.userData.hand.rotation.y =
         side *
         (0.12 * wave +
@@ -351,22 +361,22 @@ export function wrist(renderer) {
       arm.userData.hand.rotation.x = (flex - 0.09) * 0.46 * (1 - f);
       const x = side * (aspect * 0.56 - scale * (0.17 - Math.abs(w[0])) * 1.4);
       arm.position.set(
-        x * (1 - f) - 0.025 * f,
-        (-0.548 + (w[1] - 1.1) * 1.12 + 0.124 * wave) * (1 - f) + 0.08 * f,
+        x * (1 - f) - (0.015 + 0.1 * (1 - scale)) * f,
+        (-0.582 + (w[1] - 1.1) * 1.12 + 0.124 * wave) * (1 - f) + 0.08 * f,
         0.04 * wave,
       );
       arm.rotation.set(
         (-0.58 + 0.79 * flex) * (1 - f),
-        side * (0.76 + 0.25 * wave) * (1 - f),
-        -side * (0.52 + wave * 0.16) * (1 - f) - 1.29 * f,
+        side * (0.61 + 0.18 * wave) * (1 - f),
+        -side * (0.57 + wave * 0.17) * (1 - f) - 1.29 * f,
         "ZYX",
       );
       arm.scale.setScalar(
         scale * (0.86 + 0.115 * wave) * (1 - f) +
-          Math.min(1.65, aspect * 3.1) * f,
+          Math.min(1.54, aspect * 2.64) * f,
       );
     });
-    dial.rotation.z = -arms[0].rotation.z;
+    dial.rotation.z = 1.29;
     renderer.autoClear = false;
     renderer.clearDepth();
     renderer.render(overlay, camera);

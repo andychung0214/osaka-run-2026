@@ -1,3 +1,7 @@
+## V24
+
+角色沿用下列 MakeHuman 網格、皮膚與 CMU 動作。以對稱頂點修正單側眼周，另製作眼球、眼瞼、虹膜、領口與跑者頭部配件。第一人稱依下列 WebXR generic-hand 的關節位置和權重重新配置，右手鏡射，手指彎曲為程序模擬。終點門、補給帳篷、計時墊、志工、植栽、護欄與 GPS 里程牌均為本專案的示意模型。未新增外部照片。
+
 ## V23
 
 櫻宮橋旁磚屋的山牆、側牆及解說牌取自 Anonymous897234 的 [Panoramax 照片](https://panoramax.openstreetmap.fr/#pic=b0daaa96-e999-44f7-9229-599b7bacb64d)，拍攝日期為 2026 年 10 月 22 日。裁切、透視校正、重複取樣及衍生磚屋模型同採 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。圍欄、屋頂及遮擋部分為推估。里程對應拍攝點附近的賽道位置。
@@ -60,7 +64,7 @@ The data used in this project was obtained from [mocap.cs.cmu.edu](https://mocap
 
 # V12
 
-[WebXR Input Profiles generic-hand](https://github.com/immersive-web/webxr-input-profiles/tree/main/packages/assets) © 2019 Amazon，採 [MIT](LICENSE-webxr.txt)。將 [left.glb](https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/left.glb) 置於 work/，執行 node make-hand.cjs 可重新產生轉軸、縮放與彎指後的 hand.json。右手以鏡射呈現。
+[WebXR Input Profiles generic-hand](https://github.com/immersive-web/webxr-input-profiles/tree/main/packages/assets) © 2019 Amazon，採 [MIT](LICENSE-webxr.txt)。將 [left.glb](https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/left.glb) 置於 work/，執行 node make-hand.cjs 可重新產生含 25 個手部關節樞紐、蒙皮權重與彎指姿勢的 hand.json。右手以鏡射呈現。
 
 片町西牆採用下列 V8 的 DVMG 照片左側局部投影，沿用 CC BY 3.0。photos/ 的 0、1、2、3、4、6、10 改用下列 V5 相同作者與授權的原圖，保留既有取樣比例。
 

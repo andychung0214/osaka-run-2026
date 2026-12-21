@@ -42,6 +42,7 @@ function start() {
     return a[k] + ((b[k] - a[k]) * (m - a[0])) / (b[0] - a[0]);
   }
   const landmark = $("landmark");
+  if (hi < last) $("done").textContent = "已完成本賽段";
   const sound = ambience($("sound"));
   for (const [a, b, name] of spans)
     landmark.add(
@@ -153,7 +154,8 @@ function start() {
     high = false,
     weather = 0,
     yaw = 0,
-    drag;
+    drag,
+    scrubbing;
   const seek = $("seek"),
     rate = $("rate"),
     section = $("section"),
@@ -303,6 +305,7 @@ function start() {
   };
   $("steady").onclick = () => {
     stable = !stable;
+    if (stable) lift = Number(watch);
     controls();
     render();
   };
@@ -381,9 +384,12 @@ function start() {
       : m === hi
         ? "↻　重新播放"
         : "▶　開始回放";
-    $("done").hidden = m !== hi;
-    globalThis.RaceSegment?.sync(m === hi ? $("done") : null);
-    sound(playing, m, weather, 1000 / pace);
+    $("play").setAttribute("aria-pressed", String(playing));
+    const atEnd = m === hi && scrubbing === undefined;
+    $("done").classList.toggle("finish", atEnd && hi === last);
+    $("done").hidden = !atEnd;
+    globalThis.RaceSegment?.sync(atEnd && hi < last ? $("done") : null);
+    sound(playing && scrubbing === undefined, m, weather, 1000 / pace);
     draw?.(
       m,
       seconds(m),
@@ -402,7 +408,7 @@ function start() {
     if (m !== clamp(x)) $("reference").hidden = true;
     m = clamp(x);
     then = performance.now();
-    if (m === hi) playing = false;
+    if (m === hi && scrubbing === undefined) playing = false;
     render();
   }
   function tick(now) {
@@ -412,7 +418,7 @@ function start() {
       lift = watch
         ? Math.min(1, lift + dt * 3.1)
         : Math.max(0, lift - dt * 3.1);
-    if (playing && now > then) {
+    if (playing && scrubbing === undefined && now > then) {
       phase += dt * (8.5 + Math.min(2, Math.log2(+rate.value) * 0.5));
       let t = seconds(m) + ((now - then) * rate.value) / 1000;
       let i = idx(m);
@@ -544,6 +550,25 @@ function start() {
     landmark.value = "";
     jump(target);
   }
+  // Leave the native slider in charge of its thumb during pointer input.
+  // Keep the play state, but don't advance the simulation under the finger.
+  seek.onpointerdown = (event) => {
+    if (event.isPrimary && event.button === 0) scrubbing = event.pointerId;
+  };
+  function finishSeek(event) {
+    if (
+      scrubbing === undefined ||
+      (event.pointerId !== undefined && event.pointerId !== scrubbing)
+    )
+      return;
+    scrubbing = undefined;
+    then = performance.now();
+    if (m === hi) playing = false;
+    render();
+  }
+  window.addEventListener("pointerup", finishSeek, true);
+  window.addEventListener("pointercancel", finishSeek, true);
+  window.addEventListener("blur", finishSeek);
   seek.oninput = () => navigate(hi - seek.value < 0.02 ? hi : +seek.value);
   section.onchange = () => {
     playing = false;
@@ -565,10 +590,16 @@ function start() {
     $("sky").textContent = ["☀ 晴天", "☁ 陰天", "☾ 夕暮"][weather];
     render();
   };
-  $("full").onclick = () =>
-    document.fullscreenElement
-      ? document.exitFullscreen()
-      : document.documentElement.requestFullscreen?.();
+
+  $("full").hidden = !document.fullscreenEnabled;
+  $("full").onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      $("full").title = "目前無法切換全螢幕";
+    }
+  };
   $("info").onclick = () => {
     playing = false;
     render();
@@ -583,6 +614,7 @@ function start() {
   };
   $("closeInfo").onclick = () => document.querySelector("dialog").close();
   world.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
     $("reference").hidden = true;
     resetWatch();
     dragYaw = yaw;
@@ -590,20 +622,25 @@ function start() {
     world.setPointerCapture(e.pointerId);
   };
   world.onpointermove = (e) => {
-    if (drag != null) {
+    if (e.isPrimary && drag != null) {
       if (inspection?.index < 0) return;
       yaw = dragYaw + (drag - e.clientX) * 0.005;
       if (inspection) inspection.yaw = yaw;
       render();
     }
   };
-  world.onpointerup = world.onpointercancel = () => {
-    drag = null;
-    if (!inspection) yaw = dragYaw;
-    render();
-  };
+  world.onpointerup =
+    world.onpointercancel =
+    world.onlostpointercapture =
+      (e) => {
+        if (!e.isPrimary || drag == null) return;
+        drag = null;
+        if (!inspection) yaw = dragYaw;
+        render();
+      };
   document.onvisibilitychange = () => {
     if (document.hidden) {
+      scrubbing = undefined;
       playing = false;
       render();
     }
@@ -622,11 +659,14 @@ function start() {
     }
     if (
       e.code === "Space" &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
       !e.target.closest("button,select,input,dialog") &&
       !document.querySelector("dialog[open]")
     ) {
       e.preventDefault();
-      $("play").click();
+      if (!e.repeat) $("play").click();
     }
   };
   $("photos").addEventListener("click", () => {
@@ -634,6 +674,10 @@ function start() {
     render();
   });
   document.onfullscreenchange = () => {
+    $("full").setAttribute(
+      "aria-label",
+      document.fullscreenElement ? "離開全螢幕" : "全螢幕",
+    );
     $("full").textContent = document.fullscreenElement ? "↙" : "⛶";
     render();
   };

@@ -1,3 +1,4 @@
+import { bodyShape } from "./body-shape.mjs";
 import assert from "node:assert/strict";
 import {
   Vector3,
@@ -8,7 +9,7 @@ import {
 import { pattern, jersey } from "./jersey.mjs";
 import { createRequire } from "node:module";
 const data = createRequire(import.meta.url)("./body14.json");
-const positions = data.positions.map((n) => n / 10000);
+const { positions } = bodyShape(data);
 const g = new BufferGeometry();
 g.setAttribute("position", new Float32BufferAttribute(positions, 3));
 g.setIndex(data.indices);

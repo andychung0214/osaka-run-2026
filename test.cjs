@@ -191,13 +191,13 @@ const { chromium } = require("playwright"),
     await page.waitForFunction(
       () => +document.querySelector("#seek").value > 2,
     );
-    await page.screenshot({ path: "work/stride23.png" });
+    await page.screenshot({ path: "work/stride24.png" });
     const strideStart = +(await page.inputValue("#seek"));
     await page.waitForFunction(
       (m) => +document.querySelector("#seek").value > m + 2,
       strideStart,
     );
-    await page.screenshot({ path: "work/stride-late23.png" });
+    await page.screenshot({ path: "work/stride-late24.png" });
     await page.click("#watch");
     const before = +(await page.inputValue("#seek"));
     await page.waitForTimeout(900);
@@ -220,6 +220,8 @@ const { chromium } = require("playwright"),
     await page.focus("#seek");
     await page.keyboard.press("End");
     await page.waitForSelector("#done");
+    assert.equal(await page.locator("#done.finish").count(), 1);
+    await page.screenshot({ path: "work/finish-mobile24.png" });
     assert.equal(await page.innerText("#time"), "06:12:29");
     assert.deepEqual(errors, []);
     console.log("passed");

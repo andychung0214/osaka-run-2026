@@ -7,7 +7,7 @@
   <div id="world"></div>
   <div id="loading" role="status">載入 3D 模型與材質…</div>
   <div class="top">
-    <label>●　V23　/　PLATEAU</label
+    <label>●　V24　/　PLATEAU</label
     ><select id="section" aria-label="跳至賽段"></select>
     <select id="landmark" aria-label="地標與轉彎">
       <option value="">沿途地標 ↗</option>
@@ -59,7 +59,7 @@
       ><input id="seek" aria-label="回放位置" type="range" step="0.01" />
     </div>
     <nav>
-      <button id="play">▶　開始回放</button><button id="prev">−50 m</button
+      <button id="play" aria-pressed="false">▶　開始回放</button><button id="prev">−50 m</button
       ><button id="next">+50 m</button
       ><select id="rate" aria-label="播放倍率"></select
       ><span id="end"></span>
@@ -70,15 +70,15 @@
 <dialog>
   <button id="closeInfo">關閉 ×</button>
   <h2>大阪馬拉松 2026</h2>
-  大​​阪府廳前 → 大阪城公園
+  大阪府廳前 → 大阪城公園
   <p>
     官方全馬 42.195 km　／　GPS 43.333 km<br />手錶經過時間
     6:12:29，含停留時間。
   </p>
   <p>
     依 Garmin 軌跡每 50
-    公尺取樣，配速為區間估值。建築輪廓、高度及平面道路取自大阪市 2022
-    年圖資。外牆、植栽、路標、跑者與天氣為模擬。橋面依水域與圖資估算，橋型、聲音及光影為模擬，高架未完整分層，部分建築因
+    公尺取樣，配速為區間估值。路旁里程牌依手錶 GPS 距離設置，與官方公里牌位置有差異。建築輪廓、高度及平面道路取自大阪市 2022
+    年圖資。部分建築使用實景照片，其餘立面、植栽、路標、跑者、終點布置與天氣為模擬。橋面依水域與圖資估算，橋型、聲音及光影為模擬，高架未完整分層，部分建築因
     GPS 偏差經裁切。拖曳街景可環顧，空白鍵播放或暫停。
   </p>
   <p>

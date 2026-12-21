@@ -45,6 +45,14 @@ if(cityPos.y<.001){
  float level=.45+.7*smoothstep(-.26,.44,reflected.y);
  float blinds=step(.72,fract(sin(dot(floor(uvWall/vec2(2.2,3.7)),vec2(12.31,61.64)))*4375.2));
  diffuseColor.rgb=diffuseColor.rgb*level+vec3(.1,.13,.15)*blinds;
+
+ // Vary glazing and partial shades by bay and floor in fixed city coordinates.
+ vec2 bay=uvWall/vec2(2.8,3.8);
+ float tint=fract(sin(dot(floor(bay),vec2(18.02,36.4)))*735.21);
+ float shadeEdge=.36+.38*fract(tint*23.);
+ float blind=smoothstep(shadeEdge-.012,shadeEdge+.012,fract(bay.y))*step(.79,tint);
+ diffuseColor.rgb*=mix(vec3(.84,.92,.98),vec3(1.12,1.09,1.05),tint);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.336,.29),blind*distFade*.56);
  float frame=(1.-smoothstep(.006,.023+fwidth(uvWall.x)*.18,abs(fract(uvWall.x/1.4+.5)-.5)))*(1.-smoothstep(.06,.45,fwidth(uvWall.x)));
  float rail=(1.-smoothstep(.006,.026,abs(fract(uvWall.y*.82+.5)-.5)))*(1.-smoothstep(.06,.45,fwidth(uvWall.y)));
  float louver=(.5+.5*cos(uvWall.y*50.265))*(1.-smoothstep(.014,.063,fwidth(uvWall.y)))*blinds;

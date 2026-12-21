@@ -1,5 +1,6 @@
+import { runnerHeads } from "./runner-heads";
 import { footwear } from "./footwear";
-import { athletes, runningBones } from "./athletes";
+import { athletes, runningBones, runningHead } from "./athletes";
 import { runningPose } from "./motion";
 import { apparel, footShadows } from "./anatomy";
 import * as T from "three";
@@ -7,6 +8,7 @@ export function runners(city) {
   const detailLimit = 14;
   const footwearPool = footwear(city, detailLimit);
   const nearby = athletes(city, detailLimit);
+  const heads = runnerHeads(city, 88);
   const kit = apparel(city),
     shade = footShadows(city);
   const batch = new T.InstancedMesh(
@@ -99,6 +101,7 @@ export function runners(city) {
   return function draw(m, t, local, end, stride, contacts) {
     const entries = [];
     nearby.reset();
+    heads.reset();
     footwearPool.reset();
     kit.reset();
     shade.reset();
@@ -158,12 +161,6 @@ export function runners(city) {
           );
         }
         function oval(u, h, v, w, b, d, col, tilt = 0) {
-          if (h > hip + 0.55 && h < hip + 1) {
-            const [dx, dy, dz] = pose("head");
-            u += dx;
-            v += dz - 0.104;
-            h += dy - hip - 0.7;
-          }
           temp.position.copy(pt(u, h, v));
           temp.scale.set(w * size, b * size, d * size);
           temp.rotation.set(tilt, angle, 0, "YXZ");
@@ -175,12 +172,7 @@ export function runners(city) {
           temp.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
           add(col);
         }
-        if (j === 46) {
-          pace.visible = true;
-          pace.position.copy(pt(0, 2.12, 0));
-          pace.rotation.y = angle;
-          limb(pt(0, 1.4, -0.15), pt(0, 2.0, 0), 0.012, 0x182033);
-        }
+
         const shirt = j === 46 ? 0x009b89 : shirts[j % shirts.length],
           skin = [0xd6926d, 0xc28262, 0x935638, 0xe8ae89][j % 4],
           shorts = [0x182033, 0x20242c, 0x103a4a, 0x3d243e][j % 4],
@@ -192,7 +184,18 @@ export function runners(city) {
           right = pose("rclavicle"),
           roll = Math.atan2(right[1] - left[1], 0.35),
           lean = (0.15 - left[2] - right[2]) * 0.9;
-        if (
+        if (j === 46) {
+          // A short shoulder harness keeps the flag behind the cap on every stride.
+          const socket = pt(-0.102, hip + 0.37, -0.066);
+          const sway = 0.028 * Math.sin(phase - 0.32);
+          const mast = pt(-0.158 + sway, hip + 1.21, -0.147);
+          pace.visible = true;
+          pace.position.copy(mast);
+          pace.rotation.set(0, angle, -sway, "YXZ");
+          limb(socket, mast, 0.009, 0x182033);
+        }
+        const joints = offset < 14 ? runningBones(pose) : null;
+        const near =
           offset < 14 &&
           nearby.draw(
             j,
@@ -203,12 +206,57 @@ export function runners(city) {
             shirt,
             shorts,
             shoe,
-            runningBones(pose),
+            joints,
             stride / 8.8,
             false,
             actor,
-          )
-        ) {
+          );
+        const {
+          x: mirror,
+          y: hy,
+          z: hz,
+        } = joints ? joints[2] : runningHead(pose);
+        const hx = -mirror;
+        const hat = j === 46 || j % 3 === 0;
+        const hair = Math.abs(j) % 3 ? 0x221914 : 0x382620;
+        const band = !hat && j % 4 === 1;
+        heads.draw(
+          pt(hx, hy, hz),
+          angle,
+          size,
+          near,
+          hat,
+          band,
+          skin,
+          shirt,
+          shorts,
+        );
+        if (hat) {
+          oval(hx, hy + 0.056, hz + 0.164, 0.089, 0.006, 0.082, shirt, -0.064);
+          oval(hx, hy + 0.161, hz + 0.043, 0.009, 0.004, 0.009, shirt);
+          oval(hx, hy + 0.059, hz - 0.068, 0.031, 0.006, 0.004, 0xdfe6da);
+          oval(hx, hy + 0.059, hz - 0.072, 0.009, 0.006, 0.003, shorts);
+        }
+        if (j % 5 === 2) {
+          // Each link lags the previous one and overlaps its neighbours.
+          let tip = pt(hx, hy + 0.034, hz - 0.031);
+          for (let k = 1; k <= 5; k++) {
+            const joint = [
+              hx + 0.009 * k * Math.sin(phase - 0.22 * k),
+              hy +
+                0.032 -
+                0.031 * k +
+                0.004 * k * Math.cos(2 * phase - 0.35 * k),
+              hz - 0.041 - 0.018 * k,
+            ];
+            const next = pt(...joint);
+            const r = 0.03 - 0.003 * k;
+            limb(tip, next, r + 0.003, k === 1 ? shirt : hair);
+            if (k < 5) oval(...joint, r, 0.026, r, hair);
+            tip = next;
+          }
+        }
+        if (near) {
           const bib = bibs[j];
           if (bib.geometry === bibSurface) bib.geometry = bibSurface.clone();
           actor.paper = { surface, geometry: bib.geometry, phase };
@@ -219,24 +267,6 @@ export function runners(city) {
           shade.add(x, -z, 0.71, 1.1, angle);
           oval(0, hip + 0.074, -0.009, 0.184, 0.023, 0.151, shorts);
           if (j % 2) oval(0, hip + 0.079, -0.14, 0.081, 0.042, 0.03, 0x222b34);
-          const [hx, hy, hz] = pose("head");
-
-          const hat = j === 46 || j % 3 === 0;
-          oval(
-            0,
-            hip + 0.744,
-            0.086,
-            0.097,
-            0.091,
-            0.111,
-            hat ? shorts : 0x281e1a,
-          );
-          if (hat) {
-            oval(0, hip + 0.724, 0.189, 0.098, 0.011, 0.092, shirt);
-            oval(0, hip + 0.725, 0.08, 0.101, 0.012, 0.12, shirt);
-            oval(0, hip + 0.833, 0.086, 0.012, 0.006, 0.012, shirt);
-          } else if (j % 4 === 1)
-            oval(0, hip + 0.726, 0.084, 0.101, 0.018, 0.117, shirt);
           const wrist = pt(...pose("lwrist")),
             elbow = pt(...pose("lhumerus"));
           limb(
@@ -245,25 +275,6 @@ export function runners(city) {
             0.042,
             0x19242c,
           );
-          if (j % 5 === 2) {
-            let tip = pt(hx, hy - 0.014, hz - 0.092);
-            for (let k = 1; k <= 4; k++) {
-              const next = pt(
-                hx + 0.015 * k * Math.sin(phase - 0.22 * k),
-                hy -
-                  0.015 -
-                  0.039 * k +
-                  0.006 * k * Math.cos(2 * phase - 0.35 * k),
-                hz - 0.095 - 0.022 * k,
-              );
-              limb(tip, next, 0.041 - 0.005 * k, k === 1 ? shirt : 0x35201a);
-              tip = next;
-            }
-          }
-          if (hat) {
-            oval(0, hip + 0.726, -0.034, 0.035, 0.008, 0.006, 0xdfe6da);
-            oval(0, hip + 0.727, -0.04, 0.012, 0.008, 0.004, shorts);
-          }
           for (const side of ["l", "r"]) {
             const [u, h, v] = pose(side + "tibia");
             const toe = pose(side + "toes"),
@@ -283,9 +294,9 @@ export function runners(city) {
         kit.torso(
           pt(0, hip, 0),
           angle + twist * 2,
-          size,
+          size * 0.935,
           shirt,
-          0.91 + 0.16 * rand(j + 17),
+          0.98 + 0.16 * rand(j + 17),
           roll,
           lean,
         );
@@ -299,23 +310,43 @@ export function runners(city) {
               j % 2 ? 0xeff9fa : shorts,
             );
           }
-          oval(0, hip + 0.51, 0.085, 0.105, 0.044, 0.11, shorts);
         }
-        oval(0, hip + 0.586, 0.088, 0.071, 0.105, 0.071, skin);
-        oval(0, hip + 0.744, 0.114, 0.104, 0.139, 0.111, skin);
-        oval(0, hip + 0.79, 0.081, 0.114, 0.108, 0.116, 0x2a2022);
-        if (j % 3 === 0) oval(0, hip + 0.84, 0.157, 0.123, 0.055, 0.178, shirt);
-        if (j === 46 || j % 4 === 2) {
-          oval(
-            0,
-            hip + 0.846,
-            0.094,
-            0.123,
-            0.061,
-            0.139,
-            j === 46 ? 0x102d3a : 0xf1efe4,
-          );
-          oval(0, hip + 0.838, 0.212, 0.121, 0.014, 0.103, shorts);
+
+        // Stay attached to the shoulder line, independent of the head motion.
+        const shoulderX = (left[0] + right[0]) * 0.5;
+        const shoulderZ = (left[2] + right[2]) * 0.5;
+        limb(
+          pt(shoulderX, hip + 0.478, shoulderZ),
+          pt(hx, hy + 0.008, hz + 0.018),
+          0.057,
+          skin,
+        );
+        oval(shoulderX, hip + 0.506, shoulderZ, 0.088, 0.023, 0.086, shorts);
+        if (!hat) oval(hx, hy + 0.088, hz + 0.032, 0.082, 0.073, 0.107, hair);
+        oval(hx, hy + 0.025, hz - 0.011, 0.072, 0.067, 0.052, hair);
+        if (offset < 32) {
+          for (const side of [-1, 1]) {
+            oval(
+              hx + side * 0.031,
+              hy + 0.022,
+              hz + 0.126,
+              0.013,
+              0.004,
+              0.004,
+              0x58392c,
+            );
+            oval(
+              hx + side * 0.032,
+              hy + 0.039,
+              hz + 0.125,
+              0.017,
+              0.003,
+              0.004,
+              hair,
+            );
+          }
+          oval(hx, hy + 0.003, hz + 0.13, 0.012, 0.022, 0.016, skin);
+          oval(hx, hy - 0.036, hz + 0.136, 0.019, 0.004, 0.004, 0x8e5442);
         }
         const bib = bibs[j];
         if (bib.geometry !== bibSurface) {
@@ -336,19 +367,16 @@ export function runners(city) {
         );
         if (j % 4 === 1)
           oval(0, hip + 0.075, -0.125, 0.092, 0.049, 0.046, 0x20272d);
-        if (j % 5 === 1 || j % 5 === 2) {
-          const dy = Math.sin(phase * 2) * 0.039;
-          limb(
-            pt(0, hip + 0.8, -0.017),
-            pt(0.05 * Math.cos(phase), hip + 0.63 + dy, -0.138),
-            0.054,
-            0x2d1f1c,
-          );
-        }
-        if (j % 3 === 0)
-          oval(0, hip + 0.82, -0.018, 0.106, 0.03, 0.028, 0xf8f8f8);
         for (const k of [-1, 1]) {
-          oval(k * 0.099, hip + 0.73, 0.104, 0.021, 0.038, 0.024, skin);
+          oval(
+            hx + k * 0.078,
+            hy + 0.006,
+            hz + 0.012,
+            0.011,
+            0.026,
+            0.015,
+            skin,
+          );
           limb(
             pt(k * 0.17, hip + 0.43, -0.012),
             pt(k * 0.114, hip + 0.52, -0.019),
@@ -458,6 +486,7 @@ export function runners(city) {
           oval(...joint("hand"), 0.049, 0.069, 0.048, skin);
         }
       }
+      heads.finish();
       footwearPool.finish();
       kit.finish();
       shade.finish();

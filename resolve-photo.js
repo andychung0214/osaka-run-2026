@@ -27,6 +27,9 @@ export function resolvePhoto(material) {
  }
  diffuseColor.rgb+=zoom*clamp(sum-diffuseColor.rgb,vec3(-.04),vec3(.04));
  }
+ // Lift shadows already present in the original imagery before scene lighting.
+ float brightness=dot(diffuseColor.rgb,vec3(.213,.715,.072));
+ diffuseColor.rgb+=.095*sqrt(max(diffuseColor.rgb,vec3(0.)))*(1.-smoothstep(.06,.47,brightness));
  #endif`,
     );
   };

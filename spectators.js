@@ -68,19 +68,29 @@ export function spectators(city) {
       count = 0,
       detailedCount = 0;
     for (let i = Math.floor(m) - 9; i < m + 95; i++) {
-      if (i < 0 || i > end || spans.some(([a, b]) => i > a - 4 && i < b + 4))
+      if (
+        i < 0 ||
+        i > end + 34 ||
+        spans.some(([a, b]) => i > a - 4 && i < b + 4)
+      )
         continue;
       for (const side of [-1, 1]) {
         const seed = i * 7 + side;
+        const volunteer = i > end;
+        if (volunteer && (i - Math.floor(end)) % 5 !== 0) continue;
         if (
-          rand(seed) > (i < 90 ? 0.78 : i < 2000 ? 0.5 : 0.36) ||
-          (i % 100 < 12 && i > 90)
+          !volunteer &&
+          (rand(seed) > (i < 90 ? 0.78 : i < 2000 ? 0.5 : 0.36) ||
+            (i % 100 < 12 && i > 90))
         )
           continue;
-        const origin = local(
-          i - m,
-          side * ((i < 48 ? 5.98 : 4.25) + rand(seed + 2) * 0.85),
-        );
+
+        const lateral = volunteer
+          ? side * 6.83
+          : side * ((i < 48 ? 5.98 : 4.25) + rand(seed + 2) * 0.85);
+        if (!volunteer && local.space && !local.space(i, lateral, 0.52))
+          continue;
+        const origin = local(i - m, lateral);
         const height = 0.89 + 0.18 * rand(seed + 5);
 
         const angle = origin[2];
@@ -88,13 +98,13 @@ export function spectators(city) {
           angle -
           side * (1.15 + 0.23 * Math.tanh((m - i + 3) * 0.3)) +
           0.09 * Math.sin(t * 1.4 + seed);
-        const style = Math.floor(rand(seed + 13) * 5),
+        const style = volunteer ? 1 : Math.floor(rand(seed + 13) * 5),
           clap = style === 1 || style === 4,
           relaxed = style === 3;
-        const flag = i % 13 === 0 && flags < signs.length;
+        const flag = !volunteer && i % 13 === 0 && flags < signs.length;
         if (flag) flags++;
-        const filming = !flag && rand(seed + 36) < 0.21,
-          level = 1.57 + 0.018 * Math.sin(seed + t * 2);
+        const filming = !volunteer && !flag && rand(seed + 36) < 0.21,
+          level = 1.545 + 0.018 * Math.sin(seed + t * 2);
         const motion = wavingPose(seed + t * (2.8 + rand(seed) * 0.9)),
           beat = seed + t * (2.6 + rand(seed + 8) * 2.1),
           sway = (filming ? 0.006 : 0.028) * Math.sin(beat),
@@ -129,7 +139,7 @@ export function spectators(city) {
               : clap
                 ? localPoint(
                     j *
-                      (0.043 +
+                      (0.057 +
                         0.115 *
                           Math.abs(
                             Math.sin(t * (5.1 + 1.9 * rand(seed + 9)) + seed),
@@ -145,11 +155,20 @@ export function spectators(city) {
             joint.x += sway;
             joint.y += bounce;
           }
-          arms[j] = [elbow, hand];
+
+          // Turn both wrists toward one another when applauding. Extrapolating
+          // the elbows through the wrists would drive fingers across the other hand.
+          const tip = filming
+            ? hand.clone().add(localPoint(-0.008 * j, 0.056, 0.002))
+            : clap && !flag
+              ? hand.clone().add(localPoint(-0.023 * j, 0.084, 0.041))
+              : hand.clone().lerp(elbow, -0.25);
+          arms[j] = [elbow, hand, tip];
           if (i - m < 22)
             for (const p of [
               elbow,
               hand,
+              tip,
               elbow.clone().lerp(hand, 0.33),
               elbow.clone().lerp(hand, 0.67),
               elbow.clone().lerp(localPoint(0.168 * j, 1.36, 0), 0.5),
@@ -201,7 +220,10 @@ export function spectators(city) {
         const { x, z, size: height } = actor;
         const c = Math.cos(a),
           s = Math.sin(a),
-          coat = palette[Math.floor(rand(seed + 4) * palette.length)];
+          coat =
+            i > end
+              ? 0x007b73
+              : palette[Math.floor(rand(seed + 4) * palette.length)];
 
         // Turn the face and its accessories together, keeping phones and hands fixed.
         const yawError = Math.atan2(-x, z) - a;
@@ -219,6 +241,7 @@ export function spectators(city) {
           if (!posed) {
             if (h >= 1.48 && h < 1.9 && v < 0.26)
               [u, v] = [u * cg + v * sg, -u * sg + v * cg];
+            if (h >= 1.48 && h < 1.9 && v < 0.26) h -= 0.023;
             const f = T.MathUtils.smoothstep(h, 0.85, 1.36);
             u += f * sway;
             h += f * bounce;
@@ -233,7 +256,7 @@ export function spectators(city) {
           obj.position.copy(p);
           obj.rotation.set(
             0,
-            a + (p.y / height > 1.475 && p.y / height < 1.9 ? glance : 0),
+            a + (p.y / height > 1.45 && p.y / height < 1.9 ? glance : 0),
             0,
           );
           obj.scale.set(w * height, h * height, d * height);
@@ -344,7 +367,9 @@ export function spectators(city) {
             oval(point(0.132 * j, 0.055, 0.034), 0.096, 0.061, 0.125, 0x292632);
           }
           if (detailed) continue;
-          const [elbow, hand] = arms[j].map((p) => point(p.x, p.y, p.z, true));
+          const [elbow, hand] = arms[j]
+            .slice(0, 2)
+            .map((p) => point(p.x, p.y, p.z, true));
           limb(point(0.164 * j, 1.38), elbow, 0.077, coat);
           limb(elbow, hand, 0.064, coat);
           oval(hand, 0.043, 0.065, 0.033, skin);
@@ -388,11 +413,11 @@ export function spectators(city) {
               return point(p.x, p.y, p.z, true);
             };
             // Knit cuffs stop at the wrist, including while applauding.
-            limb(at(0.67), at(0.89), 0.048 * height, coat);
+            limb(at(0.21), at(0.85), 0.058 * height, coat);
             limb(
-              at(0.83),
-              at(0.9),
-              0.049 * height,
+              at(0.77),
+              at(0.965),
+              0.052 * height,
               style === 1 ? 0xeeeeea : 0x343540,
             );
           }
@@ -400,32 +425,11 @@ export function spectators(city) {
           // Offset the fringe and temples to break the symmetric silhouette.
           const part = seed % 2 ? -1 : 1;
           oval(point(0.039 * part, 1.624, 0.061), 0.057, 0.035, 0.049, hair);
-          oval(point(0, 1.534, 0.111), 0.011, 0.019, 0.012, skin);
           for (const j of [-1, 1]) {
             oval(point(j * 0.078, 1.581, 0.032), 0.016, 0.033, 0.039, hair);
-            if (style !== 4 && (t + rand(seed) * 4) % 4 >= 0.105)
-              oval(
-                point(j * 0.031 + 0.002, 1.561, 0.114),
-                0.0016,
-                0.0016,
-                0.0015,
-                0xf7ede5,
-              );
-          }
-          for (const j of [-1, 1])
-            oval(
-              point(j * 0.031, 1.56, 0.108),
-              0.011,
-              (t + rand(seed) * 4) % 4 < 0.105 ? 0.001 : 0.005,
-              0.006,
-              0x211e1b,
-            );
-          for (const j of [-1, 1]) {
-            oval(point(j * 0.034, 1.58, 0.102), 0.021, 0.004, 0.006, hair);
-            oval(point(j * 0.086, 1.547, 0.012), 0.012, 0.02, 0.014, skin);
             if (style === 4)
               limb(
-                point(j * 0.066, 1.564, 0.112),
+                point(j * 0.066, 1.564, 0.136),
                 point(j * 0.087, 1.564, 0.013),
                 0.003,
                 0x302622,
@@ -434,7 +438,7 @@ export function spectators(city) {
               oval(point(j * 0.079, 1.532, -0.029), 0.033, 0.119, 0.072, hair);
             if (style === 4)
               oval(
-                point(j * 0.036, 1.56, 0.114),
+                point(j * 0.036, 1.56, 0.136),
                 0.032,
                 0.022,
                 0.009,
@@ -443,9 +447,9 @@ export function spectators(city) {
           }
           const cheer = Math.max(0, Math.sin(t * 5 + seed));
           if (cheer > 0.32 && !filming && !relaxed) {
-            oval(point(0, 1.501, 0.112), 0.016, 0.006 * cheer, 0.003, 0x491f20);
+            oval(point(0, 1.501, 0.145), 0.016, 0.006 * cheer, 0.003, 0x491f20);
             oval(
-              point(0, 1.504, 0.115),
+              point(0, 1.504, 0.148),
               0.013,
               0.0025 * cheer,
               0.0018,
@@ -453,7 +457,7 @@ export function spectators(city) {
             );
           }
           oval(
-            point(0, 1.498, 0.104),
+            point(0, 1.498, 0.137),
             0.022,
             0.005 + 0.006 * Math.max(0, Math.sin(t * 5 + seed)),
             0.007,
@@ -466,7 +470,7 @@ export function spectators(city) {
           if (style === 0 || style === 2) {
             for (const j of [-1, 1]) {
               limb(
-                point(j * 0.078, 1.407, 0.06),
+                point(j * 0.078, 1.386, 0.06),
                 point(j * 0.043, 1.19, 0.147),
                 0.008,
                 0xeee8d1,
@@ -481,9 +485,9 @@ export function spectators(city) {
             }
           }
           if (style === 3 || style === 4) {
-            oval(point(0, 1.436, 0.014), 0.126, 0.048, 0.121, 0xe5cba1);
+            oval(point(0, 1.406, 0.014), 0.126, 0.048, 0.121, 0xe5cba1);
             limb(
-              point(0.05, 1.432, 0.111),
+              point(0.05, 1.402, 0.111),
               point(0.095, 1.177, 0.153),
               0.036,
               0xcaa26c,
@@ -491,8 +495,8 @@ export function spectators(city) {
           }
           if (style === 4)
             limb(
-              point(-0.014, 1.562, 0.115),
-              point(0.014, 1.562, 0.115),
+              point(-0.014, 1.562, 0.139),
+              point(0.014, 1.562, 0.139),
               0.003,
               0x2a2421,
             );

@@ -9,6 +9,7 @@ const assert = require("node:assert/strict"),
   try {
     const page = await browser.newPage({
       viewport: { width: 1120, height: 760 },
+      hasTouch: true,
     });
     page.setDefaultTimeout(80000);
     page.setDefaultNavigationTimeout(120000);
@@ -183,22 +184,34 @@ const assert = require("node:assert/strict"),
     }
     await page.selectOption("#landmark", "1151");
     await check(1151);
-    await page.screenshot({ path: "work/sanyu23.png" });
+    await page.screenshot({ path: "work/sanyu24.png" });
     await page.selectOption("#landmark", "1201");
     await check(1201);
-    await page.screenshot({ path: "work/katamachi23.png" });
+    await page.screenshot({ path: "work/katamachi24.png" });
     await page.selectOption("#landmark", "1994");
     await check(1994);
     await page.waitForSelector(".studying", { state: "attached" });
     await page.waitForTimeout(400);
-    await page.screenshot({ path: "work/brickview23.png" });
+    await page.screenshot({ path: "work/brickview24.png" });
     await page.selectOption("#landmark", "1266");
     await check(1266);
-    await page.screenshot({ path: "work/marker23.png" });
+    await page.screenshot({ path: "work/marker24.png" });
     await page.click("#photos");
     await page.selectOption("#roofList", "0");
     await page.click("#localWall summary");
     assert((await values("wallFace")).length > 1);
+
+    assert(
+      await page.evaluate(() => {
+        const panel = document
+          .getElementById("localWall")
+          .getBoundingClientRect();
+        const input = document
+          .getElementById("wallFile")
+          .getBoundingClientRect();
+        return input.left >= panel.left && input.right <= panel.right;
+      }),
+    );
     await page.setInputFiles("#wallFile", "photos/1.jpg");
     await page.waitForSelector("#compare", { state: "hidden" });
     await check(require("./roofs.json")[0].at);
@@ -218,7 +231,60 @@ const assert = require("node:assert/strict"),
     await page.selectOption("#landmark", "642");
     await check(642);
     await page.screenshot({ path: "work/bridge8.png" });
+
+    for (const [width, height] of [
+      [568, 320],
+      [320, 495],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const missed = await page.evaluate(() =>
+        [...document.querySelectorAll("main button,main select,#seek")]
+          .filter((el) => {
+            if (!el.offsetWidth) return false;
+            const r = el.getBoundingClientRect();
+            return (
+              r.bottom > innerHeight ||
+              r.right > innerWidth ||
+              document.elementFromPoint(
+                r.x + r.width * 0.5,
+                r.y + r.height * 0.5,
+              ) !== el
+            );
+          })
+          .map((el) => el.id),
+      );
+      assert.deepEqual(missed, []);
+    }
     await page.setViewportSize({ width: 375, height: 780 });
+    await page.tap("#play");
+    const bar = await page.locator("#seek").boundingBox();
+    await page.mouse.move(bar.x + bar.width * 0.5, bar.y + bar.height * 0.5);
+    await page.mouse.down();
+    const held = await page.inputValue("#seek");
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    assert.equal(await page.inputValue("#seek"), held);
+    await page.mouse.up();
+    await page.waitForFunction(
+      (held) => +document.getElementById("seek").value > +held,
+      held,
+    );
+    await page.tap("#play");
+    await page.touchscreen.tap(
+      bar.x + bar.width * 0.25,
+      bar.y + bar.height * 0.5,
+    );
+    assert.equal(await page.getAttribute("#play", "aria-pressed"), "false");
+    const paused = await page.inputValue("#seek");
+    assert(+paused < +held && +paused > 0);
+    console.log(
+      "compact controls, drag suspension, resume and paused tap passed",
+    );
+
     await page.selectOption("#landmark", "1860");
     assert.equal(await check(1860), "1860");
     await page.screenshot({ path: "work/mobile8.png" });

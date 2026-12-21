@@ -1,5 +1,6 @@
+import { courseKit } from "./course-kit";
 import { crowdMotion } from "./contacts.mjs";
-import { canopy } from "./trees";
+import { canopy, streetTrees } from "./trees";
 import { startZone } from "./start";
 import { wrist } from "./wrist";
 import { spectators } from "./spectators";
@@ -60,24 +61,8 @@ export function scene(el, route, value, refresh) {
     b.setColorAt(b.count++, color.set(c));
   }
   const start = startZone(city);
-  const banner = document.createElement("canvas");
-  banner.width = 1024;
-  banner.height = 128;
-  const ctx = banner.getContext("2d");
-  ctx.fillStyle = "#ed402c";
-  ctx.fillRect(0, 0, 1024, 128);
-  ctx.fillStyle = "white";
-  ctx.font = "italic 900 82px Arial";
-  ctx.textAlign = "center";
-  ctx.fillText("OSAKA   RUN   2026", 512, 94);
-  const sign = new T.Mesh(
-    new T.PlaneGeometry(14, 1.75),
-    new T.MeshBasicMaterial({
-      map: new T.CanvasTexture(banner),
-      side: T.DoubleSide,
-    }),
-  );
-  city.add(sign);
+  const course = courseKit(city),
+    trees = streetTrees(city, leaf);
   const rand = (n) => Math.abs(Math.sin(n * 713.618) * 34952) % 1;
   const locate = buildCity(city, route, value, refresh),
     crowd = spectators(city),
@@ -250,18 +235,6 @@ export function scene(el, route, value, refresh) {
               0xfffdf2,
             );
         }
-        if (j * 3 >= 48 && j % 4 === 0) {
-          placed(
-            z,
-            side * 3.25,
-            0.43,
-            0.12,
-            0.86,
-            2.5,
-            j % 8 ? 0xe74a37 : 0x1d3954,
-          );
-          placed(z, side * 3.25, 0.88, 0.14, 0.055, 2.5, 0xffffff);
-        }
       }
     }
     if (Math.abs(m - 714) < 115) {
@@ -271,54 +244,8 @@ export function scene(el, route, value, refresh) {
     const [east, north, bearing] = locate.origin;
     const cs = Math.cos(bearing),
       sn = Math.sin(bearing);
-    for (const [u, v] of streetData[0]) {
-      if (
-        (u > 100 && u < 348 && v > 1213 && v < 1306) ||
-        (u > 34 && u < 151 && v > 496 && v < 591)
-      )
-        continue;
-      const dx = u - east,
-        dy = v - north;
-      if (dx * dx + dy * dy > 185 ** 2 || leaf.count > 490) continue;
-      const x = dx * cs - dy * sn,
-        f = dx * sn + dy * cs;
-      if (m < 58 && v < 52 && v > 0) continue;
-      const trunk = 0.18 + 0.12 * rand(u);
-      box(x, 2, f, trunk, 4, trunk, 0x534237);
-      for (const branch of [-1, 1]) {
-        obj.rotation.x = 0;
-        box(
-          x,
-          3.84,
-          f + branch * 0.55,
-          0.083,
-          2,
-          0.08,
-          0x514336,
-          branch * 0.61,
-        );
-      }
-      box(x, 0.28, f, trunk * 1.34, 0.56, trunk * 1.34, 0x43352b);
-      for (const side of [-1, 1]) {
-        obj.rotation.z = side * 0.56;
-        box(x - side * 0.44, 3.28, f, 0.127, 1.95, 0.14, 0x54483d);
-        obj.rotation.z = side * 0.93;
-        box(x - side * 0.93, 4.08, f, 0.077, 1.37, 0.086, 0x473930);
-        obj.rotation.z = 0;
-      }
-      for (let k = -1; k <= 1; k++)
-        box(
-          x + k,
-          4.42 + 1.6 * rand(u + k),
-          f + k * 0.8,
-          1.62,
-          2.1,
-          1.62,
-          [0xb1c889, 0x94ba8f, 0xe1d692][k + 1],
-          0,
-          leaf,
-        );
-    }
+
+    trees(streetData[0], east, north, bearing, m, end, local);
     // GSI seamlessphoto Z18. Each pair marks the first and last stripe centre.
     for (const [station, tileY, u, v, U, V, tileX = 229759] of [
       [6569, 104109, 142, 101, 172, 101, 229748],
@@ -445,18 +372,19 @@ export function scene(el, route, value, refresh) {
               );
           }
     start(m, local);
-    let arch = end + 1;
-    sign.visible = arch - m < 145 && arch >= m - 3;
-    if (sign.visible) {
-      let z = arch - m,
-        [x, f, r] = local(z);
-      sign.position.set(x, 5.45, -f);
-      sign.rotation.y = r;
-      for (let s of [-1, 1]) placed(z, s * 6.7, 2.7, 0.66, 5.4, 0.7, 0xe33826);
-    }
+    course(m, end, local);
     const contacts = motionFrame(t, m);
-    const runnersReady = people(m, t, local, end, phase, contacts),
-      spectatorsReady = crowd(m, phase / 8.8, local, end, contacts);
+
+    // Keep the pack visible as it clears the timing mat, without extending GPS or elapsed time.
+    const runout = (delta, lateral) => {
+      const extra = m + delta - end;
+      if (extra <= 0) return local(delta, lateral);
+      const [x, z, a] = local(end - m, lateral);
+      return [x - extra * Math.sin(a), z + extra * Math.cos(a), a];
+    };
+    runout.space = local.space;
+    const runnersReady = people(m, t, runout, end + 32, phase, contacts),
+      spectatorsReady = crowd(m, phase / 8.8, runout, end, contacts);
     contacts.solve();
     runnersReady();
     spectatorsReady();
@@ -471,8 +399,12 @@ export function scene(el, route, value, refresh) {
     const front = m === 0 && yaw === 1.38;
     const pov = !high && !front && Math.abs(yaw) < 0.45;
     const motion = pov && !stable ? 1 - lift : 0;
-    const turn = locate.bearing(m + 8) - locate.bearing(m);
-    const bank = Math.atan2(Math.sin(turn), Math.cos(turn));
+    const turn = locate.bearing(Math.min(end, m + 8)) - locate.bearing(m);
+    const bank = T.MathUtils.clamp(
+      Math.atan2(Math.sin(turn), Math.cos(turn)),
+      -0.8,
+      0.8,
+    );
     camera.fov = front ? 82 : pov && !stable ? 78 : 69;
     if (pov && m < 42) {
       const f = Math.min(1, Math.max(0, (m - 8) / 34));

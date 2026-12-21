@@ -1,3 +1,4 @@
+import { complexion, attachEyes } from "./face.mjs";
 import { bodyShape } from "./body-shape.mjs";
 import { bindPaper } from "./bib.mjs";
 import ambient from "./body-ao.json";
@@ -7,6 +8,7 @@ import data from "./body14.json";
 import { knit } from "./fabric";
 const V = (...p) => new T.Vector3(...p),
   rest = data.rest.map((p) => V(...p));
+const skin = complexion(data);
 const attribute = (a, n) => new T.Float32BufferAttribute(a, n);
 const geometry = new T.BufferGeometry(),
   { positions, uv, cloth } = bodyShape(data);
@@ -73,6 +75,7 @@ function make(city) {
     physique = { value: 0 },
     kit = { value: new T.Color() },
     bottom = { value: new T.Color() },
+    pigment = { value: 1 },
     variant = { value: 0 };
   const mat = new T.MeshStandardMaterial({
     vertexColors: true,
@@ -106,10 +109,11 @@ function make(city) {
         );
         s.uniforms.topColor = kit;
         s.uniforms.shortsColor = bottom;
+        s.uniforms.pigment = pigment;
         s.uniforms.variant = variant;
         s.uniforms.weave = { value: fabric.map };
         s.fragmentShader =
-          "varying vec3 shiftAmount; varying float ambientFactor;uniform sampler2D weave; uniform vec3 topColor; uniform vec3 shortsColor; uniform float variant; varying vec3 textile; varying vec3 localBody;\n" +
+          "varying vec3 shiftAmount; varying float ambientFactor;uniform sampler2D weave; uniform vec3 topColor; uniform vec3 shortsColor; uniform float pigment;uniform float variant; varying vec3 textile; varying vec3 localBody;\n" +
           s.fragmentShader.replace(
             "#include <color_fragment>",
             `
@@ -124,7 +128,7 @@ function make(city) {
      diffuseColor.rgb=shortsColor*(1.+.68*smoothstep(.143,.168,x));
      if(abs(y+.163)<.005)diffuseColor.rgb=mix(shortsColor,topColor,.68);
    }
-   if(y>.096 && y<.57 && (x<.191||y>.366)){
+   if(y>.096 && (y<.57 || (x>.085 && y<.589)) && (x<.191||y>.366)){
      float seam=abs(x-.136-.023*sin(8.*y));
      float edge=abs(y-.413-.24*x);
      vec3 dye=topColor*(1.-.38*smoothstep(.145,.167,x));
@@ -172,6 +176,47 @@ function make(city) {
     diffuseColor.gb*=1.-.115*blush;
     diffuseColor.rgb+=vec3(.043,.013,.006)*pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.);
  }
+
+
+ // Continue the ribbed collar across triangle and material boundaries.
+ if(y>.527 && y<.639){
+   float front=smoothstep(.012,.106,localBody.z);
+   float neckline=.589-.018*front+.021*smoothstep(.008,.083,x);
+   float collar=y-neckline;
+   float trim=1.-smoothstep(.009,.012,abs(collar+.01));
+   float stitch=cos(480.*x)*.036*(1.-smoothstep(.002,.01,fwidth(x)));
+   vec3 ribbon=topColor*(.57+stitch);
+   vec3 shirt=mix(diffuseColor.rgb,topColor,smoothstep(.527,.557,y));
+   vec3 neck=vec3(.65,.393,.237)*pigment;
+   neck*=.82+.18*smoothstep(0.,.021,collar);
+   vec3 fabricTone=mix(shirt,ribbon,trim);
+   vec3 finalTone=mix(fabricTone,neck,smoothstep(-.001,.001,collar));
+   diffuseColor.rgb=mix(finalTone,diffuseColor.rgb,smoothstep(.601,.637,y));
+ }
+ if(localBody.z<.008 && y>.632 && y<.702 && x<.073){
+   float hairline=.662+.010*smoothstep(.03,.067,x)+.002*sin(133.*x)+.0008*sin(847.*x);
+   float fade=smoothstep(-.014,.009,y-hairline);
+   vec3 nape=mix(vec3(.63,.383,.239)*pigment,vec3(.022,.012,.008),fade);
+   diffuseColor.rgb=mix(diffuseColor.rgb,nape,smoothstep(.632,.639,y)*(1.-smoothstep(.681,.702,y))*(1.-smoothstep(.056,.073,x)));
+ }
+
+ // Smooth the polygonal hairline with a feathered, actor-dependent fringe.
+ if (y>.715) {
+   float temple=.759+.45*(localBody.z-.08);
+   float hairLine=temple+.003*sin(47.*localBody.x+pigment*16.)-.006*smoothstep(.035,.077,x);
+   float grain=sin(1187.*localBody.x+490.*localBody.z+sin(y*247.));
+   float strand=grain*(1.-smoothstep(.00035,.0024,fwidth(localBody.x)));
+   float hair=smoothstep(-.004,.002,y-hairLine+.001*strand);
+   float coverage=smoothstep(.715,.744,y)*smoothstep(-.017,-.008,y-temple);
+   vec3 temples=vec3(.659,.38,.226)*pigment;
+   vec3 roots=vec3(.026,.014,.009)*(.89+strand*.16+sin(localBody.x*331.+123.*localBody.z)*.09);
+   diffuseColor.rgb=mix(diffuseColor.rgb,mix(temples,roots,hair),coverage);
+ }
+ if(localBody.z>.117 && y>.737 && y<.761){
+   float browCenter=.747+.003*sin((x-.018)*104.);
+   float brow=(1.-smoothstep(.0018,.004,abs(y-browCenter)))*smoothstep(.009,.021,x)*(1.-smoothstep(.041,.056,x));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.044,.021,.015),brow*.87);
+ }
  diffuseColor.rgb*=ambientFactor;diffuseColor.rgb*=mix(1.,texture2D(weave,textile.xy*vec2(8.,7.)).r*1.12,textile.z);
  `,
           );
@@ -185,6 +230,8 @@ function make(city) {
       return b;
     });
   body.bind(new T.Skeleton(bones));
+  const updateEyes = attachEyes(bones[2], rest[2]);
+  let shade = 1;
   if (!geometry.userData.normalized) {
     body.normalizeSkinWeights();
     geometry.userData.normalized = true;
@@ -209,6 +256,8 @@ function make(city) {
   function tint(id, shirt, shorts, shoe, coat) {
     if (identity === id) return;
     identity = id;
+    shade = [1.1, 0.78, 1.32, 0.94][Math.abs(id) % 4];
+    pigment.value = shade;
     physique.value = 0.075 * Math.sin(id * 17.38);
     kit.value.set(shirt);
     bottom.value.set(shorts);
@@ -233,16 +282,17 @@ function make(city) {
       c.copy(palette[z]);
       if (z === 0)
         c.setRGB(
-          ...data.skin.slice(i * 3, i * 3 + 3).map((n) => n / 255),
+          ...skin.slice(i * 3, i * 3 + 3).map((n) => n / 255),
           T.SRGBColorSpace,
-        ).multiplyScalar([1.1, 0.78, 1.32, 0.94][Math.abs(id) % 4]);
+        ).multiplyScalar(shade);
       if (z === 2 && Math.abs(x) > 0.166) c.multiplyScalar(1.75);
       if (z === 1) {
         if (Math.abs(x) > 0.153 && y < 0.4) c.multiplyScalar(0.56);
         if (y < 0.116 || y > 0.524) c.multiplyScalar(0.65);
-        if (Math.abs(x) > 0.18 && y > 0.488 && y < 0.505) c.set(0xf3f2e8);
+        if (coat && Math.abs(x) > 0.18 && y > 0.488 && y < 0.505)
+          c.multiplyScalar(0.92);
       }
-      if (z === 4 && y < 0.677) c.copy(palette[0]).multiplyScalar(0.36);
+      if (z === 4 && y < 0.677) c.set(0xd6a987).multiplyScalar(shade);
       if (z === 5 && y > -0.728) c.copy(palette[3]);
       if (z === 5 && y < -0.795) c.set(0xf2f4ed);
       colors.setXYZ(i, c.r, c.g, c.b);
@@ -277,6 +327,7 @@ function make(city) {
           Math.atan2(points[9].z - points[3].z, points[3].x - points[9].x),
         );
     }
+    updateEyes(identity, t, shade);
     contact.joints = points;
     contact.rotation = body.rotation.y;
     contact.dress = () => {
@@ -390,6 +441,10 @@ export function athletes(city, limit) {
     },
   };
 }
+export function runningHead(pose) {
+  const [x, y, z] = pose("head");
+  return V(-x, y + 0.026 - 0.095, z);
+}
 export function runningBones(pose) {
   const sample = (name) => {
     const [x, y, z] = pose(name);
@@ -397,9 +452,8 @@ export function runningBones(pose) {
   };
   const hip = sample("lhipjoint").lerp(sample("rhipjoint"), 0.5);
   const neck = sample("lowerneck");
-  const head = sample("head");
-  head.y -= 0.072;
-  neck.y += 0.03;
+  const head = runningHead(pose);
+  neck.y += 0.017;
   const points = [hip, neck, head];
   const tips = [];
   for (const side of ["l", "r"]) {
@@ -419,7 +473,7 @@ export function runningBones(pose) {
   return [...points, points[2].clone().add(V(0, 0.1, 0)), ...tips];
 }
 export function cheeringBones(arms, sway = 0, bounce = 0, headYaw = 0) {
-  const p = [V(0, 0.87, 0), V(0, 1.412, 0), V(0, 1.53, 0)],
+  const p = [V(0, 0.87, 0), V(0, 1.403, 0), V(0, 1.507, 0)],
     tips = [];
   for (const j of [1, -1]) {
     const [elbow, hand] = arms[j];
@@ -431,13 +485,16 @@ export function cheeringBones(arms, sway = 0, bounce = 0, headYaw = 0) {
       V(0.117 * j, 0.458, 0.044),
       V(0.124 * j, 0.079, 0.012),
     );
-    tips.push(hand.clone().lerp(elbow, -0.2), V(0.12 * j, 0.035, 0.19));
+    tips.push(
+      arms[j][2] ?? hand.clone().lerp(elbow, -0.2),
+      V(0.12 * j, 0.035, 0.19),
+    );
   }
   for (const i of [1, 2, 3, 9]) {
     p[i].x += sway;
     p[i].y += bounce;
   }
-  const pose = [...p, V(sway, 1.64 + bounce, 0), ...tips];
+  const pose = [...p, V(sway, 1.617 + bounce, 0), ...tips];
   pose.headYaw = headYaw;
   return pose;
 }
